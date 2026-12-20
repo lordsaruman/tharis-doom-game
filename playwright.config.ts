@@ -1,1 +1,2 @@
-import{defineConfig}from'@playwright/test';export default defineConfig({use:{baseURL:'http://127.0.0.1:4173'},webServer:{command:'npm run dev -- --host 127.0.0.1 --port 4173',url:'http://127.0.0.1:4173'},projects:[{name:'desktop',use:{viewport:{width:1440,height:900}}},{name:'mobile',use:{viewport:{width:390,height:844},hasTouch:true}}]});
+import{defineConfig}from'@playwright/test';export default defineConfig({use:{channel:process.env.CI?undefined:'chrome',baseURL:'http://127.0.0.1:4277'},webServer:{command:'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4277',url:'http://127.0.0.1:4277'},projects:[{name:'desktop',use:{viewport:{width:1440,height:900}}},{name:'mobile',use:{viewport:{width:390,height:844},hasTouch:true}}]});
+

@@ -1,7 +1,69 @@
-import React,{useState,useEffect} from 'react';import{createRoot}from'react-dom/client';import './style.css';
-const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social'] as const;
-const slugs=['jogar','campanha','colecao','baralhos','loja','ranking','missoes','social'];
-const shortcuts=['Pacotes','Recompensas','Biblioteca'] as const;
-const assets='/menu/';
-function App(){const [page,setPage]=useState('');const [motion,setMotion]=useState(false);const [progress,setProgress]=useState(1);const [seconds,setSeconds]=useState(3600);useEffect(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)');setMotion(!q.matches);const change=()=>setMotion(!q.matches);q.addEventListener('change',change);return()=>q.removeEventListener('change',change)},[]);useEffect(()=>{const id=setInterval(()=>setSeconds(s=>Math.max(0,s-1)),1000);return()=>clearInterval(id)},[]);useEffect(()=>{const f=(e:KeyboardEvent)=>{if(e.key==='Escape')setPage('')};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[]);return <main><header className="status"><strong>Tharis Doom TCG · Beta demonstrativa</strong><button onClick={()=>setMotion(v=>!v)} aria-pressed={motion}>Animação {motion?'ativa':'pausada'}</button></header><section className="stage" aria-label="Menu principal"><img className="matrix" src={assets+'GAME-ART-004.8_V2.png'} alt="Matriz homologada do menu"/>{motion&&<video className="scene" src={assets+'previa-v3.mp4'} autoPlay muted loop playsInline aria-label="Animação V3"/>}<nav aria-label="Navegação principal">{names.map((n,i)=><button className="artbutton" style={{backgroundImage:'url('+assets+'GAME-ART-004.1/'+slugs[i]+'/normal.png)'}} key={n} aria-pressed={page===n} onClick={()=>setPage(n)}><span>{n}</span></button>)}</nav><aside className="panels"><section><h2>Guardião de Tharis</h2><p>Nível 24 · Veterano</p><progress value={65} max={100}/><p>XP demonstrativo: 65%</p></section><section><h2>Recursos demonstrativos</h2><p>Ouro 1.250 · Cristais 80</p><p>Energia 10 · Vales 2</p></section><section><h2>Missões</h2><p>Treinamento: {progress}/3</p><progress value={progress} max={3}/><button disabled={progress===3} onClick={()=>setProgress(p=>Math.min(3,p+1))}>Simular progresso</button></section><section><h2>Eventos</h2><p>Tempo restante: {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</p><button onClick={()=>setPage('Eventos')}>Participar</button></section></aside><aside className="shortcuts">{shortcuts.map(n=><button key={n} aria-pressed={page===n} onClick={()=>setPage(n)}>{n}</button>)}</aside></section>{page&&<section className="module" role="dialog" aria-modal="true" aria-label={page}><h1>{page}</h1><p>Módulo em preparação. Nenhuma operação real de jogo ou economia disponível nesta Beta.</p><button autoFocus onClick={()=>setPage('')}>Voltar ao menu</button></section>}</main>}
-createRoot(document.getElementById('root')!).render(<App/>);
+import {useState,useEffect,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import './style.css'
+
+const art='/menu/GAME-ART-004.'
+const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social']
+const shortcuts=['Pacotes','Recompensas','Biblioteca']
+const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const demo={name:'Guardião de Tharis',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
+const states=['normal','hover','pressionado','selecionado','desabilitado']
+
+function App(){
+ const [page,open]=useState('')
+ const dialog=useRef<HTMLDialogElement>(null)
+ const [motion,setMotion]=useState(false)
+ const [progress,advance]=useState(1)
+ const [seconds,tick]=useState(3600)
+ useEffect(()=>{
+   const q=matchMedia('(prefers-reduced-motion: reduce)')
+   const change=()=>setMotion(!q.matches)
+   change()
+   q.addEventListener('change',change)
+   const end=Date.now()+3600000
+   const timer=setInterval(()=>tick(Math.max(0,Math.ceil((end-Date.now())/1000))),1000)
+   return ()=>{q.removeEventListener('change',change);clearInterval(timer)}
+ },[])
+ useEffect(()=>{if(page)dialog.current?.showModal()},[page])
+ return <main aria-label="Beta demonstrativa">
+  <header>
+   <section className="profile" aria-label="Perfil demonstrativo">
+    <img src="/menu/06-simbolo-oficial.png" alt="Tharis Doom"/>
+    <strong>{demo.name}</strong><small>Nível {demo.level} · Veterano</small>
+    <progress aria-label="Experiência" value={demo.xp} max="100"/>
+   </section>
+   <div className="resources">{Object.entries(demo.resources).map(([key,v])=>
+    <div key={key} style={{backgroundImage:'url('+art+'3/'+slug(key)+'.png)'}}><span className="sr">{key} </span>{v}</div>)}</div>
+   <button className="motion" aria-label="Animação" aria-pressed={motion} title={motion?'Pausar animação':'Ativar animação'} onClick={()=>setMotion(!motion)}>{motion?'Ⅱ':'▶'}</button>
+  </header>
+  <div className={motion?"scene animated":"scene"} aria-label="Tharis Doom" role="img">
+   <img src="/menu/fundo-v3.png" alt=""/>
+   <img className="flag left" src="/menu/bandeira-esquerda.png" alt=""/><img className="flag right" src="/menu/bandeira-direita.png" alt=""/>
+  </div>
+  <nav aria-label="Navegação principal">{names.map(n=>
+    <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
+     {states.map(s=><img key={s} className={s} alt="" src={art+'1/'+slug(n)+'/'+s+'.png'}/>)}
+    </button>)}</nav>
+  <aside>
+   <section aria-label="Missões"><img src={art+'4/cabecalho.png'} alt="Missões"/>
+    <article><img src={art+'4/ilustracao_1.png'} alt=""/><strong>Treinamento</strong>
+     <progress aria-label="Treinamento" value={progress} max="3"/>{progress}/3</article>
+    <button disabled={progress===3} onClick={()=>advance(progress+1)}>{progress===3?'Concluído':'Simular progresso'}</button>
+   </section>
+   <section aria-label="Eventos"><img src={art+'5/cabecalho.png'} alt="Eventos"/>
+    <img src={art+'5/arte.png'} alt=""/>
+    <strong>Tempo restante · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</strong>
+    <button disabled={!seconds} onClick={()=>open('Eventos')}>Participar</button>
+   </section>
+  </aside>
+  <footer>{shortcuts.map(n=><button key={n} aria-label={n} onClick={()=>open(n)}>
+    <img src={art+'6/'+slug(n)+'/ilustracao.png'} alt=""/>{n}</button>)}</footer>
+  <small className="beta">Beta · Dados demonstrativos</small>
+  <dialog ref={dialog} aria-labelledby="title" onClose={()=>open('')}>
+   <h1 id="title">{page}</h1><p>Módulo em preparação. Nenhuma operação real de jogo ou economia disponível nesta Beta.</p>
+   <form method="dialog"><button>Voltar ao menu</button></form>
+  </dialog>
+ </main>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
+
