@@ -1,0 +1,71 @@
+/* The parchment spans the whole live area. Only its perimeter fades into the frame. */
+aside section{color:#261202;font-family:"Times New Roman",serif}
+aside section::before{
+ content:"";position:absolute;pointer-events:none;
+ background:radial-gradient(ellipse,#ffe8b899 15%,#ffd99033 68%,#96552144),
+ #e9bc7b url('/menu/GAME-ART-004.4/pergaminho_preliminar.png') 4% 2%/370% 430%;
+ mask-image:linear-gradient(90deg,transparent,#000 5% 94%,transparent),linear-gradient(transparent,#000 4% 95%,transparent);
+ mask-composite:intersect
+}
+.missions::before{inset:23.4% 9% 15% 28%}
+.events::before{
+ inset:40.7% 7.5% 18%;
+ mask-image:linear-gradient(90deg,transparent,#000 8% 92%,transparent),linear-gradient(transparent,#000 4% 86%,transparent)
+}
+aside section>h2{
+ position:absolute;margin:0;left:27%;width:46%;top:8.6%;height:9.5%;border-radius:18% / 35%;
+ color:#ffe4a1;background:radial-gradient(ellipse,#23190f,#100c08);
+ font:normal 7.4cqw/1 'Times New Roman',serif
+}
+.events>h2{top:7.4%}
+aside h2 button{width:100%;height:100%;text-transform:uppercase;text-shadow:0 1px 2px black,0 0 5px #9d5016}
+aside h2 button:hover{text-decoration:underline;text-underline-offset:.15em}
+.missions .quest{left:29.8%;width:59.2%;height:18.4%;text-align:left;color:#231003;border-radius:0}
+.quest+.quest::before,.events .prizes::before{
+ content:"";position:absolute;left:0;right:0;top:-4%;height:1px;
+ background:linear-gradient(90deg,transparent,#8c5222 12%,#b37439 88%,transparent);
+ box-shadow:0 1px #fff1c466
+}
+.missions .quest:hover:enabled{filter:none;background:#fff0b536}
+.quest strong,.quest small{position:absolute;left:1%;width:60%;line-height:1.03;overflow:hidden}
+.quest strong{top:0;font-size:3.95cqw;white-space:nowrap;text-overflow:ellipsis}
+.quest small{top:23%;font-size:3.47cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.missions .quest span{left:1%;width:57%;bottom:2%;height:20%;font:bold 3.55cqw/1.12 Georgia;color:white;text-shadow:0 1px 2px #000,0 0 2px #000}
+.loot{position:absolute;inset:0 0 0 61%;border-left:1px solid #8d572c88;text-align:center}
+.loot .caption{font:bold 3.12cqw/1.25 Georgia;color:#532606}
+.prizes{display:flex;align-items:center;justify-content:space-evenly}
+.prizes>div{display:grid;justify-items:center;align-content:center;gap:.5cqw;font:bold 3.8cqw/1 Georgia;filter:drop-shadow(0 .4cqw .3cqw #60310e55)}
+.prizes b{font-variant-numeric:tabular-nums;color:#200c00}
+.loot .prizes{height:77%}
+.prizes i{display:block;width:8.8cqw;background-repeat:no-repeat}
+.Ouro{clip-path:polygon(33% 13%,42% 5%,60% 1%,79% 5%,86% 14%,86% 42%,96% 49%,99% 65%,92% 74%,91% 89%,73% 96%,52% 94%,44% 91%,27% 98%,5% 92%,1% 55%,9% 45%,34% 39%)}
+.Cristais{clip-path:polygon(2% 51%,15% 55%,11% 41%,18% 24%,33% 32%,35% 22%,60% 0,77% 25%,78% 39%,85% 29%,86% 45%,98% 39%,98% 58%,91% 68%,94% 74%,74% 89%,51% 99%,18% 82%)}
+.Carta{clip-path:polygon(23% 0,99% 9%,76% 99%,0 84%)}
+.Vales{clip-path:polygon(0 36%,8% 28%,81% 0,88% 4%,90% 21%,85% 27%,99% 72%,81% 78%,81% 90%,68% 84%,60% 95%,57% 87%,34% 100%,16% 59%,6% 61%)}
+.Energia{clip-path:circle(46%)}
+.events h3,.events p,.events .prizes,.events .participate span{position:absolute;left:10%;width:80%;display:flex;align-items:center;text-align:center;margin:0}
+.events h3,.events p,.events .participate span{justify-content:center}
+.events h3{top:42%;height:7.5%;font-size:6.3cqw;line-height:1}
+.events p{top:49.4%;height:9%;font-size:3.9cqw;line-height:1.06;text-wrap:balance}
+.events time{
+ position:absolute;left:12%;width:76%;top:58.4%;height:8%;
+ display:flex;align-items:center;isolation:isolate;padding-left:14%;padding-right:7%;
+ font:bold 4.1cqw/1 Georgia;color:#fff2b8;font-variant-numeric:tabular-nums
+}
+.events time::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:url('/menu/GAME-ART-004.5/contador.png') center/100% 100%;
+ clip-path:polygon(0 53%,3% 16%,6% 16%,7% 9%,10% 9%,10% 0,18% 0,18% 9%,93% 9%,94% 16%,97% 16%,100% 53%,97% 92%,94% 92%,93% 97%,18% 97%,18% 100%,10% 100%,10% 97%,7% 97%,6% 92%,3% 92%)
+}
+.events time b,.events time span{display:grid;place-items:center;height:57%;width:50%;background:#480d04}
+.events time b{width:56%;font-size:3.5cqw;white-space:nowrap}
+.events time span{width:44%}
+.events .prizes{top:67%;height:11.6%}
+.events .prizes i{width:11.2cqw}
+.events .prizes:has(b) i{width:8cqw}
+.events .prizes>div+div::before{content:"";position:absolute;left:-4cqw;height:80%;top:10%;width:1px;background:linear-gradient(transparent,#86511f,transparent)}
+.events .participate span{top:21%;height:58%;font:bold 5.6cqw/1 Georgia;text-transform:uppercase;background:linear-gradient(#7f1f08,#480701);color:#ffe693;text-shadow:1px 1px 2px #000}
+.reader{max-height:88svh;width:min(92%,33rem);padding:1.2rem;font:1.1rem/1.35 Georgia;overflow-wrap:anywhere}
+.reader h2,.reader h3,.reader p,.reader ul{margin:.4em 0}
+.reader article{border-top:1px solid #936233;padding:.6em 0}
+.reader ul{display:flex;flex-wrap:wrap;justify-content:center;gap:1em;list-style:none;padding:0;color:#ffedc6}

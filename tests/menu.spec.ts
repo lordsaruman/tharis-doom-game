@@ -38,6 +38,9 @@ test('menu, focus and artwork',async({page},info)=>{
  await page.mouse.move(0,0)
  await play.evaluate(b=>b.blur())
  await expect(play.locator('.normal')).toHaveCSS('opacity','1')
+ for(const field of await page.locator('.quest strong,.quest small,.events p,.events time b,.events time span,.loot .caption').all()){
+  expect(await field.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),await field.textContent()||'').toBe(true)
+ }
  await page.screenshot({path:'captures/'+info.project.name+'.png',fullPage:true})
  const toggle=page.getByRole('button',{name:'Animação'})
  await toggle.click()
@@ -62,12 +65,6 @@ test('menu, focus and artwork',async({page},info)=>{
  }
  expect(errors).toEqual([])
 })
-
-
-
-
-
-
 test('panel data can change independently of artwork',async({page,request})=>{
  const data=await (await request.get('/panels.json')).json()
  data.labels.missions='Desafios'
@@ -77,8 +74,8 @@ test('panel data can change independently of artwork',async({page,request})=>{
  await page.route('**/panels.json',route=>route.fulfill({json:data}))
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
- await expect(page.getByRole('heading',{name:'Desafios'})).toBeVisible()
- await expect(page.getByRole('heading',{name:'Agenda'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:/Desafios/})).toBeVisible()
+ await expect(page.getByRole('heading',{name:/Agenda/})).toBeVisible()
  await expect(page.getByText('Nova missão')).toBeVisible()
  await expect(page.getByText('Objetivo de teste')).toBeVisible()
  await expect(page.getByRole('button',{name:'Nova missão 3/8'})).toHaveAccessibleDescription(/77 Cristais/)
@@ -89,4 +86,15 @@ test('panel data can change independently of artwork',async({page,request})=>{
  await expect(page.getByRole('button',{name:'Entrar'})).toBeEnabled()
  await expect(page.getByRole('button',{name:'Encerrado'})).toBeDisabled()
  await expect(page.locator('video')).toHaveCount(0)
+})
+test('expanded reading keeps the live rewards and returns focus',async({page})=>{
+ await page.goto('/')
+ for(const [title,content] of [['Missões','500 Ouro'],['Eventos','Cerco da Fortaleza']]){
+  const trigger=page.getByRole('button',{name:'Ampliar '+title})
+  await trigger.click()
+  const modal=page.getByRole('dialog',{name:title})
+  await expect(modal.getByText(content,{exact:true})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+ }
 })

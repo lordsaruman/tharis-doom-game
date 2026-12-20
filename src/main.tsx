@@ -1,6 +1,7 @@
 import {useState,useEffect,useRef,type CSSProperties} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
+import './panels.css'
 import {Panels} from './Panels'
 
 const art='/menu/GAME-ART-004.'
@@ -51,7 +52,7 @@ function App(){
   <footer>{shortcuts.map((n,i)=><button key={n} aria-label={n} onClick={()=>open(n)}
    style={region(460+261*i,742,261,141)}/>)}</footer>
   <small>Beta · Dados demonstrativos</small>
-  <dialog ref={dialog} aria-labelledby="title" onClose={()=>open('')}>
+  <dialog ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(demo.resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
    {page==='Perfil'&&<p>{demo.name} · Nível {demo.level} · {demo.xp}% XP</p>}
@@ -61,4 +62,5 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
 

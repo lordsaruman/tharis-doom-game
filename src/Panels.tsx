@@ -1,8 +1,9 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
 
+// Bounds in the original reward strips, excluding the printed quantities.
 const icons={
- Ouro:[1340,749,39,27], Cristais:[1392,744,38,34], Carta:[1447,744,36,36],
- Vales:[1501,744,38,37], Energia:[1496,418,25,25]
+ Ouro:[19,18,135,100], Cristais:[229,4,125,128], Carta:[439,4,139,133],
+ Vales:[639,4,161,132], Energia:[15,50,93,93]
 } as const
 type Reward=[keyof typeof icons,number?]
 type Mission={title:string,description:string,progress:number,goal:number,rewards:Reward[]}
@@ -11,9 +12,10 @@ type Schedule={labels:Record<"missions"|"events"|"reward"|"remaining"|"ended",st
 function Rewards({items}:{items:Reward[]}){
  return <div className="prizes">{items.map(([kind,amount],i)=>{
   const [x,y,w,h]=icons[kind]
+  const [width,height,strip]=kind==='Energia'?[246,186,'4/recompensas_3']:[810,144,'5/recompensas']
   const label=[amount,kind].filter(v=>v!==undefined).join(' ')
   return <div key={i} title={label} aria-label={label} role="img">
-   <i style={{backgroundSize:1672/w*100+'% '+941/h*100+'%',backgroundPosition:x/(1672-w)*100+'% '+y/(941-h)*100+'%',aspectRatio:w+'/'+h}}/>
+   <i className={kind} style={{backgroundImage:'url(/menu/GAME-ART-004.'+strip+'.png)',backgroundSize:width/w*100+'% '+height/h*100+'%',backgroundPosition:x/(width-w)*100+'% '+y/(height-h)*100+'%',aspectRatio:w+'/'+h}}/>
    {amount!==undefined&&<b>{amount}</b>}
   </div>
  })}</div>
@@ -27,6 +29,9 @@ function valid(data:Schedule){
 }
 
 export function Panels({open}:{open:(title:string)=>void}){
+ const reader=useRef<HTMLDialogElement>(null)
+ const [reading,read]=useState<'missions'|'events'|null>(null)
+ const show=(name:'missions'|'events')=>{read(name);reader.current?.showModal()}
  const [data,setData]=useState<Schedule>()
  const [seconds,tick]=useState(0)
  const [failed,fail]=useState(false)
@@ -48,9 +53,9 @@ export function Panels({open}:{open:(title:string)=>void}){
  const clock=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')
  return <aside>
   <section className="missions" aria-label={labels.missions}>
-   <h2>{labels.missions}</h2>
+   <h2><button aria-label={'Ampliar '+labels.missions} aria-haspopup="dialog" title="Ampliar leitura" onClick={()=>show('missions')}>{labels.missions}</button></h2>
    {missions.map(({title,description,goal,progress,rewards},i)=>
-    <button key={i} style={{top:(25.6+i*19.65)+'%'}} aria-label={title+' '+progress+'/'+goal}
+    <button className="quest" key={i} style={{top:(25.6+i*19.65)+'%'}} aria-label={title+' '+progress+'/'+goal}
      aria-description={description+' Recompensas: '+rewards.map(([k,v])=>[v,k].join(' ')).join(', ')}
      title={title+' — '+description+' · '+(progress===goal?'Concluído':'Simular progresso')} disabled={progress===goal}
      onClick={()=>setData({...data,missions:missions.map((m,j)=>i===j?{...m,progress:m.progress+1}:m)})}>
@@ -60,11 +65,26 @@ export function Panels({open}:{open:(title:string)=>void}){
     </button>)}
   </section>
   <section className="events" aria-label={labels.events}>
-   <h2>{labels.events}</h2>
+   <h2><button aria-label={'Ampliar '+labels.events} aria-haspopup="dialog" title="Ampliar leitura" onClick={()=>show('events')}>{labels.events}</button></h2>
    <h3>{event.title}</h3><p>{event.description}</p>
-   <time aria-label={labels.remaining+" em "+event.title}><b>{labels.remaining}</b>{clock}</time>
+   <time aria-label={labels.remaining+" em "+event.title}><b>{labels.remaining}</b><span>{clock}</span></time>
    <Rewards items={event.rewards}/>
-   <button disabled={!seconds} onClick={()=>open(event.title)}><span>{seconds?event.action:labels.ended}</span></button>
+   <button className="participate" disabled={!seconds} onClick={()=>open(event.title)}><span>{seconds?event.action:labels.ended}</span></button>
   </section>
+  <dialog className="reader" ref={reader} onClose={e=>{if(!e.currentTarget.open)read(null)}} aria-label={reading?labels[reading]:undefined}>
+   {reading&&<>
+   <h2>{labels[reading]}</h2>
+   {(reading==='missions'?missions:[event]).map((item,i)=>
+    <article key={i}>
+     <h3>{item.title}</h3>
+     <p>{item.description}</p>
+     <p>{'progress' in item ? item.progress+' / '+item.goal : labels.remaining+' · '+clock}</p>
+     <b>{labels.reward}</b>
+     <ul>{item.rewards.map(([kind,n],j)=><li key={j}>{n} {kind}</li>)}</ul>
+    </article>)}
+   <form method="dialog"><button>Voltar ao menu</button></form>
+   </>}
+  </dialog>
  </aside>
 }
+
