@@ -1,0 +1,66 @@
+/* Hide the baked-in rectangular profile backing with a continuation of the arch below it. */
+main::before{
+ content:"";position:absolute;inset:0 auto auto 0;width:23.4%;height:16.8%;
+ background:linear-gradient(#090705bb,#100b07ba),url('/menu/GAME-ART-004.8_V2.png') 0 15.2%/427.35% 1330%;
+ transform:scaleY(-1);
+ mask-image:linear-gradient(90deg,#000 95%,transparent),linear-gradient(transparent,#000 17%);
+ mask-composite:intersect
+}
+.profile{
+ left:.837%;top:.598cqw;width:21.53%;aspect-ratio:3;container-type:inline-size;
+ color:#ffe3a2;font-family:"Times New Roman",serif;
+ filter:drop-shadow(0 .3cqw .25cqw #000b)
+}
+.profile>span,.profile>b{position:absolute;display:grid;place-items:center;line-height:1;white-space:nowrap}
+.portrait-frame{
+ inset:0;background:url('/menu/GAME-ART-004.2/matriz.png') center/100% 100%;
+ clip-path:polygon(.6% 33%,3.5% 23%,5% 23%,6% 18%,7.2% 19%,8% 10%,9% 13%,12% 8%,15% 5%,18% 3.8%,21% 5%,24% 8%,27% 13%,28% 10%,29% 16%,84% 16%,85% 13%,86% 16%,92.5% 16%,94% 24%,96% 24%,97% 29%,99.4% 34%,99.4% 66%,97% 70%,96% 76%,94% 76%,92.5% 84.5%,26% 84.5%,23% 87%,20% 87%,18.3% 94%,16% 87%,12% 87%,10% 84%,7% 84%,5% 76%,3% 76%,2% 70%,.6% 66%)
+}
+.player-name,.rank,.level,.xp-value,.resources button span{
+ text-shadow:0 .08em .1em #000,0 0 .18em #000;font-variant-numeric:tabular-nums
+}
+.player-name{
+ left:33%;top:22%;width:39%;height:14%;font-size:4.35cqw;
+ background:url('/menu/GAME-ART-004.3/ouro.png') 67% 50%/430% 240%;
+ mask-image:linear-gradient(90deg,transparent,black 4% 96%,transparent)
+}
+.rank{left:43.5%;top:39%;width:16%;height:9%;font-size:3.05cqw;background:#1a110a}
+.level{left:33.5%;top:60%;width:5.8%;height:12.6%;font:normal 4cqw Georgia,serif;background:radial-gradient(#402100,#211204)}
+.xp-track{
+ left:40.3%;width:50.7%;height:11.2%;top:58.9%;
+ background:linear-gradient(#130d07,#211507,#110a04);
+ clip-path:polygon(0 0,98% 0,100% 50%,98% 100%,0 100%)
+}
+.xp-track span{
+ position:absolute;inset:0 auto 0 0;
+ background:url('/menu/GAME-ART-004.2/xp_preenchimento.png') 56.4% 66%/348% 978%;
+ clip-path:polygon(0 0,95% 0,100% 50%,95% 100%,0 100%)
+}
+.xp-value{left:72%;width:18%;top:59%;height:10.5%;font-size:2.85cqw;color:#fff2ce}
+.crest{left:80.8%;top:22%;width:8.9%;height:25%;background:radial-gradient(#521507 45%,#260b03 70%,transparent 72%);border-radius:50%}
+.crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}
+/* The desktop counters are already gold-framed in the approved composition. */
+.resources{left:60.58%;top:1.09cqw;width:21.45%;aspect-ratio:358/52;display:flex}
+.resources button{width:50%;height:100%;color:#fff0c9;font:normal 1.14cqw Georgia,serif}
+.resources button span{position:absolute;inset:0 15% 0 35%;display:grid;place-items:center}
+.resources button:nth-child(2) span{left:27%;right:17%}
+.resources button:nth-child(n+3){display:none}
+.resources button:hover span{color:#fff;text-shadow:0 0 .5em #ffbd40}
+@media(max-width:1050px) and (orientation:portrait),(max-width:840px){
+ main::before{display:none}
+ .profile,.resources{inset:auto}
+ .profile{width:68%}
+ .tools{width:29%;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;justify-items:center}
+ .tools button{width:min(100%,54px)}
+ .tools button::after{inset:0}
+ .resources{
+  order:3;width:100%;aspect-ratio:3;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  background:url('/menu/GAME-ART-004.3/matriz.png') center/100% 100%;
+  mask-image:linear-gradient(90deg,transparent,#000 3% 98%,transparent),linear-gradient(transparent,#000 5% 94%,transparent);
+  mask-composite:intersect
+ }
+ .resources button,.resources button:nth-child(n+3){width:100%;display:block;font-size:clamp(14px,4cqw,23px)}
+ .resources button span,.resources button:nth-child(2) span{inset:4% 20% 0 38%}
+ .resources button:nth-child(even) span{left:33%;right:18%}
+ .resources button:nth-child(n+3) span{top:-12%}
+}

@@ -66,6 +66,8 @@ test('menu, focus and artwork',async({page},info)=>{
  expect(errors).toEqual([])
 })
 test('panel data can change independently of artwork',async({page,request})=>{
+ await page.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+ await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'))
  const data=await (await request.get('/panels.json')).json()
  data.labels.missions='Desafios'
  data.labels.events='Agenda'
@@ -84,6 +86,7 @@ test('panel data can change independently of artwork',async({page,request})=>{
  await expect(page.getByText('Descrição de teste')).toBeVisible()
  await expect(page.getByRole('img',{name:'45 Energia'})).toBeVisible()
  await expect(page.getByRole('button',{name:'Entrar'})).toBeEnabled()
+ await page.clock.fastForward(2100)
  await expect(page.getByRole('button',{name:'Encerrado'})).toBeDisabled()
  await expect(page.locator('video')).toHaveCount(0)
 })
@@ -96,5 +99,31 @@ test('expanded reading keeps the live rewards and returns focus',async({page})=>
   await expect(modal.getByText(content,{exact:true})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
+ }
+})
+
+test('profile and resource artwork',async({page},info)=>{
+ await page.goto('/')
+ const profile=page.getByRole('button',{name:/Perfil de Guardião de Tharis/})
+ await expect(profile).toBeVisible()
+ await expect(profile.locator('.rank')).toHaveText('Veterano')
+ await expect(profile.locator('.level')).toHaveText('24')
+ const fraction=await profile.locator('.xp-track').evaluate(track=>
+  track.firstElementChild!.getBoundingClientRect().width/track.getBoundingClientRect().width)
+ expect(fraction).toBeCloseTo(.65,2)
+ const resources=page.locator('.resources button:visible')
+ await expect(resources).toHaveCount(info.project.name==='mobile'?4:2)
+ for(const b of [profile,...await resources.all()]){
+  await b.click()
+  const modal=page.getByRole('dialog')
+  await expect(modal).toContainText(b===profile?'Veterano':'Energia · 10')
+  await page.keyboard.press('Escape')
+  await expect(b).toBeFocused()
+ }
+ for(const width of [320,390,540,768,840,841,1024,1440,1920]){
+  await page.setViewportSize({width,height:800})
+  const clipped=await page.locator('.player-name,.rank,.xp-value,.level,.resources button:visible span').evaluateAll(fields=>
+   fields.filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1).map(el=>el.textContent))
+  expect(clipped,String(width)).toEqual([])
  }
 })

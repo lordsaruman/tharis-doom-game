@@ -2,13 +2,14 @@ import {useState,useEffect,useRef,type CSSProperties} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import './panels.css'
+import './profile.css'
 import {Panels} from './Panels'
 
 const art='/menu/GAME-ART-004.'
 const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social']
 const shortcuts=['Pacotes','Recompensas','Biblioteca']
 const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const demo={name:'Guardião de Tharis',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
+const demo={name:'Guardião de Tharis',rank:'Veterano',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
 const states=['normal','hover','pressionado','selecionado','desabilitado']
 
 // Coordinates in the approved 1672 × 941 artwork. Each region can reflow independently.
@@ -30,13 +31,18 @@ function App(){
  useEffect(()=>{if(page)dialog.current?.showModal()},[page])
  return <main aria-label="Beta demonstrativa">
   <header>
-   <button className="profile" style={region(14,10,360,120)} onClick={()=>open('Perfil')}
-    aria-label={'Perfil de '+demo.name+', nível '+demo.level+', experiência '+demo.xp+'%'}>
-    <span>{demo.name}</span><b>{demo.level}</b><i><em style={{width:demo.xp+'%'}}/>{demo.xp}% XP</i>
-    <img alt="" src="/menu/06-simbolo-oficial.png"/>
+   <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
+    aria-label={'Perfil de '+demo.name+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
+    <span className="portrait-frame" aria-hidden="true"/>
+    <span className="player-name">{demo.name}</span>
+    <span className="rank">{demo.rank}</span>
+    <b className="level">{demo.level}</b>
+    <span className="xp-track"><span style={{width:demo.xp+'%'}}/></span>
+    <span className="xp-value">{demo.xp}% XP</span>
+    <span className="crest"><img alt="" src="/menu/06-simbolo-oficial.png"/></span>
    </button>
    <div className="resources">{Object.entries(demo.resources).map(([key,v])=>
-    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} style={{backgroundImage:'url('+art+'3/'+slug(key)+'.png)'}}>{v}</button>)}</div>
+    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><span>{v}</span></button>)}</div>
    <div className="tools">{['Amigos','Mensagens','Animação','Sessão'].map((n,i)=>
     <button key={n} style={region(1386+71*i,15,62,62)} aria-label={n} title={n==='Animação'?(motion?'Pausar animação':'Ativar animação'):n}
      aria-pressed={i===2?motion:undefined} onClick={()=>i===2?setMotion(!motion):open(n)}/>)}</div>
@@ -55,7 +61,7 @@ function App(){
   <dialog ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(demo.resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
-   {page==='Perfil'&&<p>{demo.name} · Nível {demo.level} · {demo.xp}% XP</p>}
+   {page==='Perfil'&&<p>{demo.name} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
    <p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>
    <form method="dialog"><button>Voltar ao menu</button></form>
   </dialog>
