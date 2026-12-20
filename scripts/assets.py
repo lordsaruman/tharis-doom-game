@@ -1,0 +1,25 @@
+import pathlib, urllib.request, hashlib, json, zipfile, io
+out=pathlib.Path('public/menu');out.mkdir(parents=True,exist_ok=True)
+base='https://raw.githubusercontent.com/lordsaruman/tharis-doom-manager/'
+def get(url): 
+    with urllib.request.urlopen(url,timeout=120) as r: return r.read()
+def verified(url,meta):
+    b=get(url)
+    assert len(b)==meta['bytes'] and hashlib.sha256(b).hexdigest()==meta['sha256'],url
+    return b
+v3=base+'43f0f6753adc9e8e07697ee21abce2da6ebc7856/assets/game/menu/v3/'
+v4=base+'af2f61a58ce99c3038219c9f54b799d5d554ac0c/assets/game/menu/components/v1/'
+m=json.loads(get(v3+'manifesto.json'))['files']
+for n in ['matriz-mestre.webp','previa-v3.mp4','fundo-v3.png','bandeira-esquerda.png','bandeira-direita.png']:
+    (out/n).write_bytes(verified(v3+n,m[n]))
+for n,meta in json.loads(get(v4+'manifesto.json')).items():
+    b=verified(v4+n,meta)
+    if n.endswith('.zip'):
+        folder=out/n.split('_')[0];folder.mkdir(exist_ok=True)
+        with zipfile.ZipFile(io.BytesIO(b)) as z:
+            for f in z.infolist():
+                p=folder/f.filename
+                assert p.resolve().is_relative_to(folder.resolve())
+                if not f.is_dir():
+                    p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(f))
+    else: (out/n).write_bytes(b)
