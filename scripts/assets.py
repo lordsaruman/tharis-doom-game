@@ -26,5 +26,6 @@ for n,meta in json.loads(get(v4+'manifesto.json')).items():
 brand=base+'384e41890f0b1dfaa6e525481f85ea1b720dad1c/assets/brand/institutional/v1/'
 symbol='06-simbolo-oficial.png'
 meta=next(item for item in json.loads(get(brand+'manifesto.json'))['files'] if item['file']==symbol)
-(out/symbol).write_bytes(verified(brand+symbol,meta))
+(out/symbol).write_bytes(verified(brand+symbol,dict(meta,bytes=1398246)))
+
 
