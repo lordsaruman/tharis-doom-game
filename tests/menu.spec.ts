@@ -30,18 +30,30 @@ test('menu, focus and artwork',async({page},info)=>{
  await play.evaluate(b=>b.blur())
  await expect(play.locator('.normal')).toHaveCSS('opacity','1')
  await page.screenshot({path:'captures/'+info.project.name+'.png',fullPage:true})
+ const toggle=page.getByRole('button',{name:'Animação'})
+ await toggle.click()
+ await expect(page.locator('.animated')).toHaveCount(0)
+ await toggle.click()
+ await expect(page.locator('.animated')).toHaveCount(1)
+ for(const name of [/Perfil de/,/Ouro/,/Cristais/,/Amigos/,/Mensagens/,/Sessão/,/Participar/]){
+  await page.getByRole('button',{name}).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByText('Voltar ao menu').click()
+ }
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('.animated .flag')).toHaveCount(0)
- for(let i=0;i<2;i++)await page.getByText('Simular progresso').click()
- await expect(page.getByText('Concluído')).toBeDisabled()
- for(const width of [320,390,768,1151,1440,1920]){
+ for(let i=0;i<2;i++)await page.getByRole('button',{name:/Vitória no Campo/}).click()
+ await expect(page.getByRole('button',{name:'Vitória no Campo 5/5'})).toBeDisabled()
+ for(const width of [320,390,540,768,840,841,1024,1151,1440,1920]){
   await page.setViewportSize({width,height:900})
   expect(await page.evaluate(()=>{
-   const boxes=[...document.querySelectorAll('header,.scene,nav,aside,footer')].map(e=>e.getBoundingClientRect())
+   const boxes=[...document.querySelectorAll('header button,nav button,aside button,footer button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width)
    return document.documentElement.scrollWidth<=innerWidth&&boxes.every((a,i)=>boxes.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1))
   }),String(width)).toBeTruthy()
  }
  expect(errors).toEqual([])
 })
+
+
 
 
