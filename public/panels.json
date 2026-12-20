@@ -1,0 +1,9 @@
+{
+  "labels":{"missions":"Missões","events":"Eventos","reward":"Recompensa","remaining":"Tempo restante","ended":"Encerrado"},
+  "missions": [
+    {"title":"Vitória no Campo","description":"Vença 5 batalhas em qualquer modo.","progress":3,"goal":5,"rewards":[["Ouro",500],["Cristais",50]]},
+    {"title":"Expandir a Coleção","description":"Obtenha 10 novas cartas para sua coleção.","progress":6,"goal":10,"rewards":[["Carta",1],["Ouro",250]]},
+    {"title":"Missões Diárias","description":"Complete 3 missões diárias.","progress":3,"goal":3,"rewards":[["Energia",100],["Cristais",25]]}
+  ],
+  "event":{"title":"Cerco da Fortaleza","description":"Participe do evento especial e contribua para a conquista da fortaleza inimiga.","rewards":[["Ouro"],["Cristais"],["Carta"],["Vales"]],"duration":3600,"action":"Participar"}
+}

@@ -16,7 +16,16 @@ test('menu, focus and artwork',async({page},info)=>{
   await page.keyboard.press('Escape')
   await expect(b).toBeFocused()
  }
- await expect(page.locator('.animated .flag')).toHaveCount(2)
+ await expect(page.locator('video.playing')).toHaveCount(1)
+ const video=page.locator('video')
+ await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(.1)
+ expect(await video.evaluate((v:HTMLVideoElement)=>{
+  const c=document.createElement('canvas')
+  const ctx=c.getContext('2d')!
+  ctx.drawImage(v,0,0,32,32)
+  const red=ctx.getImageData(0,0,32,32).data.filter((_,i)=>i%4===0)
+  return [v.videoWidth,v.videoHeight,v.duration,v.loop,Math.max(...red)-Math.min(...red)>100]
+ })).toEqual([892,742,6,true,true])
  await page.evaluate(()=>scrollTo(0,0))
  const play=page.getByRole('button',{name:'Jogar'})
  await play.hover()
@@ -41,7 +50,7 @@ test('menu, focus and artwork',async({page},info)=>{
   await page.getByText('Voltar ao menu').click()
  }
  await page.emulateMedia({reducedMotion:'reduce'})
- await expect(page.locator('.animated .flag')).toHaveCount(0)
+ await expect(page.locator('video')).toHaveCount(0)
  for(let i=0;i<2;i++)await page.getByRole('button',{name:/Vitória no Campo/}).click()
  await expect(page.getByRole('button',{name:'Vitória no Campo 5/5'})).toBeDisabled()
  for(const width of [320,390,540,768,840,841,1024,1151,1440,1920]){
@@ -57,3 +66,27 @@ test('menu, focus and artwork',async({page},info)=>{
 
 
 
+
+
+test('panel data can change independently of artwork',async({page,request})=>{
+ const data=await (await request.get('/panels.json')).json()
+ data.labels.missions='Desafios'
+ data.labels.events='Agenda'
+ Object.assign(data.missions[0],{title:'Nova missão',description:'Objetivo de teste',rewards:[['Cristais',77]],goal:8})
+ Object.assign(data.event,{title:'Novo evento',description:'Descrição de teste',action:'Entrar',rewards:[['Energia',45]],duration:2})
+ await page.route('**/panels.json',route=>route.fulfill({json:data}))
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'Desafios'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Agenda'})).toBeVisible()
+ await expect(page.getByText('Nova missão')).toBeVisible()
+ await expect(page.getByText('Objetivo de teste')).toBeVisible()
+ await expect(page.getByRole('button',{name:'Nova missão 3/8'})).toHaveAccessibleDescription(/77 Cristais/)
+ await expect(page.locator('.missions .prizes').first()).toHaveText('77')
+ await expect(page.getByText('Novo evento')).toBeVisible()
+ await expect(page.getByText('Descrição de teste')).toBeVisible()
+ await expect(page.getByRole('img',{name:'45 Energia'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Entrar'})).toBeEnabled()
+ await expect(page.getByRole('button',{name:'Encerrado'})).toBeDisabled()
+ await expect(page.locator('video')).toHaveCount(0)
+})

@@ -8,12 +8,6 @@ button:focus-visible{outline:2px solid ivory;outline-offset:1px;z-index:5}
 button:disabled{cursor:default}
 .scene,nav,aside,footer,.profile,.resources,.tools,small,.flag{position:absolute}
 .scene{left:23.445%;top:0;width:53.35%;pointer-events:none}
-.flag{width:10.99%;transform-origin:top;clip-path:polygon(1% 1%,99% 1%,92% 78%,50% 100%,7% 78%)}
-.left{left:1.57%;top:7.29%}
-.right{left:88.45%;top:12.15%}
-.animated .flag{animation:sway 5s ease-in-out infinite alternate}
-.animated .right{animation-delay:-3s}
-@keyframes sway{from{transform:skewX(-.65deg)}to{transform:skewX(.65deg) scaleX(.99)}}
 header{position:relative;z-index:2}
 .profile{width:21.53%;left:.84%;top:.6cqw;container-type:inline-size;font-weight:bold}
 .profile>*{position:absolute;line-height:1.1}
@@ -41,7 +35,7 @@ aside section{position:relative;container-type:inline-size}
 .events button{position:absolute;left:22%;width:56%;top:79%;height:12%}
 footer{left:27.51%;top:78.85%;width:46.83%}
 footer button{width:33.333%}
-small{bottom:.8%;left:50%;transform:translateX(-50%);font-size:max(11px,.85cqw);text-shadow:1px 1px 3px black}
+main>small{bottom:.8%;left:50%;transform:translateX(-50%);font-size:max(11px,.85cqw);text-shadow:1px 1px 3px black}
 dialog{width:min(92%,28rem);padding:2rem;text-align:center;background:#160f09;color:#ffe6a6;border:4px ridge #ae7930;box-shadow:0 0 60px #000}
 dialog::backdrop{background:#060302b8}
 dialog button{background:#571a0a;border:2px ridge #be8539;padding:.8em 1.5em}
@@ -59,7 +53,7 @@ nav{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);max-width:59
 nav button{height:clamp(44px,12cqw,69px)}
 aside{grid-template-columns:1fr 1fr;max-width:640px;align-items:center}
 footer{max-width:640px}
-small{text-align:center;font-size:13px}
+main>small{text-align:center;font-size:13px}
 }
 @media(max-width:540px){
 aside{grid-template-columns:1fr;max-width:320px}
@@ -86,3 +80,43 @@ nav button:disabled .desabilitado{opacity:1}
 .scene{mask-image:linear-gradient(90deg,black 66%,transparent 70%),linear-gradient(transparent 9%,black 13%)}
 .tools button::after{content:'';position:absolute;inset:-12% -4%}
 }
+.scene video{display:block;width:100%;height:100%;position:absolute;inset:0;opacity:0;clip-path:polygon(0 0,69% 0,69% 10%,100% 10%,100% 100%,0 100%)}
+.scene video.playing{opacity:1}
+.loading{background:#180e07;height:72%;place-items:center}
+.missions,.events,.prizes i{background-image:url('/menu/GAME-ART-004.8_V2.png')}
+.missions{aspect-ratio:307/337;background-size:544.625% 279.228%;background-position:94.286% 29.801%}
+.events{aspect-ratio:307/335;background-size:544.625% 280.896%;background-position:94.286% 85.809%}
+.missions button,.events h3,.events p,.events .prizes{
+ background:#e8bb7b url('/menu/GAME-ART-004.4/pergaminho_preliminar.png') 5% 3%/320% 500%;
+ color:#301406;font-family:'Times New Roman',serif
+}
+.missions button{left:30.5%;width:58%;height:17.6%;text-align:left}
+.missions strong,.missions small{display:block;width:57%;position:absolute;left:1%;text-wrap:balance;line-height:1;overflow:hidden}
+.missions strong{font-size:3.55cqw;top:4%;height:37%}
+.missions small{font-size:2.85cqw;top:30%;height:45%}
+.missions span{left:1%;width:54%;bottom:6%;height:19%;font-size:3cqw;color:#fff}
+.loot{position:absolute;inset:0 0 0 59%;border-left:1px solid #875724;text-align:center}
+.loot .caption{display:block;margin:4% auto 0;width:90%;border-radius:40%;font-size:2.6cqw;color:#ffdfa3;background:#572e10}
+.prizes{display:flex;align-items:center;justify-content:space-evenly}
+.prizes>div{display:grid;justify-items:center;align-content:center;gap:.4cqw;font:bold 3.2cqw/1 Georgia}
+.prizes i{display:block;width:9cqw;background-repeat:no-repeat}
+.loot .prizes{height:76%}
+.events h3,.events p,.events .prizes,.events button span{position:absolute;left:11%;width:78%;display:flex;align-items:center;text-align:center;margin:0}
+.events h3,.events p,.events button span{justify-content:center}
+.events h3{top:42%;height:7.5%;font-size:6cqw;line-height:1}
+.events p{top:49.5%;height:8.5%;font-size:3.45cqw;line-height:1.05;padding:0 2%;text-wrap:balance}
+.events time{left:28%;width:54%;top:59.2%;font-size:3.65cqw;display:flex;justify-content:space-evenly;align-items:center}
+.events .prizes{top:66.4%;height:12.9%}
+.events .prizes i{width:11cqw}
+.events .prizes:has(b) i{width:8cqw}
+.events button span{top:21%;height:58%;font:bold 5.6cqw/1 Georgia;text-transform:uppercase;background:linear-gradient(#7f1f08,#480701);color:#ffe693;text-shadow:1px 1px 2px #000}
+aside h2{position:absolute;margin:0;left:28%;width:44%;top:8.7%;height:9%;color:#ffd784;background:radial-gradient(ellipse,#1e1914,#100c08);text-align:center;font:normal 7.4cqw/1.3 'Times New Roman',serif;text-transform:uppercase;text-shadow:0 1px 2px black,0 0 5px #9d5016}
+.events h2{top:7.6%;height:9.5%;width:45%}
+.events time b{font:normal 3cqw Georgia}
+.events h3,.events p,.events .prizes{background-size:360% 600%;box-shadow:inset 8px 0 8px -6px #905323aa,inset -8px 0 8px -6px #905323aa}
+.events .prizes{border-radius:5%;border-block:1px solid #aa6b34}
+.prizes i{mask-image:radial-gradient(ellipse,black 54%,transparent 75%)}
+.missions strong,.missions small{white-space:normal;text-align:left}
+.missions strong{height:25%;white-space:nowrap;text-overflow:ellipsis}
+.missions small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.events h3,.events p{overflow:hidden}
