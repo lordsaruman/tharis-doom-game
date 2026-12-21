@@ -9,14 +9,15 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.55.1",
     "@types/react": "19.1.0",
     "@types/react-dom": "19.1.0",
     "typescript": "5.8.3",
-    "vite": "6.3.6",
-    "@playwright/test": "1.55.1"
+    "vite": "6.3.6"
   }
 }

@@ -1,3 +1,5 @@
+import {Access} from './Access'
+import type {Account} from './identity'
 import {useState,useEffect,useRef,type CSSProperties} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
@@ -28,7 +30,8 @@ function plate(i:number):CSSProperties{
  const y=plateRows[i],height=plateRows[i+1]-y
  return {backgroundSize:'100% '+177400/height+'%',backgroundPosition:'center '+100*y/(1774-height)+'%'}
 }
-function App(){
+function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
+ const player=account?.name??demo.name
  const [page,open]=useState('')
  const dialog=useRef<HTMLDialogElement>(null)
  const [motion,setMotion]=useState(false)
@@ -44,9 +47,9 @@ function App(){
   <Hall/>
   <header>
    <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
-    aria-label={'Perfil de '+demo.name+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
+    aria-label={'Perfil de '+player+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
     <span className="portrait-frame" aria-hidden="true"/>
-    <span className="player-name">{demo.name}</span>
+    <span className="player-name">{player}</span>
     <span className="rank">{demo.rank}</span>
     <b className="level">{demo.level}</b>
     <span className="xp-track"><span style={{width:demo.xp+'%'}}/></span>
@@ -74,12 +77,13 @@ function App(){
   <dialog ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(demo.resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
-   {page==='Perfil'&&<p>{demo.name} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
+   {page==='Perfil'&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
    <p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>
+   {page==='Sessão'&&<p><button onClick={leave}>{account?'Sair desta conta':'Encerrar demonstração'}</button></p>}
    <form method="dialog"><button>Voltar ao menu</button></form>
   </dialog>
  </main>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<Access>{(account,leave)=><App key={account?.id} account={account} leave={leave}/>}</Access>)
 
 

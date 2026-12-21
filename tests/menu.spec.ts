@@ -4,6 +4,7 @@ test('menu, focus and artwork',async({page},info)=>{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  await expect(page.locator('nav button')).toHaveCount(8)
  await expect(page.locator('footer button')).toHaveCount(3)
  await expect.poll(()=>page.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0))).toBe(true)
@@ -97,6 +98,7 @@ test('panel data can change independently of artwork',async({page,request})=>{
  await page.route('**/panels.json',route=>route.fulfill({json:data}))
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  await expect(page.getByRole('heading',{name:/Desafios/})).toBeVisible()
  await expect(page.getByRole('heading',{name:/Agenda/})).toBeVisible()
  await expect(page.getByText('Nova missão')).toBeVisible()
@@ -113,6 +115,7 @@ test('panel data can change independently of artwork',async({page,request})=>{
 })
 test('expanded reading keeps the live rewards and returns focus',async({page})=>{
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  for(const [title,content] of [['Missões','500 Ouro'],['Eventos','Cerco da Fortaleza']]){
   const trigger=page.getByRole('button',{name:'Ampliar '+title})
   await trigger.click()
@@ -125,6 +128,7 @@ test('expanded reading keeps the live rewards and returns focus',async({page})=>
 
 test('profile and resource artwork',async({page},info)=>{
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  const profile=page.getByRole('button',{name:/Perfil de Guardião de Tharis/})
  await expect(profile).toBeVisible()
  await expect(profile.locator('.rank')).toHaveText('Veterano')
@@ -152,6 +156,7 @@ test('profile and resource artwork',async({page},info)=>{
 test('shortcut illustrations and actions share a single target',async({page},info)=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  const buttons=page.locator('footer button')
  await expect(buttons).toHaveCount(3)
  for(const b of await buttons.all()){
@@ -180,6 +185,7 @@ test('shortcut illustrations and actions share a single target',async({page},inf
 test('scenery without UI',async({page},info)=>{
  const prefix=info.project.name==='desktop'?'':'mobile-'
  await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  await expect(page.locator('.loop.playing')).toHaveCount(1)
  if(info.project.name==='desktop'){
   const hall=page.locator('img.hall')
