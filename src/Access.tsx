@@ -11,30 +11,18 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
  const [error,warn]=useState('')
  const [busy,wait]=useState(false)
  useEffect(()=>{
-  let active=true,revision=0,unsubscribe=()=>{}
+  let active=true,unsubscribe=()=>{}
   connection.then(client=>{
    if(!active)return
    if(!client){set('demo');return}
-   const {data}=client.auth.onAuthStateChange((event,session)=>{
-    const current=++revision
-    if(!session){identify(null);set('login');return}
-    // Let the SDK release its session lock before checking the identity remotely.
-    setTimeout(async()=>{
-     if(!active||current!==revision)return
-     try{
-      const {data:{user},error}=await client.auth.getUser()
-      if(!active||current!==revision)return
-      if(error||!user||user.id!==session.user.id||user.is_anonymous)throw Error()
-      const alias=user.user_metadata?.display_name
-      identify({id:user.id,name:typeof alias==='string'&&alias.trim()?alias.trim().slice(0,28):'Aventureiro'})
-      warn('')
-      set('player')
-     }catch{
-      if(active&&current===revision){identify(null);set('offline')}
-     }
-    },0)
+   unsubscribe=client.observe((player,message)=>{
+    if(!active)return
+    wait(false)
+    identify(player)
+    if(message==='offline'){set('offline');return}
+    if(message||player)warn(message||'')
+    set(player?'player':'login')
    })
-   unsubscribe=()=>data.subscription.unsubscribe()
   }).catch(()=>{if(active)set('offline')})
   return ()=>{active=false;unsubscribe()}
  },[])
@@ -48,18 +36,21 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
   try{
    const client=await connection
    if(!client)throw Error()
-   const {error}=await client.auth.signInWithPassword({
-    email:String(fields.get('email')).trim(),password:String(fields.get('password'))
-   })
-   if(error)warn(error.status===429?'Aguarde um pouco antes de tentar novamente.':'Não foi possível entrar. Confira o e-mail e a senha.')
-  }catch{warn('Falha de conexão. Tente novamente.')}
-  finally{password.value='';wait(false)}
+   await client.login(String(fields.get('email')).trim(),String(fields.get('password')))
+  }catch(e){
+   wait(false)
+   const reason=e as {status?:number,code?:string}
+   warn(reason.status===429||reason.code==='auth/too-many-requests'?'Aguarde um pouco antes de tentar novamente.':
+    reason.code==='auth/network-request-failed'?'Falha de conexão. Tente novamente.':'Não foi possível entrar. Confira o e-mail e a senha.')
+  }
+  finally{password.value=''}
  }
  async function leave(){
   if(state==='guest'){set('demo');return}
   try{
    const client=await connection
-   if(!client||(await client.auth.signOut({scope:'local'})).error)throw Error()
+   if(!client)throw Error()
+   await client.logout()
    identify(null);set('login')
   }catch{set('offline')}
  }
@@ -75,7 +66,7 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
      <><p role="alert">Não foi possível confirmar sua sessão. Verifique a conexão ou a configuração do cliente.</p>
      <button type="button" onClick={()=>location.reload()}>Tentar novamente</button></>:
      <>
-      <p>{demo?'O login central ainda não está ativo. Explore o menu com dados de demonstração.':'Use a mesma conta dos serviços Tharis Doom.'}</p>
+      <p>{demo?'O login central ainda não está ativo. Explore o menu com dados de demonstração.':'Use o e-mail e a senha do gerenciador de cartas.'}</p>
       <label>E-mail<input name="email" type="email" autoComplete="username" required disabled={demo||busy} placeholder="seu@email.com"/></label>
       <label>Senha<input name="password" type="password" autoComplete="current-password" required disabled={demo||busy} placeholder="Sua senha"/></label>
       {error&&<p role="alert">{error}</p>}

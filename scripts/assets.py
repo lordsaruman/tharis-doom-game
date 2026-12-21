@@ -1,3 +1,4 @@
+import os, re
 import pathlib, urllib.request, hashlib, json, zipfile, io
 out=pathlib.Path('public/menu');out.mkdir(parents=True,exist_ok=True)
 base='https://raw.githubusercontent.com/lordsaruman/tharis-doom-manager/'
@@ -29,3 +30,12 @@ meta=next(item for item in json.loads(get(brand+'manifesto.json'))['files'] if i
 (out/symbol).write_bytes(verified(brand+symbol,dict(meta,bytes=1398246)))
 
 
+# Only the isolated Vercel Preview receives the manager's public Web configuration.
+if os.environ.get('VERCEL_ENV') == 'preview':
+    source = get(base+'ce1084510468f11044c26690d11cc06e8dafe23c/identity-v1/firebase-config.mjs')
+    if hashlib.sha256(source).hexdigest() != '54a3abe7b6700835b0d565282ff56e487053491654724fef770107cd72c6b903':
+        raise ValueError('Unexpected manager configuration')
+    fields = dict(re.findall(r"""(apiKey|authDomain|projectId|appId):['"]([^'"]+)['"]""", source.decode()))
+    if len(fields) != 4:
+        raise ValueError('Incomplete Firebase configuration')
+    pathlib.Path('public/identity.json').write_text(json.dumps(dict(mode='firebase', **fields)))

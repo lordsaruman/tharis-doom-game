@@ -1,0 +1,48 @@
+import {initializeApp,type FirebaseOptions} from 'firebase/app'
+import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
+import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
+import type {Identity} from './identity'
+
+export function firebaseIdentity(options:FirebaseOptions):Identity{
+ const app=initializeApp(options,'identity-v1')
+ const auth=initializeAuth(app,{persistence:browserSessionPersistence})
+ const db=getFirestore(app)
+ return {
+  async login(email,password){await signInWithEmailAndPassword(auth,email,password)},
+  logout:()=>signOut(auth),
+  observe(report){
+   let revision=0
+   const unsubscribe=onAuthStateChanged(auth,async user=>{
+    const version=++revision
+    if(!user){report(null);return}
+    const active=()=>version===revision&&auth.currentUser===user
+    try{
+     await reload(user)
+     if(!active())return
+     if(!user.emailVerified||user.isAnonymous){
+      await signOut(auth)
+      report(null,'Confirme seu e-mail no gerenciador antes de entrar.')
+      return
+     }
+     await getIdToken(user,true)
+     if(!active())return
+     const snap=await getDoc(doc(db,'identityProfiles',user.uid))
+     if(!active())return
+     const profile=snap.data()
+     if(!profile||profile.legacyId!==user.uid||!['player','collaborator','admin'].includes(profile.role)){
+      await signOut(auth)
+      report(null,'Não foi possível validar o vínculo do perfil. Confira sua conta no gerenciador.')
+      return
+     }
+     const name=[user.displayName,profile.displayName,profile.display_name].find(n=>typeof n==='string'&&n.trim())
+     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro'})
+    }catch{
+     if(!active())return
+     await signOut(auth).catch(()=>{})
+     report(null,'Não foi possível consultar o perfil. Verifique a conexão e tente novamente.')
+    }
+   })
+   return ()=>{revision++;unsubscribe()}
+  }
+ }
+}
