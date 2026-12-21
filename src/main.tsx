@@ -4,6 +4,8 @@ import './style.css'
 import './panels.css'
 import './profile.css'
 import './shortcuts.css'
+import './scenery.css'
+import {Hall,Vista} from './Scenery'
 import {Shortcuts} from './Shortcuts'
 import {Panels} from './Panels'
 
@@ -32,6 +34,7 @@ function App(){
  },[])
  useEffect(()=>{if(page)dialog.current?.showModal()},[page])
  return <main aria-label="Beta demonstrativa">
+  <Hall/>
   <header>
    <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
     aria-label={'Perfil de '+demo.name+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
@@ -44,12 +47,13 @@ function App(){
     <span className="crest"><img alt="" src="/menu/06-simbolo-oficial.png"/></span>
    </button>
    <div className="resources">{Object.entries(demo.resources).map(([key,v])=>
-    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><span>{v}</span></button>)}</div>
+    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><img alt="" src={art+'3/'+slug(key)+'.png'}/><span>{v}</span></button>)}</div>
    <div className="tools">{['Amigos','Mensagens','Animação','Sessão'].map((n,i)=>
     <button key={n} style={region(1386+71*i,15,62,62)} aria-label={n} title={n==='Animação'?(motion?'Pausar animação':'Ativar animação'):n}
      aria-pressed={i===2?motion:undefined} onClick={()=>i===2?setMotion(!motion):open(n)}/>)}</div>
   </header>
-  <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes" style={region(392,0,892,741)}>
+  <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
+   <Vista/>
    {motion&&<video muted autoPlay playsInline loop aria-hidden="true" src="/scene-v3.webm" onPlaying={e=>e.currentTarget.classList.add("playing")} onError={()=>setMotion(false)}/>}
   </div>
   <nav aria-label="Navegação principal">{names.map(n=>

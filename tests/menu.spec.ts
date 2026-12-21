@@ -156,3 +156,18 @@ test('shortcut illustrations and actions share a single target',async({page},inf
   }
  }
 })
+test('scenery without UI',async({page},info)=>{
+ const prefix=info.project.name==='desktop'?'':'mobile-'
+ await page.goto('/')
+ await expect(page.locator('video.playing')).toHaveCount(1)
+ if(info.project.name==='desktop'){
+  await page.setViewportSize({width:1147,height:739})
+  await page.screenshot({path:'captures/reference-size.png'})
+ }
+ await page.addStyleTag({content:'main>header,main>nav,main>aside,main>footer,main>small{visibility:hidden}'})
+ await expect(page.locator('main')).toHaveCSS('background-image','none')
+ await page.screenshot({path:'captures/'+prefix+'scenery.png'})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await expect(page.locator('video')).toHaveCount(0)
+ await page.screenshot({path:'captures/'+prefix+'still.png'})
+})
