@@ -5,6 +5,7 @@ import './panels.css'
 import './profile.css'
 import './shortcuts.css'
 import './scenery.css'
+import {Loop} from './Loop'
 import {Hall,Vista} from './Scenery'
 import {Shortcuts} from './Shortcuts'
 import {Panels} from './Panels'
@@ -14,7 +15,7 @@ const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missõe
 
 const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const demo={name:'Guardião de Tharis',rank:'Veterano',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
-const states=['normal','hover','pressionado','selecionado','desabilitado']
+
 
 // Coordinates in the approved 1672 × 941 artwork. Each region can reflow independently.
 function region(x:number,y:number,w:number,h:number):CSSProperties{
@@ -23,8 +24,8 @@ function region(x:number,y:number,w:number,h:number):CSSProperties{
 }
 // Outer tips and gold rails in V2. Keep the same artwork across input states.
 const plates:[number,number,number,number][]=[
- [110,210,265,71],[103,281,282,70],[103,351,282,69],[103,420,282,70],
- [103,490,282,68],[103,558,282,68],[103,626,282,69],[103,695,282,66]
+ [110,213,265,64],[103,285,282,58],[103,355,282,57],[103,424,282,57],
+ [103,494,282,56],[103,562,282,57],[103,630,282,59],[103,699,282,58]
 ]
 function App(){
  const [page,open]=useState('')
@@ -59,12 +60,12 @@ function App(){
   </header>
   <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
    <Vista/>
-   {motion&&<video muted autoPlay playsInline loop aria-hidden="true" src="/scene-v3.webm" onPlaying={e=>e.currentTarget.classList.add("playing")} onError={()=>setMotion(false)}/>}
+   {motion&&<Loop stop={setMotion}/>}
    {motion&&<><i className="fire west"/><i className="fire east"/></>}
   </div>
   <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
-     {states.map(s=><span key={s} className={s} aria-hidden="true" style={region(...plates[i])}/>)}
+     <span aria-hidden="true" style={region(...plates[i])}/>
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>

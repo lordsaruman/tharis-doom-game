@@ -16,8 +16,8 @@ test('menu, focus and artwork',async({page},info)=>{
   await page.keyboard.press('Escape')
   await expect(b).toBeFocused()
  }
- await expect(page.locator('video.playing')).toHaveCount(1)
- const video=page.locator('video')
+ await expect(page.locator('.loop.playing')).toHaveCount(1)
+ const video=page.locator('video').first()
  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(.1)
  expect(await video.evaluate((v:HTMLVideoElement)=>{
   const c=document.createElement('canvas')
@@ -25,22 +25,23 @@ test('menu, focus and artwork',async({page},info)=>{
   ctx.drawImage(v,0,0,32,32)
   const red=ctx.getImageData(0,0,32,32).data.filter((_,i)=>i%4===0)
   return [v.videoWidth,v.videoHeight,v.duration,v.loop,Math.max(...red)-Math.min(...red)>100]
- })).toEqual([892,742,6,true,true])
+ })).toEqual([892,742,6,false,true])
  await page.evaluate(()=>scrollTo(0,0))
  const play=page.getByRole('button',{name:'Jogar'})
- const plate=await play.locator('.normal').evaluate(el=>getComputedStyle(el).backgroundImage)
+ await expect(page.locator('nav span')).toHaveCount(8)
+ const plate=await play.locator('span').evaluate(el=>getComputedStyle(el).backgroundImage)
  expect(plate).toContain('GAME-ART-004.8_V2.png')
  await play.hover()
- expect(await play.locator('.hover').evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(plate)
- await expect(play.locator('.hover')).toHaveCSS('opacity','1')
+ expect(await play.locator('span').evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(plate)
+ await expect(play.locator('span')).toHaveCSS('filter','brightness(1.25)')
  await page.mouse.down()
- await expect(play.locator('.pressionado')).toHaveCSS('opacity','1')
+ await expect(play.locator('span')).toHaveCSS('filter','brightness(0.8)')
  await page.mouse.up()
- await expect(play.locator('.selecionado')).toHaveCSS('opacity','1')
+ await expect(play.locator('span')).toHaveCSS('filter','brightness(1.18) saturate(1.35)')
  await page.keyboard.press('Escape')
  await page.mouse.move(0,0)
  await play.evaluate(b=>b.blur())
- await expect(play.locator('.normal')).toHaveCSS('opacity','1')
+ await expect(play.locator('span')).toHaveCSS('filter','none')
  for(const field of await page.locator('.quest strong,.quest small,.events p,.events time b,.events time span,.loot .caption').all()){
   expect(await field.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),await field.textContent()||'').toBe(true)
  }
@@ -162,7 +163,7 @@ test('shortcut illustrations and actions share a single target',async({page},inf
 test('scenery without UI',async({page},info)=>{
  const prefix=info.project.name==='desktop'?'':'mobile-'
  await page.goto('/')
- await expect(page.locator('video.playing')).toHaveCount(1)
+ await expect(page.locator('.loop.playing')).toHaveCount(1)
  if(info.project.name==='desktop'){
   const hall=page.locator('img.hall')
   await expect(hall).toHaveCSS('object-fit','cover')
@@ -176,14 +177,27 @@ test('scenery without UI',async({page},info)=>{
  await expect(page.locator('main')).toHaveCSS('background-image','none')
  await page.screenshot({path:'captures/'+prefix+'scenery.png'})
  if(!prefix){
-  for(const time of [0,2.7,5.9]){
-   await page.locator('video').evaluate((v:HTMLVideoElement,t)=>new Promise<void>(resolve=>{
-    v.pause()
-    v.onseeked=()=>resolve()
-    v.currentTime=t
-   }),time)
-   await page.locator('.scene').screenshot({path:'captures/cycle-'+time+'.png'})
-  }
+  // Observe real playback through three handoffs without seeking or pausing.
+  test.setTimeout(55000)
+  const report=await page.locator('.loop').evaluate(layer=>new Promise<number[]>(resolve=>{
+   const videos=Array.from(layer.querySelectorAll('video'))
+   const counts:number[]=[]
+   let previous=videos.find(v=>v.style.opacity==='1'),mixed=0
+   function sample(){
+    const base=videos.find(v=>v.style.opacity==='1')
+    if(base!==previous){
+     counts.push(mixed)
+     previous=base
+     mixed=0
+    }
+    if(videos.some(v=>Number(v.style.opacity)>0 && Number(v.style.opacity)<1))mixed++
+    if(counts.length===3)resolve(counts)
+    else requestAnimationFrame(sample)
+   }
+   sample()
+  }))
+  console.log('Mixed frames per cycle',report)
+  expect(report.every(count=>count>1)).toBe(true)
  }
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('video')).toHaveCount(0)
