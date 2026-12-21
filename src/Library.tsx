@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Account} from './identity'
 import {check,type Deck} from './decks'
 import {catalog,fold,type Card} from './catalog'
@@ -8,7 +8,7 @@ const views=['Acervo Geral','Minha Coleção','Adquirir Cartas','Meus Baralhos',
 const fields={faction:'Facção',type:'Tipo',rarity:'Raridade'}
 const keys=Object.keys(fields) as (keyof typeof fields)[]
 const initial={faction:'',type:'',rarity:'',min:'',max:'',query:''}
-function art(c:Card){return <img src={'/catalog/'+c.asset+'.png'} alt={c.name}/>}
+function art(c:Card,lazy=false){return <img loading={lazy?'lazy':'eager'} src={'/catalog/'+c.asset+'.png'} alt={c.name}/>}
 // Coordinates are measured on the homologated 1672 × 941 matrix.
 // Only decorative regions are sampled. All control labels remain DOM text.
 function detail(x:number,y:number,w:number,h:number){
@@ -28,7 +28,7 @@ const icons=[()=>detail(119,251,33,31),()=>detail(119,296,33,31),()=>detail(118,
 
 export function Library({account}:{account:Account|null}){
  const [all,set]=useState<Card[]>([]),[status,message]=useState('Carregando acervo…')
- const [view,change]=useState(0),[page,go]=useState(0),[id,pick]=useState('')
+ const [view,change]=useState(0),[id,pick]=useState('')
  const [filter,apply]=useState(initial),[sort,order]=useState('Custo crescente')
  const [refresh,again]=useState(0),[list,toggle]=useState(false)
  const profile=account?.profile,owned=profile?.inventory
@@ -48,14 +48,44 @@ export function Library({account}:{account:Account|null}){
   const next=stars.includes(key)?stars.filter(x=>x!==key):[...stars,key]
   try{localStorage.setItem(storage,JSON.stringify(next));save(next)}catch{message('Não foi possível salvar neste dispositivo.')}
  }
- function navigate(i:number){change(i);go(0);pick('')}
- function update(k:string,v:string){apply({...filter,[k]:v});go(0)}
+ function navigate(i:number){change(i);pick('')}
+ function update(k:string,v:string){apply({...filter,[k]:v})}
  const rows=all.filter(c=>(view!==1||!!owned?.[c.id])&&(view!==4||stars.includes(c.id))&&
   keys.every(k=>!filter[k]||filter[k]===c[k])&&(!filter.min||+c.cost>=+filter.min)&&(!filter.max||+c.cost<=+filter.max)&&
   fold(c.name+' '+c.effect).includes(fold(filter.query.trim())))
  .sort((a,b)=>(sort==='Nome'?0:(+a.cost- +b.cost)*(sort==='Custo crescente'?1:-1))||a.name.localeCompare(b.name,'pt-BR'))
- const last=Math.max(0,Math.ceil(rows.length/8)-1),current=Math.min(page,last)
- const visible=rows.slice(current*8,current*8+8),card=visible.find(c=>c.id===id)??visible[0]
+ const card=rows.find(c=>c.id===id)??rows[0]
+ const strip=useRef<HTMLDivElement>(null)
+ const slider=useRef<HTMLInputElement>(null)
+ useEffect(()=>{
+  const el=strip.current
+  if(!el)return
+  el.scrollLeft=0
+  const sync=()=>{
+   const range=slider.current
+   if(!range)return
+   const limit=el.scrollWidth-el.clientWidth
+   range.disabled=limit<=0
+   range.value=String(limit?el.scrollLeft/limit*1000:0)
+  }
+  const observer=new ResizeObserver(sync)
+  observer.observe(el)
+  el.addEventListener('scroll',sync)
+  sync()
+  function wheel(e:WheelEvent){
+   if(!el||e.ctrlKey||e.shiftKey||e.deltaX||!e.deltaY)return
+   const max=el.scrollWidth-el.clientWidth
+   if(e.deltaY>0?el.scrollLeft>=max-1:el.scrollLeft<=0)return
+   e.preventDefault()
+   el.scrollLeft+=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?el.clientWidth:1)
+  }
+  el.addEventListener('wheel',wheel,{passive:false})
+  return ()=>{
+   observer.disconnect()
+   el.removeEventListener('wheel',wheel)
+   el.removeEventListener('scroll',sync)
+  }
+ },[view,filter,sort,list,all,rows.length])
  const quantity=(c:Card)=>owned?owned[c.id]??0:'—'
  const reason=card?check(deck,card,all,owned):''
  function include(){
@@ -63,7 +93,6 @@ export function Library({account}:{account:Account|null}){
   const entries={...deck.entries,[card.id]:(deck.entries[card.id]??0)+1}
   revise(drafts.map((d,i)=>i===index?{...deck,entries}:d))
  }
- const start=Math.max(0,Math.min(current-2,last-4))
  const [filters,setFilters]=useState(()=>innerWidth>720)
  useEffect(()=>{
   const compact=matchMedia('(max-width:720px)')
@@ -93,43 +122,49 @@ export function Library({account}:{account:Account|null}){
     <label>Custo</label><div className="costs">{(['min','max'] as const).map(k=><input key={k} aria-label={k==='min'?'Custo mínimo':'Custo máximo'} type="number" min="0" placeholder={k==='min'?'0':'Máx.'} value={filter[k]} onChange={e=>update(k,e.target.value)}/>)}</div>
     </details>
     <div className="lookup"><input type="search" aria-label="Buscar carta" placeholder="Buscar carta…" value={filter.query} onChange={e=>update('query',e.target.value)}/>{detail(277,749,24,24)}</div>
-    <button className="reset" onClick={()=>{apply(initial);go(0)}}>{plate(true)}Limpar Filtros</button>
+    <button className="reset" onClick={()=>{apply(initial)}}>{plate(true)}Limpar Filtros</button>
    </div>
    <div className="stacks">
     <div className="tabs">{['Acervo','Coleção Pessoal','Aquisição Individual'].map((t,i)=><button key={t} aria-pressed={view===i} onClick={()=>navigate(i)}>{plate(view===i)}{i===0?detail(405,220,39,32):i===1?detail(608,220,36,32):detail(863,220,35,32)}{t}</button>)}</div>
     <div className="search">
      <span>Exibindo:　<b>{view===0?(Object.values(filter).some(Boolean)?'Resultados':'Todas as cartas'):views[view]} ({rows.length})</b></span>
-     <label>Ordenar por: <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);go(0)}}>{['Custo crescente','Custo decrescente','Nome'].map(s=><option key={s}>{s}</option>)}</select></label>
+     <label>Ordenar por: <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value)}}>{['Custo crescente','Custo decrescente','Nome'].map(s=><option key={s}>{s}</option>)}</select></label>
      <button aria-label="Grade" aria-pressed={!list} onClick={()=>toggle(false)}>{detail(1033,278,43,31)}</button>
      <button aria-label="Lista" aria-pressed={list} onClick={()=>toggle(true)}>{detail(1079,278,44,31)}</button></div>
     {status&&<div role="status">{status} <button onClick={()=>again(refresh+1)}>Atualizar</button></div>}
     {view===3?<div className="deck-view"><h2>Meus Baralhos</h2>{drafts.map((d,i)=><div key={i}><button onClick={()=>{choose(i);navigate(0)}}>{d.name}</button>{Object.entries(d.entries??{}).map(([k,n])=><p key={k}>{all.find(c=>c.id===k)?.name??'Carta indisponível'} × {n}</p>)}</div>)}{!drafts.length&&'Nenhum baralho disponível.'}</div>:
      view===1&&!owned?<p>Coleção indisponível para esta sessão.</p>:<>
      {!rows.length&&!status&&<p>Nenhuma carta encontrada.</p>}
-     <div className={list?'books listing':'books'}>{visible.map(c=><button key={c.id} aria-pressed={card===c} onClick={()=>{pick(c.id);if(innerWidth<=1000)document.querySelector('.inspect')?.scrollIntoView()}}>
-      {art(c)}{list&&c.name}<strong className={owned?.[c.id]?'held':''}>{stars.includes(c.id)?'★ ':''}× {quantity(c)}</strong></button>)}</div>
-     <div className="pages">
-      <button disabled={!current} aria-label="Primeira" onClick={()=>go(0)}>{detail(540,820,30,39)}</button>
-      <button disabled={!current} onClick={()=>go(current-1)}>{detail(570,820,30,39)}<span className="arrow-label">Anterior</span></button>
-      {Array.from({length:Math.min(5,last+1)},(_,i)=>start+i).map(i=><button key={i} aria-current={current===i?'page':undefined} onClick={()=>go(i)}>{i+1}</button>)}
-      {start+4<last&&<>…<button onClick={()=>go(last)}>{last+1}</button></>}
-      <span className="read-label">{current+1} / {last+1}</span>
-      <button disabled={current===last} onClick={()=>go(current+1)}>{detail(911,819,30,40)}<span className="arrow-label">Próxima</span></button>
-      <button disabled={current===last} aria-label="Última" onClick={()=>go(last)}>{detail(941,819,30,40)}</button>
-     </div></>}
+     <div ref={strip} className={list?'books listing':'books'} role="region" aria-label="Cartas · rolagem horizontal" tabIndex={0}
+      onKeyDown={e=>{
+       const el=e.currentTarget
+       if(e.key==='Home'||e.key==='End'){
+        e.preventDefault()
+        const edge=e.key==='Home'?el.firstElementChild:el.lastElementChild
+        if(edge instanceof HTMLElement)edge.focus()
+       }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault()
+        const from=e.target as HTMLElement
+        const target=from===el?el.firstElementChild:e.key==='ArrowRight'?from.nextElementSibling:from.previousElementSibling
+        if(target instanceof HTMLElement)target.focus()
+       }
+      }}>{rows.map(c=><button key={c.id} aria-pressed={card===c} onClick={()=>{pick(c.id);if(innerWidth<=1000)document.querySelector('.inspect')?.scrollIntoView()}}>
+      {art(c,true)}{list&&<span>{c.name}</span>}<strong className={owned?.[c.id]?'held':''}>{stars.includes(c.id)?'★ ':''}× {quantity(c)}</strong></button>)}</div>
+     <input ref={slider} type="range" aria-label="Rolar acervo" className="scroll-gold" min="0" max="1000" defaultValue="0"
+      onInput={e=>{const el=strip.current;if(el)el.scrollLeft=(el.scrollWidth-el.clientWidth)*e.currentTarget.valueAsNumber/1000}}/>
+    </>}
    </div>
    <div className="inspect metal">{trim(true)}{card&&view!==3?<div className="sheet" key={card.id}>
-    <div className="folio">{art(card)}<div className="facts"><h2>{card.name}</h2>
+    <div className="folio">{art(card)}<div className="facts"><div className="copy"><h2>{card.name}</h2>
      {keys.map(k=><p key={k}>{fields[k]}: <b>{card[k]||'—'}</b></p>)}<p>Custo: <b>{card.cost}</b></p>
-     <hr/><p className={owned?.[card.id]?'owned':''}>Quantidade possuída <b>×{quantity(card)}</b></p><p>No acervo: <b>{all.length}</b></p>
-     <p>Na coleção: <b>{quantity(card)}</b></p><hr/><i>{card.flavor}</i>
-    </div></div>
-    <div className="rules">{card.effect}</div>
-    <div className="offer"><span>Adquirir esta carta</span><button disabled>{plate(true)}{detail(1116,54,31,32)}Adquirir · sem oferta</button></div>
+     <hr/><p className={owned?.[card.id]?'owned':''}>Possuídas <b>×{quantity(card)}</b></p><p>No acervo: <b>{all.length}</b></p>
+     <hr/><div className="rules">{card.effect}</div><i>{card.flavor}</i></div>
+     <div className="offer"><button disabled>{plate(true)}Adquirir · sem oferta</button></div>
     <div className="actions"><button disabled={!!reason||!!status} onClick={include}>{plate(true)}{detail(405,220,39,32)}Incluir em rascunho</button>
     <button disabled={!account} aria-pressed={stars.includes(card.id)} onClick={()=>favorite(card.id)}>{plate(false)}★ {stars.includes(card.id)?'Remover favorita':'Favoritar'}</button></div>
     {deck&&<p>Rascunho · {deck.name} · × {deck.entries?.[card.id]??0} {reason}</p>}
     <p className="notice">{account?'Rascunhos locais são descartados ao sair da Biblioteca. Compras indisponíveis.':'Entre com sua conta para consultar dados pessoais.'}</p>
+    </div></div>
    </div>:<p>Selecione uma carta no acervo.</p>}</div>
   </div>
  </div>
