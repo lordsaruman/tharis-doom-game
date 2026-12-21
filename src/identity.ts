@@ -1,4 +1,12 @@
-export type Account={id:string,name:string}
+export type PlayerProfile={
+ avatar?:string
+ role:string
+ gold:string
+ earned:string
+ spent:string
+ decks:number|null
+}
+export type Account={id:string,name:string,profile?:PlayerProfile}
 export interface Identity{
  login:(email:string,password:string)=>Promise<void>
  logout:()=>Promise<void>

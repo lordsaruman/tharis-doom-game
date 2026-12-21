@@ -7,10 +7,12 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
    apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
   const user={localId:uid,email,emailVerified:scenario!=='unverified',providerUserInfo:[{providerId:'password',email}]}
   let reads=0
+  await page.route('https://avatar.example/**',r=>r.fulfill({path:'public/menu/06-simbolo-oficial.png',contentType:'image/png'}))
   await page.route('**/identity.json',r=>r.fulfill({json:config}))
   await page.route('https://identitytoolkit.googleapis.com/**',r=>{
    const path=new URL(r.request().url()).pathname
    if(path.endsWith(':signInWithPassword'))return r.fulfill({json:{...user,idToken:'fixture',refreshToken:'fixture',expiresIn:'3600'}})
+   if(path.endsWith(':lookup')&&reads>0)Object.assign(user,{photoUrl:'https://broken.example/account.png'})
    if(path.endsWith(':lookup'))return r.fulfill({json:{users:[user]}})
    return r.abort()
   })
@@ -21,10 +23,12 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
    reads++
    if(scenario==='denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
    const fields={legacyId:{stringValue:scenario==='wrong-id'?'other':uid},
-    role:{stringValue:scenario==='invalid-role'?'unknown':'player'},displayName:{stringValue:'Sentinela'}}
+    role:{stringValue:scenario==='invalid-role'?'unknown':'player'},displayName:{stringValue:'Sentinela'},avatar_url:{stringValue:'https://avatar.example/profile.png'},
+    wallet:{mapValue:{fields:{balance:{integerValue:'2400'},total_earned:{integerValue:'2400'},total_spent:{integerValue:'0'}}}},decks:{arrayValue:{values:[]}}}
    return r.fulfill({json:[scenario==='missing'?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
+  await page.route('https://broken.example/**',r=>r.abort())
   await page.goto('/')
   await expect(page.getByLabel('E-mail')).toBeEnabled()
   if(scenario==='player')await page.screenshot({path:'captures/firebase-'+info.project.name+'.png'})
@@ -39,8 +43,18 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   }
   const profile=page.getByRole('button',{name:/Perfil de Sentinela/})
   await expect(profile).toBeVisible()
+  await expect(profile.locator('.account-avatar img')).toBeVisible()
+  await profile.locator('.account-avatar img').evaluate((img:HTMLImageElement)=>img.decode())
+  await expect(page.getByRole('button',{name:'Ouro 2.400'})).toBeVisible()
+  await expect(profile.locator('.level')).toHaveText('—')
+  await profile.screenshot({path:'captures/owner-'+info.project.name+'.png'})
+  await profile.click()
+  await expect(page.locator('.account-detail dd')).toHaveText(['2.400','2.400','0','0'])
+  await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
+  await page.getByText('Voltar ao menu').click()
   await page.reload()
   await expect(profile).toBeVisible()
+  await expect(profile.locator('.account-avatar')).toHaveText('S')
   expect(reads).toBe(2)
   await page.getByRole('button',{name:'Sessão'}).click()
   await page.getByText('Sair desta conta').click()

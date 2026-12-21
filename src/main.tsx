@@ -30,8 +30,15 @@ function plate(i:number):CSSProperties{
  const y=plateRows[i],height=plateRows[i+1]-y
  return {backgroundSize:'100% '+177400/height+'%',backgroundPosition:'center '+100*y/(1774-height)+'%'}
 }
+function Portrait({src,name}:{src?:string,name:string}){
+ const [broken,fail]=useState(false)
+ return <span className="account-avatar" aria-hidden="true">{src&&!broken?
+  <img src={src} referrerPolicy="no-referrer" alt="" onError={()=>fail(true)}/>:Array.from(name)[0]}</span>
+}
 function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
  const player=account?.name??demo.name
+ const profile=account?.profile
+ const resources=account?{Ouro:profile?.gold??'—',Cristais:'—',Energia:'—',Vales:'—'}:demo.resources
  const [page,open]=useState('')
  const dialog=useRef<HTMLDialogElement>(null)
  const [motion,setMotion]=useState(false)
@@ -47,16 +54,17 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <Hall/>
   <header>
    <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
-    aria-label={'Perfil de '+player+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
+    aria-label={account?'Perfil de '+player:'Perfil de '+player+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
     <span className="portrait-frame" aria-hidden="true"/>
-    <span className="player-name">{player}</span>
-    <span className="rank">{demo.rank}</span>
-    <b className="level">{demo.level}</b>
-    <span className="xp-track"><span style={{width:demo.xp+'%'}}/></span>
-    <span className="xp-value">{demo.xp}% XP</span>
+    {account&&<Portrait src={profile?.avatar} name={player}/>}
+    <span className="player-name"><span>{player}</span></span>
+    <span className="rank">{account?profile?.role??'Jogador':demo.rank}</span>
+    <b className="level">{account?'—':demo.level}</b>
+    <span className="xp-track"><span style={{width:account?'0%':demo.xp+'%'}}/></span>
+    <span className="xp-value">{account?'XP —':demo.xp+'% XP'}</span>
     <span className="crest"><img alt="" src="/menu/06-simbolo-oficial.png"/></span>
    </button>
-   <div className="resources">{Object.entries(demo.resources).map(([key,v])=>
+   <div className="resources">{Object.entries(resources).map(([key,v])=>
     <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><img alt="" src={art+'3/'+slug(key)+'.png'}/><span>{v}</span></button>)}</div>
    <div className="tools">{['Amigos','Mensagens','Animação','Sessão'].map((n,i)=>
     <button key={n} style={region(1386+71*i,15,62,62)} aria-label={n} title={n==='Animação'?(motion?'Pausar animação':'Ativar animação'):n}
@@ -73,12 +81,20 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>
-  <small>Beta · Dados demonstrativos</small>
+  <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
   <dialog ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    <h1 id="title">{page}</h1>
-   {page==='Recursos'&&Object.entries(demo.resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
-   {page==='Perfil'&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
-   <p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>
+   {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
+   {page==='Perfil'&&account&&<div className="account-detail">
+    <Portrait src={profile?.avatar} name={player}/>
+    <h2>{player}</h2>
+    {profile&&<><p>{profile.role}</p>
+     <dl>{Object.entries({'Ouro':profile.gold,'Ouro recebido':profile.earned,'Ouro gasto':profile.spent,'Baralhos':profile.decks??'—'}).map(([label,value])=>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+     <p>Dados do gerenciador na entrada desta sessão.</p></>}
+   </div>}
+   {page==='Perfil'&&!account&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
+   {(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
    {page==='Sessão'&&<p><button onClick={leave}>{account?'Sair desta conta':'Encerrar demonstração'}</button></p>}
    <form method="dialog"><button>Voltar ao menu</button></form>
   </dialog>

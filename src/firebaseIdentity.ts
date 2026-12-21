@@ -3,6 +3,18 @@ import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEm
 import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
 import type {Identity} from './identity'
 
+function avatarUrl(value:unknown){
+ if(typeof value!=='string')return
+ try{
+  const url=new URL(value)
+  if(url.protocol==='https:'&&!url.username&&!url.password)return url.href
+ }catch{return}
+}
+function amount(value:unknown){
+ if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return '—'
+ const n=Number(value)
+ return Number.isFinite(n)?n.toLocaleString('pt-BR'):'—'
+}
 export function firebaseIdentity(options:FirebaseOptions):Identity{
  const app=initializeApp(options,'identity-v1')
  const auth=initializeAuth(app,{persistence:browserSessionPersistence})
@@ -35,7 +47,13 @@ export function firebaseIdentity(options:FirebaseOptions):Identity{
       return
      }
      const name=[user.displayName,profile.displayName,profile.display_name].find(n=>typeof n==='string'&&n.trim())
-     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro'})
+     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',
+      profile:{
+       avatar:avatarUrl(user.photoURL||profile.avatarUrl||profile.avatar_url||profile.profile?.avatar_url),
+       role:profile.role==='admin'?'Administrador':profile.role==='collaborator'?'Colaborador':'Jogador',
+       gold:amount(profile.wallet?.balance),earned:amount(profile.wallet?.total_earned),
+       spent:amount(profile.wallet?.total_spent),decks:Array.isArray(profile.decks)?profile.decks.length:null
+      }})
     }catch{
      if(!active())return
      await signOut(auth).catch(()=>{})
