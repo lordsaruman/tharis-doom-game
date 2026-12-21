@@ -29,3 +29,11 @@ aside{filter:drop-shadow(0 3px 4px #000b)}
  .resources{gap:1%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.scene video{transition:none}}
+.hall{object-fit:cover}
+@media(min-width:841px) and (orientation:landscape),(min-width:1051px){
+ .scene{
+  mask-image:linear-gradient(to right,transparent 1.65%,black 3.2%,black 96%,transparent 99%),
+             linear-gradient(black 88%,transparent);
+  mask-composite:intersect;
+ }
+}

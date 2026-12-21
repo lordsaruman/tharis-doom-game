@@ -161,6 +161,10 @@ test('scenery without UI',async({page},info)=>{
  await page.goto('/')
  await expect(page.locator('video.playing')).toHaveCount(1)
  if(info.project.name==='desktop'){
+  const hall=page.locator('img.hall')
+  await expect(hall).toHaveCSS('object-fit','cover')
+  await hall.evaluate((img:HTMLImageElement)=>img.decode())
+  expect(await hall.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight)).toBeCloseTo(1672/941,2)
   await page.setViewportSize({width:1147,height:739})
   await page.screenshot({path:'captures/reference-size.png'})
  }
