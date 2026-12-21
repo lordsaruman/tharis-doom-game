@@ -28,7 +28,10 @@ test('menu, focus and artwork',async({page},info)=>{
  })).toEqual([892,742,6,true,true])
  await page.evaluate(()=>scrollTo(0,0))
  const play=page.getByRole('button',{name:'Jogar'})
+ const plate=await play.locator('.normal').evaluate(el=>getComputedStyle(el).backgroundImage)
+ expect(plate).toContain('GAME-ART-004.8_V2.png')
  await play.hover()
+ expect(await play.locator('.hover').evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(plate)
  await expect(play.locator('.hover')).toHaveCSS('opacity','1')
  await page.mouse.down()
  await expect(play.locator('.pressionado')).toHaveCSS('opacity','1')
@@ -166,11 +169,22 @@ test('scenery without UI',async({page},info)=>{
   await hall.evaluate((img:HTMLImageElement)=>img.decode())
   expect(await hall.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight)).toBeCloseTo(1672/941,2)
   await page.setViewportSize({width:1147,height:739})
+  await expect(page.locator('.fire.west')).toBeVisible()
   await page.screenshot({path:'captures/reference-size.png'})
  }
  await page.addStyleTag({content:'main>header,main>nav,main>aside,main>footer,main>small{visibility:hidden}'})
  await expect(page.locator('main')).toHaveCSS('background-image','none')
  await page.screenshot({path:'captures/'+prefix+'scenery.png'})
+ if(!prefix){
+  for(const time of [0,2.7,5.9]){
+   await page.locator('video').evaluate((v:HTMLVideoElement,t)=>new Promise<void>(resolve=>{
+    v.pause()
+    v.onseeked=()=>resolve()
+    v.currentTime=t
+   }),time)
+   await page.locator('.scene').screenshot({path:'captures/cycle-'+time+'.png'})
+  }
+ }
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('video')).toHaveCount(0)
  await page.screenshot({path:'captures/'+prefix+'still.png'})

@@ -21,6 +21,11 @@ function region(x:number,y:number,w:number,h:number):CSSProperties{
  return {backgroundImage:'url('+art+'8_V2.png)',backgroundSize:1672/w*100+'% '+941/h*100+'%',
   backgroundPosition:x/(1672-w)*100+'% '+y/(941-h)*100+'%',aspectRatio:w+'/'+h}
 }
+// Outer tips and gold rails in V2. Keep the same artwork across input states.
+const plates:[number,number,number,number][]=[
+ [110,210,265,71],[103,281,282,70],[103,351,282,69],[103,420,282,70],
+ [103,490,282,68],[103,558,282,68],[103,626,282,69],[103,695,282,66]
+]
 function App(){
  const [page,open]=useState('')
  const dialog=useRef<HTMLDialogElement>(null)
@@ -55,10 +60,11 @@ function App(){
   <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
    <Vista/>
    {motion&&<video muted autoPlay playsInline loop aria-hidden="true" src="/scene-v3.webm" onPlaying={e=>e.currentTarget.classList.add("playing")} onError={()=>setMotion(false)}/>}
+   {motion&&<><i className="fire west"/><i className="fire east"/></>}
   </div>
-  <nav aria-label="Navegação principal">{names.map(n=>
+  <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
-     {states.map(s=><img key={s} className={s} alt="" src={art+'1/'+slug(n)+'/'+s+'.png'}/>)}
+     {states.map(s=><span key={s} className={s} aria-hidden="true" style={region(...plates[i])}/>)}
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>
