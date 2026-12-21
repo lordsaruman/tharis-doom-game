@@ -1,7 +1,7 @@
 name: GAME-MENU N2
 on:
   push:
-    branches: [preview/game-menu-001]
+    branches: [preview/game-menu-001, codex/lib-real]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
           node-version: 22
       - run: python3 scripts/assets.py
       - run: npm install --no-audit --no-fund
+      - run: node scripts/library-assets.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
