@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import type {Account} from './identity'
+import {check,type Deck} from './decks'
 import {catalog,fold,type Card} from './catalog'
 import './library.css'
 
@@ -14,6 +15,8 @@ export function Library({account}:{account:Account|null}){
  const [filter,apply]=useState(initial),[sort,order]=useState('Custo crescente')
  const [refresh,again]=useState(0),[list,toggle]=useState(false)
  const profile=account?.profile,owned=profile?.inventory
+ const [index,choose]=useState(0),[drafts,revise]=useState<Deck[]>(profile?.deckList??[])
+ const deck=drafts[index]
  const storage=account?'tharis:favorites:'+account.id:''
  const [stars,save]=useState<string[]>(()=>{
   try{const s=JSON.parse(localStorage.getItem(storage)??'[]');return Array.isArray(s)?s:[]}catch{return []}
@@ -37,6 +40,12 @@ export function Library({account}:{account:Account|null}){
  const last=Math.max(0,Math.ceil(rows.length/8)-1),current=Math.min(page,last)
  const visible=rows.slice(current*8,current*8+8),card=visible.find(c=>c.id===id)??visible[0]
  const quantity=(c:Card)=>owned?owned[c.id]??0:'—'
+ const reason=card?check(deck,card,all,owned):''
+ function include(){
+  if(!card||reason||!deck.entries||status)return
+  const entries={...deck.entries,[card.id]:(deck.entries[card.id]??0)+1}
+  revise(drafts.map((d,i)=>i===index?{...deck,entries}:d))
+ }
  return <div className="royal">
   <div className="crown"><h1>Biblioteca Real</h1><img src="/menu/06-simbolo-oficial.png" alt="Tharis Doom"/>
    <span>◉ Ouro　{profile?.gold??'—'}</span><form method="dialog"><button>Voltar ao menu</button></form></div>
@@ -56,7 +65,7 @@ export function Library({account}:{account:Account|null}){
      <span>{rows.length} cartas</span><select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);go(0)}}>{['Custo crescente','Custo decrescente','Nome'].map(s=><option key={s}>{s}</option>)}</select>
      <button aria-label="Alternar lista" onClick={()=>toggle(!list)}>{list?'▦':'☷'}</button></div>
     {status&&<div role="status">{status} <button onClick={()=>again(refresh+1)}>Atualizar</button></div>}
-    {view===3?<div className="metal"><h2>Meus Baralhos</h2>{profile?.deckNames?.map((n,i)=><p key={i}>{n}</p>)}{!profile?.deckNames?.length&&'Nenhum baralho disponível.'}</div>:
+    {view===3?<div className="metal"><h2>Meus Baralhos</h2>{drafts.map((d,i)=><div key={i}><button onClick={()=>{choose(i);navigate(0)}}>{d.name}</button>{Object.entries(d.entries??{}).map(([k,n])=><p key={k}>{all.find(c=>c.id===k)?.name??'Carta indisponível'} × {n}</p>)}</div>)}{!drafts.length&&'Nenhum baralho disponível.'}</div>:
      view===1&&!owned?<p>Coleção indisponível para esta sessão.</p>:<>
      {!rows.length&&!status&&<p>Nenhuma carta encontrada.</p>}
      <div className={list?'books listing':'books'}>{visible.map(c=><button key={c.id} aria-pressed={card===c} onClick={()=>{pick(c.id);if(innerWidth<=800)document.querySelector('.inspect')?.scrollIntoView()}}>
@@ -69,8 +78,10 @@ export function Library({account}:{account:Account|null}){
     {keys.map(k=><p key={k}>{fields[k]} · {card[k]||'—'}</p>)}<p>Custo · {card.cost}</p><p>Na coleção · {quantity(card)}</p>
     <button disabled={!account} aria-pressed={stars.includes(card.id)} onClick={()=>favorite(card.id)}>★ {stars.includes(card.id)?'Remover favorita':'Favoritar'}</button></div></div>
     <p>{card.effect}</p><i>{card.flavor}</i>
-    <hr/><button disabled>Adquirir · sem oferta</button> <button disabled>Incluir em baralho</button>
-    <p>{account?'Aquisição e edição indisponíveis nesta versão.':'Entre com sua conta para consultar dados pessoais.'}</p>
+    <hr/><button disabled>Adquirir · sem oferta</button> {deck&&<p>Rascunho · {deck.name} · × {deck.entries?.[card.id]??0}</p>}
+    <button disabled={!!reason||!!status} onClick={include}>Incluir em rascunho</button>
+    {deck&&<p>{reason}</p>}
+    <p>{account?'Rascunhos locais são descartados ao sair da Biblioteca. Compras indisponíveis.':'Entre com sua conta para consultar dados pessoais.'}</p>
    </>:<p>Selecione uma carta no acervo.</p>}</div>
   </div>
  </div>

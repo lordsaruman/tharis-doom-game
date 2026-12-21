@@ -5,7 +5,7 @@ export type PlayerProfile={
  earned:string
  spent:string
  inventory?:Record<string,number>
- deckNames?:string[]
+ deckList?:import('./decks').Deck[]
  decks:number|null
 }
 export type Account={id:string,name:string,profile?:PlayerProfile}

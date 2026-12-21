@@ -32,3 +32,15 @@ test('Biblioteca Real',async({page},info)=>{
  await page.getByText('Atualizar',{exact:true}).click()
  await expect(tiles).toHaveCount(0)
 })
+import {check} from '../src/decks'
+test('Propriedade, revogação, facção e alinhamento',()=>{
+ const a={...data.cards[0],id:'a',alignment:'Luz',faction:'Thay'}
+ const b={...a,id:'b'}
+ const deck={name:'Teste',entries:{a:1}}
+ const owned={a:1,b:1}
+ expect(check(deck,b,[a,b],owned)).toBe('')
+ expect(check(deck,a,[a,b],owned)).toContain('cópia')
+ expect(check(deck,b,[b],owned)).toContain('Revise')
+ expect(check(deck,{...b,alignment:'Sombra'},[a,b],owned)).toContain('Luz')
+ expect(check(deck,{...b,faction:'Baator'},[a,b],owned)).toContain('facção')
+})
