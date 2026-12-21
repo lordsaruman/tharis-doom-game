@@ -142,14 +142,18 @@ export function Library({account}:{account:Account|null}){
         e.preventDefault()
         const edge=e.key==='Home'?el.firstElementChild:el.lastElementChild
         if(edge instanceof HTMLElement)edge.focus()
-       }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+       }else if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)){
         e.preventDefault()
         const from=e.target as HTMLElement
-        const target=from===el?el.firstElementChild:e.key==='ArrowRight'?from.nextElementSibling:from.previousElementSibling
+        const step=list?6:2
+        const index=Array.from(el.children).indexOf(from)
+        const offset=e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:e.key==='ArrowUp'?-1:1
+        if(index>=0&&((e.key==='ArrowUp'&&index%step===0)||(e.key==='ArrowDown'&&index%step===step-1)))return
+        const target=el.children[index<0?0:index+offset]
         if(target instanceof HTMLElement)target.focus()
        }
       }}>{rows.map(c=><button key={c.id} aria-pressed={card===c} onClick={()=>{pick(c.id);if(innerWidth<=1000)document.querySelector('.inspect')?.scrollIntoView()}}>
-      {art(c,true)}{list&&<span>{c.name}</span>}<strong className={owned?.[c.id]?'held':''}>{stars.includes(c.id)?'★ ':''}× {quantity(c)}</strong></button>)}</div>
+      {art(c,true)}{list&&<span>{c.name}</span>}{(owned||stars.includes(c.id))&&<strong className={owned?.[c.id]?'held':''}>{stars.includes(c.id)?'★ ':''}{owned&&'× '+quantity(c)}</strong>}</button>)}</div>
      <input ref={slider} type="range" aria-label="Rolar acervo" className="scroll-gold" min="0" max="1000" defaultValue="0"
       onInput={e=>{const el=strip.current;if(el)el.scrollLeft=(el.scrollWidth-el.clientWidth)*e.currentTarget.valueAsNumber/1000}}/>
     </>}

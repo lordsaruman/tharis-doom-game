@@ -70,7 +70,8 @@ dialog.library{
 .search button[aria-pressed=false]{filter:grayscale(.65) brightness(.78)}
 .search button[aria-pressed=true]{box-shadow:0 0 .35em #fd9c26}
 .books{
- display:flex;align-items:center;gap:.78cqw;height:31.05cqw;padding:.85cqw .55cqw 1.05cqw;
+ display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));
+ grid-auto-columns:calc((100% - 3.25cqw)/6);place-items:center;gap:.95cqw .65cqw;height:31.05cqw;padding:.85cqw .55cqw 1.05cqw;
  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
  scrollbar-color:#c28c39 #1b110b;scroll-padding-inline:.55cqw
 }
@@ -82,14 +83,15 @@ dialog.library{
 .scroll-gold::-moz-range-thumb{width:3em;height:.8em;background:#e7a74a;border:1px solid #ffe1a0}
 .scroll-gold:disabled{visibility:hidden}
 .books:focus-visible{outline:1px solid #ffce56}
-.books button{flex:none;scroll-margin-inline:.3em}
+.books button{max-width:100%;flex:none;scroll-margin-inline:.3em}
 .books button:focus-visible{outline:.12em solid ivory}
 .books button{aspect-ratio:388/772;min-height:0;height:100%;border-radius:7%;box-shadow:0 .2em .45em black}
 .books img,.folio img{display:block;width:100%;height:100%;object-fit:contain;aspect-ratio:388/772}
 .books button[aria-pressed=true]{outline:.12em solid #ffcf36;box-shadow:0 0 .24em .14em #ffb600,0 0 1em .16em #ff6500}
-.books strong{position:absolute;bottom:-.32em;right:0;min-width:2.6em;padding:.07em .35em;background:#100b08;border:1px solid #ad6325;border-radius:.35em;color:#fff8db;font-weight:normal}
+.books strong{font-size:.87em;position:absolute;bottom:-.32em;right:0;min-width:2.6em;padding:.07em .35em;background:#100b08;border:1px solid #ad6325;border-radius:.35em;color:#fff8db;font-weight:normal}
+.books:not(.listing) strong{bottom:-.91em;right:50%;transform:translateX(50%);line-height:1;white-space:nowrap}
 .books strong.held,.facts .owned b{color:#d5ff9d;border:1px solid #538b27;background:#081805}
-.books.listing{display:grid;grid-auto-flow:column;grid-auto-columns:48%;grid-template-rows:repeat(6,minmax(0,1fr));gap:.3em}
+.books.listing{grid-auto-columns:48%;grid-template-rows:repeat(6,minmax(0,1fr));gap:.3em}
 .books.listing button{width:100%;aspect-ratio:auto;justify-content:flex-start;padding:0 4em 0 .55em;border-radius:.2em;background:#100c0a}
 .listing button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .listing img{width:2em}
@@ -143,7 +145,7 @@ dialog.library{
  .search select{width:auto;height:2.5em}
  .inspect{grid-column:1/-1}
  .library .scroll-gold{height:32px}
- .books{height:min(65cqw,65dvh);gap:.75em;padding:.8em .5em 1.15em}
+ .books{grid-auto-columns:calc((100% - 1.95em)/4);height:min(65cqw,65dvh);gap:1em .65em;padding:.8em .5em 1.15em}
  .books.listing{grid-auto-columns:85%;height:26em}
  .folio{height:auto;grid-template-columns:min(54%,320px) 1fr}
  .folio img{height:auto}
@@ -176,7 +178,7 @@ dialog.library{
  .search button{min-height:44px}
  .offer,.actions{font-size:.94em}
  .offer button,.actions button{white-space:normal}
- .books{height:min(121cqw,64dvh);min-height:18em}
+ .books{height:calc(126cqw + 1em);grid-auto-columns:calc((100% - 1.2em)/3);column-gap:.6em}
  .books.listing{height:25em;grid-auto-columns:94%}
  .folio{display:flex;flex-direction:column;align-items:center;gap:.7em}
  .folio img{width:min(88%,34dvh);height:auto}

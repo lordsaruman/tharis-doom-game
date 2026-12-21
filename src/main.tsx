@@ -14,7 +14,7 @@ import {Shortcuts} from './Shortcuts'
 import {Panels} from './Panels'
 
 const art='/menu/GAME-ART-004.'
-const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social']
+const names=['Jogar','Campanha','Biblioteca','Baralhos','Loja','Ranking','Missões','Social']
 
 const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const demo={name:'Guardião de Tharis',rank:'Veterano',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
@@ -78,7 +78,20 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   </div>
   <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
-     <span aria-hidden="true" style={plate(i)}/>
+     <span aria-hidden="true" style={plate(i)}>
+      {n==='Biblioteca'&&<svg className="library-label" viewBox="0 0 887 218" preserveAspectRatio="none">
+       <defs>
+        <linearGradient id="library-gold" x2="0" y2="1">
+         <stop stopColor="#fffce2"/><stop offset=".45" stopColor="#ffdb80"/>
+         <stop offset=".73" stopColor="#df8c20"/><stop offset="1" stopColor="#ffe09c"/>
+        </linearGradient>
+       </defs>
+       <svg x="341" y="47" width="430" height="112" viewBox="345 519 420 20" preserveAspectRatio="none">
+        <image href="/navigation-v1.png" width="887" height="1774"/>
+       </svg>
+       <text x="555" y="129" textAnchor="middle" textLength="420" lengthAdjust="spacingAndGlyphs" fill="url(#library-gold)" stroke="#ffd281" strokeWidth="1" fontFamily="Times New Roman, serif" fontSize="81">{n.toUpperCase()}</text>
+      </svg>}
+     </span>
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>

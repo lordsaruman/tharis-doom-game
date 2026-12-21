@@ -2,8 +2,7 @@ import {useId} from 'react'
 
 const shortcuts=[
  {name:'Pacotes',file:'pacotes',action:'Ver pacotes'},
- {name:'Recompensas',file:'recompensas',action:'Resgatar'},
- {name:'Biblioteca',file:'biblioteca',action:'Acessar'}
+ {name:'Recompensas',file:'recompensas',action:'Resgatar'}
 ]
 
 // The approved vertical panels share a 591 × 887 design grid.

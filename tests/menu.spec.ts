@@ -6,9 +6,12 @@ test('menu, focus and artwork',async({page},info)=>{
  await page.goto('/')
  await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  await expect(page.locator('nav button')).toHaveCount(8)
- await expect(page.locator('footer button')).toHaveCount(3)
+ await expect(page.locator('nav button').nth(2)).toHaveAccessibleName('Biblioteca')
+ await expect(page.getByRole('button',{name:'Coleção',exact:true})).toHaveCount(0)
+ await expect(page.locator('footer').getByRole('button',{name:'Biblioteca'})).toHaveCount(0)
+ await expect(page.locator('footer button')).toHaveCount(2)
  await expect.poll(()=>page.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0))).toBe(true)
- for(const n of ['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social','Pacotes','Recompensas','Biblioteca']){
+ for(const n of ['Jogar','Campanha','Biblioteca','Baralhos','Loja','Ranking','Missões','Social','Pacotes','Recompensas']){
   const b=page.getByRole('button',{name:n,exact:true})
   await b.focus()
   if(info.project.name==='mobile')await b.tap()
@@ -158,7 +161,7 @@ test('shortcut illustrations and actions share a single target',async({page},inf
  await page.goto('/')
  await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
  const buttons=page.locator('footer button')
- await expect(buttons).toHaveCount(3)
+ await expect(buttons).toHaveCount(2)
  for(const b of await buttons.all()){
   const name=await b.getAttribute('aria-label')
   const sources=await b.locator('image').evaluateAll(images=>images.map(i=>i.getAttribute('href')))
