@@ -3,11 +3,13 @@ import {createRoot} from 'react-dom/client'
 import './style.css'
 import './panels.css'
 import './profile.css'
+import './shortcuts.css'
+import {Shortcuts} from './Shortcuts'
 import {Panels} from './Panels'
 
 const art='/menu/GAME-ART-004.'
 const names=['Jogar','Campanha','Coleção','Baralhos','Loja','Ranking','Missões','Social']
-const shortcuts=['Pacotes','Recompensas','Biblioteca']
+
 const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const demo={name:'Guardião de Tharis',rank:'Veterano',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
 const states=['normal','hover','pressionado','selecionado','desabilitado']
@@ -55,8 +57,7 @@ function App(){
      {states.map(s=><img key={s} className={s} alt="" src={art+'1/'+slug(n)+'/'+s+'.png'}/>)}
     </button>)}</nav>
   <Panels open={open}/>
-  <footer>{shortcuts.map((n,i)=><button key={n} aria-label={n} onClick={()=>open(n)}
-   style={region(460+261*i,742,261,141)}/>)}</footer>
+  <Shortcuts open={open}/>
   <small>Beta · Dados demonstrativos</small>
   <dialog ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    <h1 id="title">{page}</h1>

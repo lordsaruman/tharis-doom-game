@@ -127,3 +127,32 @@ test('profile and resource artwork',async({page},info)=>{
   expect(clipped,String(width)).toEqual([])
  }
 })
+
+test('shortcut illustrations and actions share a single target',async({page},info)=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.goto('/')
+ const buttons=page.locator('footer button')
+ await expect(buttons).toHaveCount(3)
+ for(const b of await buttons.all()){
+  const name=await b.getAttribute('aria-label')
+  const sources=await b.locator('image').evaluateAll(images=>images.map(i=>i.getAttribute('href')))
+  expect(sources.length).toBeGreaterThanOrEqual(4)
+  expect(await page.evaluate(async urls=>Promise.all(urls.map(async src=>{
+   const img=new Image()
+   img.src=src!
+   await img.decode()
+   return img.naturalWidth>0
+  })),sources)).not.toContain(false)
+  await b.scrollIntoViewIfNeeded()
+  const rect=(await b.boundingBox())!
+  expect(rect.height).toBeGreaterThanOrEqual(44)
+  for(const [x,y] of [[.22,.5],[.7,.66]]){
+   const position={x:x*rect.width,y:y*rect.height}
+   if(info.project.name==='mobile')await b.tap({position})
+   else await b.click({position})
+   await expect(page.getByRole('dialog',{name:name!,exact:true})).toBeVisible()
+   await page.keyboard.press('Escape')
+   await expect(b).toBeFocused()
+  }
+ }
+})
