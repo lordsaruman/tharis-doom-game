@@ -2,10 +2,8 @@
 .vista{display:block;width:100%;height:auto}
 .loop{position:absolute;inset:0;opacity:0;
  mask-image:
-  radial-gradient(ellipse 4% 23% at 1% 60%,transparent 30%,black 100%),
-  radial-gradient(ellipse 4% 23% at 99% 65%,transparent 30%,black 100%),
   linear-gradient(to right,black 61%,transparent 69%),linear-gradient(transparent 10.1%,black 16%);
- mask-composite:intersect,intersect,add;
+ mask-composite:add;
 }
 .loop.playing{opacity:1}
 .resources button img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #000a)}
@@ -14,22 +12,7 @@
 .tools button{clip-path:circle(47%);filter:drop-shadow(0 2px 3px black)}
 .tools button:focus-visible{outline-offset:-5px}
 nav button{filter:drop-shadow(0 2px 3px #000a)}
-/* Trace the gold rim, excluding the column and neighbouring icons in V2. */
-nav span{
- top:var(--top);height:var(--height);
- clip-path:polygon(5% 46%,9.6% 20%,12% 15%,15.5% 0,84.5% 0,88% 15%,90.4% 20%,94.5% 46%,88.5% 76%,87% 82%,84.5% 100%,15.5% 100%,13% 82%,11.5% 76%);
-}
-nav button:first-child span{
- --top:4%;--height:90%;width:94%;left:3%;
- clip-path:polygon(1% 47%,8% 21%,12.5% 0,87.5% 0,92% 21%,99% 47%,91% 76%,87.5% 100%,12.5% 100%,9% 76%);
-}
-nav button:nth-child(2){--top:6%;--height:83%}
-nav button:nth-child(3){--top:6%;--height:82%}
-nav button:nth-child(4){--top:6%;--height:82%}
-nav button:nth-child(5){--top:6%;--height:83%}
-nav button:nth-child(6){--top:6%;--height:84%}
-nav button:nth-child(7){--top:6%;--height:85%}
-nav button:nth-child(8){--top:6%;--height:88%}
+nav span{background-image:url('/navigation-v1.png');background-repeat:no-repeat}
 nav button:is(:hover,:focus-visible) span{filter:brightness(1.25)}
 nav button[aria-pressed=true] span{filter:brightness(1.18) saturate(1.35)}
 nav button:active span{filter:brightness(.8);transform:scale(.97)}
@@ -49,10 +32,13 @@ aside{filter:drop-shadow(0 3px 4px #000b)}
 .hall{object-fit:cover}
 @media(min-width:841px) and (orientation:landscape),(min-width:1051px){
  .scene{
-  mask-image:linear-gradient(to right,transparent 1.65%,black 4%,black 95%,transparent 99%),
+  /* Keep fabric opaque while feathering the sky and the base of the falls. */
+  mask-image:radial-gradient(ellipse 6% 53% at 7% 29%,black 86%,transparent),
+             radial-gradient(ellipse 7% 59% at 91.5% 34%,black 88%,transparent),
+             linear-gradient(to right,transparent 1.35%,black 3.8%,black 95%,transparent 99.6%),
              radial-gradient(ellipse 39% 24% at 50% 82%,black 55%,transparent 75%),
              linear-gradient(black 84%,transparent 95%);
-  mask-composite:intersect,add;
+  mask-composite:add,add,intersect,add;
  }
 }
 /* Flame light follows the bowls of the hall, independent of V3's cropped lower edge. */

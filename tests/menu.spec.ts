@@ -30,7 +30,24 @@ test('menu, focus and artwork',async({page},info)=>{
  const play=page.getByRole('button',{name:'Jogar'})
  await expect(page.locator('nav span')).toHaveCount(8)
  const plate=await play.locator('span').evaluate(el=>getComputedStyle(el).backgroundImage)
- expect(plate).toContain('GAME-ART-004.8_V2.png')
+ expect(plate).toContain('navigation-v1.png')
+ expect(await page.locator('nav span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).backgroundPosition)).size)).toBe(8)
+ const alpha=await page.evaluate(async()=>{
+  const img=new Image()
+  img.src='/navigation-v1.png'
+  await img.decode()
+  const canvas=document.createElement('canvas')
+  canvas.width=img.width
+  canvas.height=img.height
+  const ctx=canvas.getContext('2d')!
+  ctx.drawImage(img,0,0)
+  return [140,367,590,807,1025,1232,1435,1645].map(y=>
+   [5,440,880].map(x=>ctx.getImageData(x,y,1,1).data[3]))
+ })
+ for(const [left,center,right] of alpha){
+  expect(Math.max(left,right)).toBeLessThan(10)
+  expect(center).toBeGreaterThan(245)
+ }
  await play.hover()
  expect(await play.locator('span').evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(plate)
  await expect(play.locator('span')).toHaveCSS('filter','brightness(1.25)')

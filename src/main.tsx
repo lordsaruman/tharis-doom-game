@@ -22,11 +22,12 @@ function region(x:number,y:number,w:number,h:number):CSSProperties{
  return {backgroundImage:'url('+art+'8_V2.png)',backgroundSize:1672/w*100+'% '+941/h*100+'%',
   backgroundPosition:x/(1672-w)*100+'% '+y/(941-h)*100+'%',aspectRatio:w+'/'+h}
 }
-// Outer tips and gold rails in V2. Keep the same artwork across input states.
-const plates:[number,number,number,number][]=[
- [110,213,265,64],[103,285,282,58],[103,355,282,57],[103,424,282,57],
- [103,494,282,56],[103,562,282,57],[103,630,282,59],[103,699,282,58]
-]
+// Independent transparent sprites. Each interval ends in the clear gutter.
+const plateRows=[27,258,484,702,921,1134,1335,1540,1752]
+function plate(i:number):CSSProperties{
+ const y=plateRows[i],height=plateRows[i+1]-y
+ return {backgroundSize:'100% '+177400/height+'%',backgroundPosition:'center '+100*y/(1774-height)+'%'}
+}
 function App(){
  const [page,open]=useState('')
  const dialog=useRef<HTMLDialogElement>(null)
@@ -65,7 +66,7 @@ function App(){
   </div>
   <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
-     <span aria-hidden="true" style={region(...plates[i])}/>
+     <span aria-hidden="true" style={plate(i)}/>
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>
