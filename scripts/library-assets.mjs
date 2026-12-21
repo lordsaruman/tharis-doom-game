@@ -8,3 +8,9 @@ for(const [path,size,hash] of [
  if(b.length!==size||createHash('sha256').update(b).digest('hex')!==hash)throw Error(path)
  console.log(path,hash)
 }
+const manifest=JSON.parse(readFileSync('public/catalog/index.json','utf8'))
+for(const card of manifest.cards){
+ const b=readFileSync('public/catalog/'+card.asset+'.png')
+ if(createHash('sha256').update(b).digest('hex')!==card.asset||b.readUInt32BE(16)!==388||b.readUInt32BE(20)!==772)throw Error(card.id)
+}
+console.log(manifest.cards.length,'renders verified')
