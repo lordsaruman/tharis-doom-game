@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {type PointerEvent,useEffect,useRef,useState} from 'react'
 import type {Account} from './identity'
 import {check,type Deck} from './decks'
 import {catalog,fold,type Card} from './catalog'
@@ -29,6 +29,7 @@ const icons=[()=>detail(119,251,33,31),()=>detail(119,296,33,31),()=>detail(118,
 export function Library({account}:{account:Account|null}){
  const [all,set]=useState<Card[]>([]),[status,message]=useState('Carregando acervo…')
  const [view,change]=useState(0),[id,pick]=useState('')
+ const [preview,showPreview]=useState('')
  const [filter,apply]=useState(initial),[sort,order]=useState('Custo crescente')
  const [refresh,again]=useState(0),[list,toggle]=useState(false)
  const profile=account?.profile,owned=profile?.inventory
@@ -48,13 +49,14 @@ export function Library({account}:{account:Account|null}){
   const next=stars.includes(key)?stars.filter(x=>x!==key):[...stars,key]
   try{localStorage.setItem(storage,JSON.stringify(next));save(next)}catch{message('Não foi possível salvar neste dispositivo.')}
  }
- function navigate(i:number){change(i);pick('')}
+ function navigate(i:number){change(i);showPreview('')}
  function update(k:string,v:string){apply({...filter,[k]:v})}
  const rows=all.filter(c=>(view!==1||!!owned?.[c.id])&&(view!==4||stars.includes(c.id))&&
   keys.every(k=>!filter[k]||filter[k]===c[k])&&(!filter.min||+c.cost>=+filter.min)&&(!filter.max||+c.cost<=+filter.max)&&
   fold(c.name+' '+c.effect).includes(fold(filter.query.trim())))
  .sort((a,b)=>(sort==='Nome'?0:(+a.cost- +b.cost)*(sort==='Custo crescente'?1:-1))||a.name.localeCompare(b.name,'pt-BR'))
- const card=rows.find(c=>c.id===id)??rows[0]
+ const selected=rows.find(c=>c.id===id)
+ const card=selected??rows.find(c=>c.id===preview)??rows[0]
  const strip=useRef<HTMLDivElement>(null)
  const slider=useRef<HTMLInputElement>(null)
  useEffect(()=>{
@@ -152,14 +154,17 @@ export function Library({account}:{account:Account|null}){
         const target=el.children[index<0?0:index+offset]
         if(target instanceof HTMLElement)target.focus()
        }
-      }}>{rows.map(c=><button key={c.id} aria-pressed={card===c} onClick={()=>{pick(c.id);if(innerWidth<=1000)document.querySelector('.inspect')?.scrollIntoView()}}>
+      }}>{rows.map(c=><button key={c.id} aria-pressed={selected===c} data-preview={card===c}
+       onPointerEnter={e=>{if(!selected&&e.pointerType==='mouse')showPreview(c.id)}}
+       onFocus={()=>{if(!selected)showPreview(c.id)}}
+       onClick={()=>{pick(c.id);showPreview('');if(innerWidth<=1000)document.querySelector('.inspect')?.scrollIntoView()}}>
       {art(c,true)}{list&&<span>{c.name}</span>}{(owned||stars.includes(c.id))&&<strong className={owned?.[c.id]?'held':''}>{stars.includes(c.id)?'★ ':''}{owned&&'× '+quantity(c)}</strong>}</button>)}</div>
      <input ref={slider} type="range" aria-label="Rolar acervo" className="scroll-gold" min="0" max="1000" defaultValue="0"
       onInput={e=>{const el=strip.current;if(el)el.scrollLeft=(el.scrollWidth-el.clientWidth)*e.currentTarget.valueAsNumber/1000}}/>
     </>}
    </div>
    <div className="inspect metal">{trim(true)}{card&&view!==3?<div className="sheet" key={card.id}>
-    <div className="folio">{art(card)}<div className="facts"><div className="copy"><h2>{card.name}</h2>
+    <div className="folio"><CardPreview card={card}/><div className="facts"><div className="copy"><h2>{card.name}</h2>
      {keys.map(k=><p key={k}>{fields[k]}: <b>{card[k]||'—'}</b></p>)}<p>Custo: <b>{card.cost}</b></p>
      <hr/><p className={owned?.[card.id]?'owned':''}>Possuídas <b>×{quantity(card)}</b></p><p>No acervo: <b>{all.length}</b></p>
      <hr/><div className="rules">{card.effect}</div><i>{card.flavor}</i></div>
@@ -172,4 +177,36 @@ export function Library({account}:{account:Account|null}){
    </div>:<p>Selecione uma carta no acervo.</p>}</div>
   </div>
  </div>
+}
+
+// Measure the stationary button, so rotation never feeds back into pointer coordinates.
+function tilt(e:PointerEvent<HTMLButtonElement>){
+ if(e.pointerType==='touch'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const el=e.currentTarget
+ const rect=el.getBoundingClientRect()
+ const x=(e.clientX-rect.left)/rect.width-.5
+ const y=(e.clientY-rect.top)/rect.height-.5
+ el.style.setProperty('--pitch',(-y*14)+'deg')
+ el.style.setProperty('--yaw',(x*20)+'deg')
+}
+function level(el:HTMLButtonElement){
+ el.style.removeProperty('--pitch')
+ el.style.removeProperty('--yaw')
+}
+function CardPreview({card}:{card:Card}){
+ const viewer=useRef<HTMLDialogElement>(null)
+ const full=useRef<HTMLButtonElement>(null)
+ const reset=(e:PointerEvent<HTMLButtonElement>)=>level(e.currentTarget)
+ const motion={onPointerMove:tilt,onPointerLeave:reset,onPointerCancel:reset}
+ return <>
+  <button className="tilt-card inspect-card" aria-label={'Ampliar '+card.name} aria-haspopup="dialog"
+   {...motion} onClick={e=>{level(e.currentTarget);viewer.current?.showModal()}}>{art(card)}</button>
+  <dialog ref={viewer} className="card-viewer" aria-label={card.name+' em tela cheia'}
+   onClose={e=>{e.stopPropagation();if(full.current)level(full.current)}}
+   onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+   <button className="exit-viewer" onClick={()=>viewer.current?.close()}>Fechar ×</button>
+   <button ref={full} className="tilt-card full-card" aria-label="Voltar à Biblioteca" {...motion}
+    onClick={()=>viewer.current?.close()}>{art(card)}</button>
+  </dialog>
+ </>
 }

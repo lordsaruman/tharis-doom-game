@@ -87,7 +87,7 @@ dialog.library{
 .books button:focus-visible{outline:.12em solid ivory}
 .books button{aspect-ratio:388/772;min-height:0;height:100%;border-radius:7%;box-shadow:0 .2em .45em black}
 .books img,.folio img{display:block;width:100%;height:100%;object-fit:contain;aspect-ratio:388/772}
-.books button[aria-pressed=true]{outline:.12em solid #ffcf36;box-shadow:0 0 .24em .14em #ffb600,0 0 1em .16em #ff6500}
+.books button[data-preview=true]{outline:.12em solid #ffcf36;box-shadow:0 0 .24em .14em #ffb600,0 0 1em .16em #ff6500}
 .books strong{font-size:.87em;position:absolute;bottom:-.32em;right:0;min-width:2.6em;padding:.07em .35em;background:#100b08;border:1px solid #ad6325;border-radius:.35em;color:#fff8db;font-weight:normal}
 .books:not(.listing) strong{bottom:-.91em;right:50%;transform:translateX(50%);line-height:1;white-space:nowrap}
 .books strong.held,.facts .owned b{color:#d5ff9d;border:1px solid #538b27;background:#081805}
@@ -105,10 +105,37 @@ dialog.library{
 .inspect .trim span{height:6.2%}
 .inspect .trim span:nth-child(2),.inspect .trim span:nth-child(3){top:6%;height:88.8%;width:5.18%}
 .inspect .trim span:last-child{height:5.4%}
-.sheet,.facts{overflow:auto;scrollbar-width:thin;scrollbar-color:#926031 #150e0b}
+.facts{overflow:auto;scrollbar-width:thin;scrollbar-color:#926031 #150e0b}
 .sheet{height:100%;overflow-wrap:anywhere}
 .folio{display:grid;grid-template-columns:62% 36%;gap:2%;height:32.55cqw}
-.folio img{min-height:0;min-width:0}
+.folio .inspect-card{width:100%;min-width:0;min-height:0;aspect-ratio:388/772;cursor:zoom-in}
+.books:not(.listing) button[aria-pressed=true]::after{
+ content:'✓';position:absolute;top:50%;left:0;transform:translate(-25%,-50%);border:1px solid #ffd27b;border-radius:50%;
+ background:#281402;color:#ffe7a0;width:1.35em;line-height:1.35;text-align:center;box-shadow:0 1px 5px black
+}
+.library .card-viewer{
+ position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+ overflow:hidden;background:radial-gradient(ellipse,#36200dd9,#050402f7 76%);cursor:zoom-out
+}
+.card-viewer[open]{display:grid;place-items:center}
+.card-viewer::backdrop{background:#050303c9;backdrop-filter:blur(7px)}
+.card-viewer .exit-viewer{
+ position:absolute;top:max(1em,env(safe-area-inset-top));right:1em;z-index:2;
+ padding:.6em 1em;color:#ffe2a0;font:17px Georgia,serif;background:#211309;border:1px solid #bd8745;border-radius:.5em
+}
+.card-viewer .full-card{width:min(90vw,calc(93dvh * 388 / 772));aspect-ratio:388/772;cursor:zoom-out}
+.library .tilt-card img{
+ display:block;pointer-events:none;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0;
+ filter:drop-shadow(0 .35em .65em #000b)
+}
+.library .tilt-card:hover:not(:disabled){filter:none}
+@media(prefers-reduced-motion:no-preference){
+ .tilt-card img{transition:transform .23s ease-out}
+ .tilt-card:hover img{transform:perspective(max(1500px,220dvh)) rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transition-duration:.1s}
+}
+@media(max-aspect-ratio:3/4){
+ .card-viewer .full-card{width:min(92vw,calc((100dvh - 100px) * 388 / 772));margin-top:50px}
+}
 .facts{display:flex;flex-direction:column;min-height:0;padding-right:.2em;font-size:.94em}
 .copy{overflow:auto;scrollbar-width:thin;scrollbar-color:#926031 #150e0b}
 .facts h2{font-size:1.2em;color:#ffc359;margin:.25em 0}
@@ -148,7 +175,7 @@ dialog.library{
  .books{grid-auto-columns:calc((100% - 1.95em)/4);height:min(65cqw,65dvh);gap:1em .65em;padding:.8em .5em 1.15em}
  .books.listing{grid-auto-columns:85%;height:26em}
  .folio{height:auto;grid-template-columns:min(54%,320px) 1fr}
- .folio img{height:auto}
+ .folio .inspect-card{height:auto}
  .sheet{height:auto}
  .stacks [role=status]{position:static}
 }
@@ -181,7 +208,7 @@ dialog.library{
  .books{height:calc(126cqw + 1em);grid-auto-columns:calc((100% - 1.2em)/3);column-gap:.6em}
  .books.listing{height:25em;grid-auto-columns:94%}
  .folio{display:flex;flex-direction:column;align-items:center;gap:.7em}
- .folio img{width:min(88%,34dvh);height:auto}
+ .folio .inspect-card{width:min(88%,34dvh);height:auto}
  .facts{width:100%}
  .actions{flex-direction:row}
  .facts{font-size:1em}
