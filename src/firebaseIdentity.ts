@@ -1,6 +1,7 @@
 import {initializeApp,type FirebaseOptions} from 'firebase/app'
 import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
 import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
+import {quantities} from './catalog'
 import type {Identity} from './identity'
 
 function avatarUrl(value:unknown){
@@ -49,6 +50,8 @@ export function firebaseIdentity(options:FirebaseOptions):Identity{
      const name=[user.displayName,profile.displayName,profile.display_name].find(n=>typeof n==='string'&&n.trim())
      report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',
       profile:{
+       inventory:quantities(profile.inventory),
+       deckNames:Array.isArray(profile.decks)?profile.decks.map((d:{name?:string})=>typeof d?.name==='string'?d.name:'Sem nome'):undefined,
        avatar:avatarUrl(user.photoURL||profile.avatarUrl||profile.avatar_url||profile.profile?.avatar_url),
        role:profile.role==='admin'?'Administrador':profile.role==='collaborator'?'Colaborador':'Jogador',
        gold:amount(profile.wallet?.balance),earned:amount(profile.wallet?.total_earned),

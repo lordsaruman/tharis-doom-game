@@ -24,6 +24,7 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
    if(scenario==='denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
    const fields={legacyId:{stringValue:scenario==='wrong-id'?'other':uid},
     role:{stringValue:scenario==='invalid-role'?'unknown':'player'},displayName:{stringValue:'Sentinela'},avatar_url:{stringValue:'https://avatar.example/profile.png'},
+    inventory:{arrayValue:{values:[{mapValue:{fields:{card_id:{stringValue:'0554255e-1462-42ff-94a1-221dc1363088'},quantity:{integerValue:'2'}}}}]}},
     wallet:{mapValue:{fields:{balance:{integerValue:'2400'},total_earned:{integerValue:'2400'},total_spent:{integerValue:'0'}}}},decks:{arrayValue:{values:[]}}}
    return r.fulfill({json:[scenario==='missing'?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
@@ -52,10 +53,20 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await expect(page.locator('.account-detail dd')).toHaveText(['2.400','2.400','0','0'])
   await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
   await page.getByText('Voltar ao menu').click()
+  const library=page.getByRole('button',{name:'Biblioteca',exact:true})
+  await library.click()
+  await page.getByText('Coleção Pessoal').click()
+  await expect(page.locator('.books strong')).toHaveText('× 2')
+  await page.getByText('★ Favoritar').click()
+  await page.getByText('Voltar ao menu').click()
   await page.reload()
   await expect(profile).toBeVisible()
   await expect(profile.locator('.account-avatar')).toHaveText('S')
   expect(reads).toBe(2)
+  await library.click()
+  await page.getByText('Favoritas').click()
+  await expect(page.locator('.inspect h2')).toHaveText('Sono')
+  await page.getByText('Voltar ao menu').click()
   await page.getByRole('button',{name:'Sessão'}).click()
   await page.getByText('Sair desta conta').click()
   await page.reload()
