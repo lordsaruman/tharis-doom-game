@@ -146,3 +146,40 @@ test('Prévia, seleção fixa e ampliação da carta',async({page},info)=>{
  await expect(full).toBeHidden()
  await expect(side).toBeVisible()
 })
+
+test('Biblioteca ocupa a janela e mantém controles livres',async({page},info)=>{
+ await page.goto('/')
+ await page.getByText('Explorar demonstração').click()
+ await page.getByRole('button',{name:'Biblioteca',exact:true}).click()
+ await expect(page.locator('.inspect-card')).toBeVisible()
+ const desktop=info.project.name==='desktop'
+ const sizes=desktop?[[1857,880],[1366,768],[1024,768],[2560,1080]]:[[320,640],[390,844],[820,1100]]
+ for(const [width,height] of sizes){
+  await page.setViewportSize({width,height})
+  const result=await page.locator('.royal').evaluate(root=>{
+   const rect=root.getBoundingClientRect()
+   const overflow=Array.from(root.querySelectorAll('.rail,.tabs,.search,.facts,.inspect')).filter(el=>el.scrollWidth>el.clientWidth+1)
+   const buttons=Array.from(root.querySelectorAll('.tabs button,.actions button'))
+   const light=buttons.filter(el=>getComputedStyle(el).backgroundColor.match(/rgba?\((?:2[0-5]\d|1[5-9]\d),/))
+   const blocked=Array.from(root.querySelectorAll('.corner-books')).some(el=>{
+    const box=el.getBoundingClientRect()
+    if(!box.width)return false
+    const limit=box.top+box.height*.12
+    return getComputedStyle(el).pointerEvents!=='none'||Array.from(root.querySelectorAll('.reset,.actions button,.notice,.scroll-gold')).some(item=>{
+     const r=item.getBoundingClientRect()
+     return r.bottom>limit&&r.right>box.left&&r.left<box.right
+    })
+   })
+   return {width:Math.round(rect.width),overflow:overflow.length,light:light.length,blocked}
+  })
+  expect(result,String(width)).toEqual({width,overflow:0,light:0,blocked:false})
+  if(width===1857)await page.screenshot({path:'captures/library-wide.png'})
+ }
+ const longest=[...data.cards].sort((a,b)=>(b.effect+b.flavor).length-(a.effect+a.flavor).length)[0]
+ await page.getByLabel('Buscar carta').fill(longest.name)
+ await expect(page.locator('.facts h2')).toHaveText(longest.name)
+ await expect(page.locator('.rules')).toHaveText(longest.effect)
+ const copy=page.locator('.facts .copy')
+ await copy.evaluate(el=>{el.scrollTop=el.scrollHeight})
+ await expect.poll(()=>copy.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(2)
+})

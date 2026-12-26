@@ -18,13 +18,23 @@ function detail(x:number,y:number,w:number,h:number){
  }}/>
 }
 function trim(right=false){
- return <div aria-hidden="true" className="trim">{right?<>{detail(1151,209,498,38)}{detail(1151,247,26,552)}{detail(1624,247,25,552)}{detail(1151,803,498,34)}</>:<>{detail(89,185,249,50)}{detail(89,235,18,589)}{detail(317,235,21,589)}{detail(89,836,249,32)}</>}</div>
+ return <div aria-hidden="true" className="trim">{right?<>{detail(1151,209,498,38)}{detail(1151,247,26,552)}{detail(1624,247,25,552)}{detail(1151,209,498,38)}</>:<>{detail(89,185,249,50)}{detail(89,235,18,552)}{detail(317,235,21,552)}{detail(89,185,249,50)}</>}</div>
 }
-function plate(lit:boolean){
- const x=lit?360:581
- return <span className="plate" aria-hidden="true">{detail(x,207,22,60)}{detail(x+23,207,5,60)}{detail(lit?549:795,207,22,60)}</span>
+const symbols={
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ stack:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+ buy:'M5 3h12v10H5z M3 6v10h9 M18 14v8m-4-4h8',
+ deck:'M4 4l13-2 1 4 M7 6l14 2-2 14-14-2z M13 10l3 4-4 3-3-4z',
+ star:'M12 2l3 6.5 7 .8-5.2 5 .8 7L12 18l-6 3.3 1.2-7-5.2-5 7-.8z',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+ grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ list:'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
+ swords:'M4 3l4 1 13 17M3 21 16 4l4-1-1 4L4 21M3 14l7 7m4 0 7-7M4 3l1 4 15 14'
 }
-const icons=[()=>detail(119,251,33,31),()=>detail(119,296,33,31),()=>detail(118,338,35,34),()=>detail(118,380,35,34),()=>detail(118,424,35,34)]
+function glyph(name:keyof typeof symbols){
+ return <svg className="glyph" aria-hidden="true" viewBox="0 0 24 24" fill={name==='star'?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={symbols[name]}/></svg>
+}
+const icons=['book','stack','buy','deck','star'] as const
 
 export function Library({account}:{account:Account|null}){
  const [all,set]=useState<Card[]>([]),[status,message]=useState('Carregando acervo…')
@@ -103,9 +113,11 @@ export function Library({account}:{account:Account|null}){
   return ()=>compact.removeEventListener('change',adjust)
  },[])
  return <div className="royal">
+  <div className="corner-books left-books" aria-hidden="true"/>
+  <div className="corner-books right-books" aria-hidden="true"/>
   <div className="crown">
    <h1><span className="read-label">Biblioteca Real</span></h1>
-   <div className="crest" role="img" aria-label="Tharis Doom TCG"/>
+   <div className="library-crest" role="img" aria-label="Tharis Doom TCG"/>
    <div className="wallet">
     <span title="Ouro">{detail(1116,54,31,32)}{profile?.gold??'—'}</span>
     <span title="Cristais">{detail(1247,54,31,32)}—</span>
@@ -116,23 +128,23 @@ export function Library({account}:{account:Account|null}){
   <div className="shelves">
    <div className="rail metal">
     {trim()}
-    <div className="routes">{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>navigate(i)}>{icons[i]()}<span>{v}</span></button>)}</div>
+    <div className="routes">{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>navigate(i)}>{glyph(icons[i])}<span>{v}</span></button>)}</div>
     <details open={filters} onToggle={e=>setFilters(e.currentTarget.open)}><summary><span className="filter-frame">{detail(95,480,25,46)}{detail(232,480,43,46)}{detail(197,480,30,46)}{detail(232,480,43,46)}{detail(302,480,27,46)}</span>Filtros</summary>
     {keys.map(k=><label key={k}>{fields[k]}<select value={filter[k]} onChange={e=>update(k,e.target.value)}>
      <option value="">{k==='type'?'Todos':'Todas'}</option>{[...new Set(all.map(c=>c[k]).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}
     </select></label>)}
     <label>Custo</label><div className="costs">{(['min','max'] as const).map(k=><input key={k} aria-label={k==='min'?'Custo mínimo':'Custo máximo'} type="number" min="0" placeholder={k==='min'?'0':'Máx.'} value={filter[k]} onChange={e=>update(k,e.target.value)}/>)}</div>
     </details>
-    <div className="lookup"><input type="search" aria-label="Buscar carta" placeholder="Buscar carta…" value={filter.query} onChange={e=>update('query',e.target.value)}/>{detail(277,749,24,24)}</div>
-    <button className="reset" onClick={()=>{apply(initial)}}>{plate(true)}Limpar Filtros</button>
+    <div className="lookup"><input type="search" aria-label="Buscar carta" placeholder="Buscar carta…" value={filter.query} onChange={e=>update('query',e.target.value)}/>{glyph('search')}</div>
+    <button className="reset" onClick={()=>{apply(initial)}}>Limpar Filtros</button>
    </div>
    <div className="stacks">
-    <div className="tabs">{['Acervo','Coleção Pessoal','Aquisição Individual'].map((t,i)=><button key={t} aria-pressed={view===i} onClick={()=>navigate(i)}>{plate(view===i)}{i===0?detail(405,220,39,32):i===1?detail(608,220,36,32):detail(863,220,35,32)}{t}</button>)}</div>
+    <div className="tabs">{['Acervo','Coleção Pessoal','Aquisição Individual'].map((t,i)=><button key={t} aria-pressed={view===i} onClick={()=>navigate(i)}>{glyph(i===0?'book':i===1?'stack':'swords')}{t}</button>)}</div>
     <div className="search">
      <span>Exibindo:　<b>{view===0?(Object.values(filter).some(Boolean)?'Resultados':'Todas as cartas'):views[view]} ({rows.length})</b></span>
      <label>Ordenar por: <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value)}}>{['Custo crescente','Custo decrescente','Nome'].map(s=><option key={s}>{s}</option>)}</select></label>
-     <button aria-label="Grade" aria-pressed={!list} onClick={()=>toggle(false)}>{detail(1033,278,43,31)}</button>
-     <button aria-label="Lista" aria-pressed={list} onClick={()=>toggle(true)}>{detail(1079,278,44,31)}</button></div>
+     <button aria-label="Grade" aria-pressed={!list} onClick={()=>toggle(false)}>{glyph('grid')}</button>
+     <button aria-label="Lista" aria-pressed={list} onClick={()=>toggle(true)}>{glyph('list')}</button></div>
     {status&&<div role="status">{status} <button onClick={()=>again(refresh+1)}>Atualizar</button></div>}
     {view===3?<div className="deck-view"><h2>Meus Baralhos</h2>{drafts.map((d,i)=><div key={i}><button onClick={()=>{choose(i);navigate(0)}}>{d.name}</button>{Object.entries(d.entries??{}).map(([k,n])=><p key={k}>{all.find(c=>c.id===k)?.name??'Carta indisponível'} × {n}</p>)}</div>)}{!drafts.length&&'Nenhum baralho disponível.'}</div>:
      view===1&&!owned?<p>Coleção indisponível para esta sessão.</p>:<>
@@ -166,13 +178,13 @@ export function Library({account}:{account:Account|null}){
    <div className="inspect metal">{trim(true)}{card&&view!==3?<div className="sheet" key={card.id}>
     <div className="folio"><CardPreview card={card}/><div className="facts"><div className="copy"><h2>{card.name}</h2>
      {keys.map(k=><p key={k}>{fields[k]}: <b>{card[k]||'—'}</b></p>)}<p>Custo: <b>{card.cost}</b></p>
-     <hr/><p className={owned?.[card.id]?'owned':''}>Possuídas <b>×{quantity(card)}</b></p><p>No acervo: <b>{all.length}</b></p>
+     <hr/><p className={owned?.[card.id]?'owned':''}>Possuídas <b>{owned?'×'+quantity(card):'—'}</b></p><p>No acervo: <b>{all.length}</b></p>
      <hr/><div className="rules">{card.effect}</div><i>{card.flavor}</i></div>
-     <div className="offer"><button disabled>{plate(true)}Adquirir · sem oferta</button></div>
-    <div className="actions"><button disabled={!!reason||!!status} onClick={include}>{plate(true)}{detail(405,220,39,32)}Incluir em rascunho</button>
-    <button disabled={!account} aria-pressed={stars.includes(card.id)} onClick={()=>favorite(card.id)}>{plate(false)}★ {stars.includes(card.id)?'Remover favorita':'Favoritar'}</button></div>
+     <div className="offer"><button disabled>Adquirir · sem oferta</button></div>
+    <div className="actions"><button disabled={!!reason||!!status} onClick={include}>Incluir em rascunho</button>
+    <button disabled={!account} aria-pressed={stars.includes(card.id)} onClick={()=>favorite(card.id)}>★ {stars.includes(card.id)?'Remover favorita':'Favoritar'}</button></div>
     {deck&&<p>Rascunho · {deck.name} · × {deck.entries?.[card.id]??0} {reason}</p>}
-    <p className="notice">{account?'Rascunhos locais são descartados ao sair da Biblioteca. Compras indisponíveis.':'Entre com sua conta para consultar dados pessoais.'}</p>
+    <p className="notice">{account?'Rascunhos locais expiram ao sair.':'Entre para ver sua coleção.'}</p>
     </div></div>
    </div>:<p>Selecione uma carta no acervo.</p>}</div>
   </div>
