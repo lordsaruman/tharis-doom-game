@@ -3,8 +3,8 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {withRenderer} from './forge-render.mjs'
+import {gallery} from './sync-library.mjs'
 const [manager,library]=process.argv.slice(2)
-const forge='ce1084510468f11044c26690d11cc06e8dafe23c'
 const revision='074ca18d389751c74b87a2ada202710c1e616940'
 const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{maxBuffer:32e6})
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
@@ -27,7 +27,7 @@ await withRenderer(manager,async render=>{
   const art=read(c.imageAsset)
   assert(sha(art)===c.imageAsset.slice(6,70),id)
   const image='data:image/'+(c.imageAsset.endsWith('jpg')?'jpeg':'png')+';base64,'+art.toString('base64')
-  const {png,asset}=await render(c,image)
+  const {png,asset}=await gallery(c,read)??await render(c,image)
   writeFileSync('public/catalog/'+asset+'.png',png)
   const card={id,asset,version:sha(raw)}
   for(const key of ['name','type','rarity','faction','cost','effect','flavor','alignment','life','power','defense']){

@@ -13,6 +13,13 @@ async function read(url){
  if(!r.ok)throw Error('Library HTTP '+r.status)
  return Buffer.from(await r.arrayBuffer())
 }
+export async function gallery(c,get){
+ if(c.renderVersion===undefined)return
+ valid(c.renderVersion==='td-card-v1'&&/^artes\/[a-f0-9]{64}\.png$/.test(c.galleryImageAsset))
+ const png=await get(c.galleryImageAsset),asset=hash(png)
+ valid(asset===c.galleryImageAsset.slice(6,70)&&png.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&png.readUInt32BE(16)===388&&png.readUInt32BE(20)===772)
+ return {png,asset}
+}
 export async function project(revision,previous,get,render,save){
  valid(/^[a-f0-9]{40}$/.test(revision))
  const index=JSON.parse(await get('catalogo.json'))
@@ -39,7 +46,11 @@ export async function project(revision,previous,get,render,save){
    const card={id,version}
    for(const key of fields)card[key]=['string','number'].includes(typeof c[key])&&c[key]!=='null'?String(c[key]):''
    cards.push(card)
-   changes.push({card,c})
+   const published=await gallery(c,get)
+   if(published){
+    save(published.asset,published.png)
+    card.asset=published.asset
+   }else changes.push({card,c})
   }
  }
  if(changes.length)await render(async paint=>{
