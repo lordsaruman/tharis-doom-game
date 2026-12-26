@@ -4,6 +4,33 @@ import {chromium} from '@playwright/test'
 const forge='ce1084510468f11044c26690d11cc06e8dafe23c'
 const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{maxBuffer:32e6})
 const sha=b=>createHash('sha256').update(b).digest('hex')
+// The two opaque frames cover the original flag. Paint below the cost orb, over the frame.
+export function pennant(ctx,c,w,h,layer='all'){
+ const tower=['Construção','Construcao'].includes(c.type)
+ if(!tower&&!['Magia','Magias'].includes(c.type))return originalFlag(ctx,c,w,h,layer)
+ if(layer==='background')return
+ const items=flagInsignias(c)
+ if(!items.length)return
+ const x=w*(tower?.92:.943),top=h*(tower?.087:.058)
+ const half=w*(tower?.046:.044),size=.073*w,step=.082*w
+ const base=top+step*items.length+w*.008
+ ctx.save()
+ ctx.shadowColor='transparent'
+ ctx.beginPath()
+ ctx.moveTo(x-half,top)
+ ctx.lineTo(x+half,top)
+ ctx.lineTo(x+half,base)
+ ctx.lineTo(x,base+.029*w)
+ ctx.lineTo(x-half,base)
+ ctx.closePath()
+ ctx.fillStyle='#15131b'
+ ctx.fill()
+ ctx.strokeStyle='#e3b65f'
+ ctx.lineWidth=w*.004
+ ctx.stroke()
+ items.forEach((img,i)=>ctx.drawImage(img,x-size/2,top+w*.009+i*step,size,size))
+ ctx.restore()
+}
 export async function withRenderer(manager,work){
 const browser=await chromium.launch({channel:process.env.CI?undefined:'chrome'})
 try{
@@ -34,7 +61,7 @@ try{
   const path=decodeURIComponent(url.pathname).replace(/^.*?\/(assets\/molduras\/)/,'/$1').slice(1)
   if(!files.has(path)&&!/^(index\.html|Molde Magias\.png|assets\/molduras\/[\w./-]+)$/.test(path)||path.includes('..'))return route.abort()
   if(!files.has(path))files.set(path,git(manager,'show',forge+':'+path))
-  return route.fulfill({body:path==='index.html'?files.get(path).toString().replace('function drawCard(canvas,c){','Object.assign(window,{drawCard,flagInsignias,INSIGNIA_FILES,INSIGNIA_DRAW_IMAGES,alignmentInsignias,magicFrame,constructionFrame,creatureFrame}); function drawCard(canvas,c){'):files.get(path),headers:{'access-control-allow-origin':'*'},contentType:path==='index.html'?'text/html; charset=utf-8':'image/'+path.split('.').pop()})
+  return route.fulfill({body:path==='index.html'?files.get(path).toString().replace('function drawInsigniaFlag(',pennant.toString().replace('function pennant(', 'function drawInsigniaFlag(')+';function originalFlag(').replace('function drawCard(canvas,c){','Object.assign(window,{drawCard,flagInsignias,INSIGNIA_FILES,INSIGNIA_DRAW_IMAGES,alignmentInsignias,magicFrame,constructionFrame,creatureFrame}); function drawCard(canvas,c){'):files.get(path),headers:{'access-control-allow-origin':'*'},contentType:path==='index.html'?'text/html; charset=utf-8':'image/'+path.split('.').pop()})
  })
  page.on('pageerror',e=>console.log(e.message.slice(0,100)))
  await page.goto('http://forge.invalid/index.html')
