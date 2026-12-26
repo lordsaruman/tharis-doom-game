@@ -50,10 +50,32 @@ export function Library({account}:{account:Account|null}){
   try{const s=JSON.parse(localStorage.getItem(storage)??'[]');return Array.isArray(s)?s:[]}catch{return []}
  })
  useEffect(()=>{
-  let active=true
-  catalog().then(r=>{if(active){set(r.cards);message(r.stale?'Acervo em cache · sem conexão':'')}})
-   .catch(()=>{if(active)message('Acervo indisponível')})
-  return ()=>{active=false}
+  let active=true,busy=false,timer=0
+  async function sync(){
+   if(!active||busy)return
+   busy=true
+   window.clearTimeout(timer)
+   let delay=120000
+   try{
+    const r=await catalog()
+    if(!active)return
+    set(previous=>previous.length===r.cards.length&&previous.every((c,i)=>{
+     const next=r.cards[i]
+     return c.id===next.id&&c.version===next.version&&c.asset===next.asset
+    })?previous:r.cards)
+    message(r.stale?'Acervo em cache · sem conexão':r.pending?'Sincronizando com a Forja…':'')
+    if(r.pending)delay=4000
+   }catch{
+    if(active)message('Acervo indisponível')
+   }finally{
+    busy=false
+    if(active)timer=window.setTimeout(refreshVisible,delay)
+   }
+  }
+  function refreshVisible(){if(!document.hidden)void sync()}
+  sync()
+  document.addEventListener('visibilitychange',refreshVisible)
+  return ()=>{active=false;window.clearTimeout(timer);document.removeEventListener('visibilitychange',refreshVisible)}
  },[refresh])
  function favorite(key:string){
   const next=stars.includes(key)?stars.filter(x=>x!==key):[...stars,key]

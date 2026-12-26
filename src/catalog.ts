@@ -1,7 +1,7 @@
 export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>
 export const revision='074ca18d389751c74b87a2ada202710c1e616940'
 export function decode(input:{revision:string,cards:Card[]}){
- if(input.revision!==revision||!Array.isArray(input.cards))throw Error()
+ if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()
  return input.cards.map(c=>{
   if(!/^[\w-]+$/.test(c.id)||seen.has(c.id)||!c.name||
@@ -16,11 +16,13 @@ export async function catalog(){
  try{
   const r=await fetch('/catalog/index.json',{cache:'no-store',credentials:'omit'})
   if(!r.ok)throw Error()
-  const cards=decode(await r.json())
-  try{localStorage.setItem(key,JSON.stringify({revision,cards}))}catch{}
-  return {cards,stale:false}
+  const input=await r.json()
+  const cards=decode(input)
+  try{localStorage.setItem(key,JSON.stringify({revision:input.revision,cards}))}catch{}
+  return {cards,revision:input.revision,stale:input.stale===true,pending:input.pending===true}
  }catch{
-  return {cards:decode(JSON.parse(localStorage.getItem(key)??'null')),stale:true}
+  const input=JSON.parse(localStorage.getItem(key)??'null')
+  return {cards:decode(input),revision:input.revision,stale:true,pending:false}
  }
 }
 export function quantities(rows:unknown){
