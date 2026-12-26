@@ -57,7 +57,7 @@ export async function project(revision,previous,get,render,save){
 }
 
 export function liveCatalog(root,source=read){
- const dir=join(root,'node_modules','.tharis-library-insignias-v2')
+ const dir=join(root,'node_modules','.tharis-library-insignias-v3')
  const manifest=join(dir,'index.json')
  const bundled=JSON.parse(readFileSync(join(root,'public/catalog/index.json')))
  const image=asset=>join(dir,asset+'.png')

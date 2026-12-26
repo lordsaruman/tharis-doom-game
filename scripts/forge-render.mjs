@@ -17,17 +17,22 @@ export function pennant(ctx,c,w,h,layer='all'){
  ctx.save()
  ctx.shadowColor='transparent'
  ctx.beginPath()
- ctx.moveTo(x-half,top)
- ctx.lineTo(x+half,top)
+ // Leave the upper seam unstroked and follow the lower rim of the cost orb.
+ const cx=w*(tower?.928:.949),cy=h*(tower?.044:.026)
+ const rx=w*(tower?.069:.060),ry=h*(tower?.041:.030)
+ const rim=px=>cy+ry*Math.sqrt(1-((px-cx)/rx)**2)
+ ctx.moveTo(x+half,rim(x+half))
  ctx.lineTo(x+half,base)
  ctx.lineTo(x,base+.029*w)
  ctx.lineTo(x-half,base)
- ctx.closePath()
- ctx.fillStyle='#15131b'
- ctx.fill()
+ ctx.lineTo(x-half,rim(x-half))
  ctx.strokeStyle='#e3b65f'
  ctx.lineWidth=w*.004
  ctx.stroke()
+ ctx.ellipse(cx,cy,rx,ry,0,Math.acos((x-half-cx)/rx),Math.acos((x+half-cx)/rx),true)
+ ctx.closePath()
+ ctx.fillStyle='#15131b'
+ ctx.fill()
  items.forEach((img,i)=>ctx.drawImage(img,x-size/2,top+w*.009+i*step,size,size))
  ctx.restore()
 }
