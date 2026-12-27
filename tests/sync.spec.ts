@@ -57,3 +57,17 @@ test('Biblioteca aberta acompanha novas revisões',async({page})=>{
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect(page.locator('.books button')).toHaveCount(0)
 })
+
+test('Beta protegida envia a sessão apenas ao catálogo local',async({page,baseURL})=>{
+ await page.context().addCookies([{name:'preview_session',value:'fixture',url:baseURL!}])
+ let session=false
+ await page.route('**/catalog/index.json',async r=>{
+  session=(await r.request().allHeaders()).cookie?.includes('preview_session=fixture')??false
+  await r.fulfill({json:initial})
+ })
+ await page.goto('/')
+ await page.getByText('Explorar demonstração').click()
+ await page.getByRole('button',{name:'Biblioteca',exact:true}).click()
+ await expect(page.locator('.books button')).toHaveCount(72)
+ expect(session).toBe(true)
+})

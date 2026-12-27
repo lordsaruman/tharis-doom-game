@@ -8,7 +8,7 @@ const views=['Acervo Geral','Minha Coleção','Adquirir Cartas','Meus Baralhos',
 const fields={faction:'Facção',type:'Tipo',rarity:'Raridade'}
 const keys=Object.keys(fields) as (keyof typeof fields)[]
 const initial={faction:'',type:'',rarity:'',min:'',max:'',query:''}
-function art(c:Card,lazy=false){return <img loading={lazy?'lazy':'eager'} src={'/catalog/'+c.asset+'.png'} alt={c.name}/>}
+function art(c:Card,lazy=false){return <img loading={lazy?'lazy':'eager'} src={c.sourceRevision?'https://raw.githubusercontent.com/lordsaruman/tharis-doom-library/'+c.sourceRevision+'/artes/'+c.asset+'.png':'/catalog/'+c.asset+'.png'} alt={c.name}/>}
 // Coordinates are measured on the homologated 1672 × 941 matrix.
 // Only decorative regions are sampled. All control labels remain DOM text.
 function detail(x:number,y:number,w:number,h:number){

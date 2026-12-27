@@ -1,71 +1,9 @@
-import {createHash} from 'node:crypto'
 import {readFileSync,existsSync,mkdirSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {withRenderer} from './forge-render.mjs'
 
-const repo='lordsaruman/tharis-doom-library'
-const ref='https://api.github.com/repos/'+repo+'/git/ref/heads/preview/library-v1'
-const hash=b=>createHash('sha256').update(b).digest('hex')
-const valid=ok=>{if(!ok)throw Error('Publicação inválida')}
-const fields='name type rarity faction cost effect flavor alignment life power defense'.split(' ')
-async function read(url){
- const r=await fetch(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})
- if(!r.ok)throw Error('Library HTTP '+r.status)
- return Buffer.from(await r.arrayBuffer())
-}
-export async function gallery(c,get){
- if(c.renderVersion===undefined)return
- valid(c.renderVersion==='td-card-v1'&&/^artes\/[a-f0-9]{64}\.png$/.test(c.galleryImageAsset))
- const png=await get(c.galleryImageAsset),asset=hash(png)
- valid(asset===c.galleryImageAsset.slice(6,70)&&png.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&png.readUInt32BE(16)===388&&png.readUInt32BE(20)===772)
- return {png,asset}
-}
-export async function project(revision,previous,get,render,save){
- valid(/^[a-f0-9]{40}$/.test(revision))
- const index=JSON.parse(await get('catalogo.json'))
- valid(index.format==='tharis-library-catalog'&&index.version===1&&Array.isArray(index.cards))
- const seen=new Set(),old=new Map(previous.cards.map(c=>[c.id,c]))
- const approved=index.cards.filter(row=>{
-  valid(typeof row.id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(row.id)&&!seen.has(row.id)&&typeof row.status==='string')
-  seen.add(row.id)
-  if(row.status!=='approved')return false
-  valid(row.path==='cartas/'+row.id+'.tharis.json')
-  return true
- })
- const cards=[],changes=[]
- for(let i=0;i<approved.length;i+=5){
-  const batch=approved.slice(i,i+5)
-  const buffers=await Promise.all(batch.map(row=>get(row.path)))
-  for(const [j,raw] of buffers.entries()){
-   const id=batch[j].id,version=hash(raw),known=old.get(id)
-   if(known&&(known.version===version||known.version===hash(raw.toString().replace(/\r?\n/g,'\r\n')))){cards.push(known);continue}
-   const draft=JSON.parse(raw),c=draft.libraryCard
-   valid(draft.format==='tharis-forge-card'&&draft.version===1&&draft.id===id&&draft.data?.libraryCardId===id&&c?.id===id)
-   if(c.approvalStatus&&c.approvalStatus!=='approved')continue
-   valid(typeof c.name==='string'&&c.name.trim()&&(c.renderVersion==='td-card-v1'||/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset)))
-   const card={id,version}
-   for(const key of fields)card[key]=['string','number'].includes(typeof c[key])&&c[key]!=='null'?String(c[key]):''
-   cards.push(card)
-   const published=await gallery(c,get)
-   if(published){
-    save(published.asset,published.png)
-    card.asset=published.asset
-   }else changes.push({card,c})
-  }
- }
- if(changes.length)await render(async paint=>{
-  for(const {card,c} of changes){
-   const art=await get(c.imageAsset)
-   valid(hash(art)===c.imageAsset.slice(6,70))
-   const mime=c.imageAsset.split('.').pop().replace('jpg','jpeg')
-   const {png,asset}=await paint(c,'data:image/'+mime+';base64,'+art.toString('base64'))
-   valid(hash(png)===asset&&png.readUInt32BE(16)===388&&png.readUInt32BE(20)===772)
-   save(asset,png)
-   card.asset=asset
-  }
- })
- return {revision,cards}
-}
+import {repo,ref,read,valid,project} from './catalog-projection.mjs'
+export {project,gallery} from './catalog-projection.mjs'
 
 export function liveCatalog(root,source=read){
  const dir=join(root,'node_modules','.tharis-library-insignias-v3')

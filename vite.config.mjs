@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 export default defineConfig({
+ define:{__HOSTED_CATALOG__:JSON.stringify(process.env.VERCEL_ENV==='preview')},
  plugins:[{
   name:'tharis-library-preview',
   async configurePreviewServer(server){
