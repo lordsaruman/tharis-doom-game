@@ -42,7 +42,7 @@ export async function project(revision,previous,get,render,save){
    const draft=JSON.parse(raw),c=draft.libraryCard
    valid(draft.format==='tharis-forge-card'&&draft.version===1&&draft.id===id&&draft.data?.libraryCardId===id&&c?.id===id)
    if(c.approvalStatus&&c.approvalStatus!=='approved')continue
-   valid(typeof c.name==='string'&&c.name.trim()&&/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset))
+   valid(typeof c.name==='string'&&c.name.trim()&&(c.renderVersion==='td-card-v1'||/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset)))
    const card={id,version}
    for(const key of fields)card[key]=['string','number'].includes(typeof c[key])&&c[key]!=='null'?String(c[key]):''
    cards.push(card)

@@ -15,6 +15,13 @@ const adapter={snapshot:()=>({catalog:JSON.parse(files('catalogo.json')),head:ba
 commit:({files})=>{for(const f of files)writes.set(f.path,f.content?Buffer.from(f.content):Buffer.from(f.base64,'base64'));return 'a'.repeat(40)},
 readPublished:id=>JSON.parse(files('cartas/'+id+'.tharis.json')),readAsset:files}
 await withRenderer(manager,async render=>{
+const blank={id:'fixture',name:'Sem arte',type:'Criatura',rarity:'Bronze',creatureFrame:'approved-v1'}
+const {png}=await render(blank,'')
+const galleryImage='data:image/png;base64,'+png.toString('base64')
+await publishVerified(adapter,{data:{libraryCardId:blank.id}},{...blank,galleryImage,renderVersion:'td-card-v1'},{approved:true})
+const check=await project('b'.repeat(40),base,files,()=>assert.fail('redraw'),(_,b)=>assert(b.equals(png)))
+assert.equal(check.cards.length,73)
+writes.clear()
 for(const card of base.cards){
  const draft=await hydrateAssets(JSON.parse(read('cartas/'+card.id+'.tharis.json')),read)
  const c=draft.libraryCard

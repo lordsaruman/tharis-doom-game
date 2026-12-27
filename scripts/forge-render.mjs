@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {chromium} from '@playwright/test'
-const forge='206d92af0746a0d296bf3d7ef54fd7cab5920f8a'
+const forge='222b2beb7c1205191ef399c0066c5dd2637e54ac'
 const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{maxBuffer:32e6})
 const sha=b=>createHash('sha256').update(b).digest('hex')
 export async function withRenderer(manager,work){

@@ -23,11 +23,15 @@ await withRenderer(manager,async render=>{
   seen.add(id)
   const raw=read(row.path),draft=JSON.parse(raw),c=draft.libraryCard
   assert(draft.format==='tharis-forge-card'&&draft.version===1&&draft.id===id&&draft.data.libraryCardId===id&&c.id===id&&(!c.approvalStatus||c.approvalStatus==='approved'),id)
+  let output=await gallery(c,read)
+  if(!output){
   assert(/^artes\/[a-f0-9]{64}\.(jpg|png)$/.test(c.imageAsset),id)
   const art=read(c.imageAsset)
   assert(sha(art)===c.imageAsset.slice(6,70),id)
   const image='data:image/'+(c.imageAsset.endsWith('jpg')?'jpeg':'png')+';base64,'+art.toString('base64')
-  const {png,asset}=await gallery(c,read)??await render(c,image)
+  output=await render(c,image)
+  }
+  const {png,asset}=output
   writeFileSync('public/catalog/'+asset+'.png',png)
   const card={id,asset,version:sha(raw)}
   for(const key of ['name','type','rarity','faction','cost','effect','flavor','alignment','life','power','defense']){
