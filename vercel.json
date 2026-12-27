@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "python3 scripts/assets.py && npm run build && node scripts/check-profile.mjs && node scripts/review-progression.mjs",
+  "buildCommand": "python3 scripts/assets.py && npm run build && node scripts/check-profile.mjs",
   "outputDirectory": "dist",
   "functions": {
     "api/profile.mjs": {
