@@ -1,6 +1,7 @@
 import {useState,useEffect} from 'react'
 import type {Account,Progress,Source} from './identity'
 import './player.css'
+import {frames,TrialBody} from './TrialBody'
 
 const tabs=['Visão Geral','Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização']
 const unavailable=['','','Sem conquistas disponíveis','Sem missões disponíveis','Histórico de partidas indisponível','Maestria de facções indisponível','Sem temporada disponível','Personalização indisponível']
@@ -19,7 +20,9 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
   show('loading')
   try{show(await p.loadCreator())}catch{show('denied')}
  }
- const [data,set]=useState<Progress|null>(null)
+ const [step,move]=useState(-1)
+ const frame=frames?.[step]
+ const [saved,set]=useState<Progress|null>(null)
  const [status,notice]=useState(p?.loadProgress?'Carregando progressão…':'XP indisponível')
  useEffect(()=>{
   if(!p?.loadProgress)return
@@ -29,6 +32,7 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
   }).catch(()=>{if(active)notice('Erro ao consultar progressão')})
   return ()=>{active=false}
  },[p])
+ const data=frame??saved
  const level=data?1+Math.floor((Math.sqrt(9+4*data.xp/25)-3)/2):0
  const rows=(map?:Record<string,number>)=>Object.entries(map??{}).map(([name,n])=>name+' · '+n)
  const lists=[[],[],rows(data?.achievements),rows(data?.missions),data?.history??[],rows(data?.faction),rows(data?.season),data?.cosmetics??[]]
@@ -37,15 +41,23 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <div className="pnav"><strong>THARIS DOOM</strong>{['Jogar','Biblioteca','Baralhos','Loja','Perfil'].map(n=>
  <button key={n} aria-current={n==='Perfil'} onClick={()=>n==='Perfil'?select(0):open(n)}>{n==='Biblioteca'?'Coleção':n==='Baralhos'?'Decks':n}</button>)}
  <form method="dialog"><button>Voltar ao menu</button></form></div>
+ {frames&&p?.loadProgress&&<section className="trialBar" aria-label="Simulação de progressão">
+ {frame?<><div role="status"><strong>Simulação · {step} / {frames.length-1} partidas</strong><br/>
+ XP real desativado · Nada será salvo na conta</div>
+ <button disabled={step===frames.length-1} onClick={()=>move(n=>Math.min(frames!.length-1,n+1))}>Simular partida</button>
+ <button disabled={step===0} onClick={()=>move(0)}>Reiniciar</button>
+ <button onClick={()=>{move(-1);select(0)}}>Sair da simulação</button></>:
+ <button disabled={panel!==null} onClick={()=>{move(0);select(0)}}>Simular progressão</button>}
+ </section>}
  <div className="phero">
  <div className="face" style={sprite(90,100,290,277)}><span>{p?.avatar&&!broken?<img alt="" referrerPolicy="no-referrer" src={p.avatar} onError={()=>fail(true)}/>:Array.from(account.name)[0]}</span></div>
- <div><h1 id="title">{account.name}</h1>Nível {level||'—'} <hr/><span role="status">{status}</span>
+ <div><h1 id="title">{account.name}</h1>Nível {level||'—'} <hr/><span role="status">{frame?'XP simulado':status}</span>
  {data&&<div>{data.xp} XP <progress value={data.xp-25*(level-1)*(level+2)} max={100+50*(level-1)}/></div>}</div>
  <i style={sprite(858,106,157,270)}/>
  <article>Classe Ranqueada<i style={sprite(1110,176,133,100)}/>{data?.ranking!=null?data.ranking+' pontos':'Sem classificação disponível'}</article>
  <article>Maestria de Facções<div className="medals">{[1349,1421,1493,1565].map(x=><i key={x} style={sprite(x,186,63,93)}/>)}</div>{lists[5][0]??'Indisponível'}</article>
  </div>
- {owner&&<aside className="creator">
+ {owner&&!frame&&<aside className="creator">
  {panel===null?<button onClick={creator}>Painel do Criador</button>:<>
  <h2>Painel do Criador</h2>
  {panel==='loading'?<p role="status">Verificando acesso…</p>:panel==='denied'?<p role="alert">Não foi possível autorizar o acesso.</p>:<>
@@ -53,7 +65,8 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <ul>{panel.map(source=><li key={source.id}>{source.id} · v{source.version} · Inativa</li>)}</ul></>}
  <button disabled={panel==='loading'} onClick={()=>show(null)}>Fechar painel</button></>}
  </aside>}
- <div className="ptabs">{tabs.map((n,i)=><button key={n} aria-pressed={tab===i} onClick={()=>select(i)}>{n}</button>)}</div>
+ <div className="ptabs">{tabs.map((n,i)=><button key={n} aria-pressed={tab===i} onClick={()=>select(i)}>{frame&&i===7?'Recompensas':n}</button>)}</div>
+ {frame?<TrialBody frame={frame} step={step} tab={tab}/>:<>
  <div className="pbody" aria-live="polite">
  {tab<2?<><article><h2>Estatísticas do jogador</h2><div className="metrics">{Object.entries(stats).map(([label,value],i)=>
  <div key={label}><i style={sprite(icons[i][0],icons[i][1],66,57)}/><b>{value}</b>{label}</div>)}</div></article>
@@ -63,5 +76,6 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <article><h2>Missão em Andamento</h2><i style={sprite(1150,737,89,108)}/>{lists[3][0]??unavailable[3]}</article></div></>:<article><h2>Coleção</h2><button onClick={()=>open('Biblioteca')}>Abrir Biblioteca</button></article>}</>:<article><h2>{tabs[tab]}</h2>{lists[tab].length?lists[tab].map((row,i)=><div key={i}>{row}</div>):unavailable[tab]}</article>}
  </div>
  <div className="account-detail">{p?<dl>{Object.entries({'Ouro':p.gold,'Ouro recebido':p.earned,'Ouro gasto':p.spent,'Baralhos':p.decks??'—'}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:'Dados do gerenciador indisponíveis'}</div>
+ </>}
  </section>
 }

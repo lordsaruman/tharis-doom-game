@@ -45,3 +45,18 @@ dialog.playerDialog{width:100vw;max-width:100vw;max-height:100dvh;padding:0;back
 .player .creator{padding:.6em;border-block:1px solid #946938;margin-bottom:.8em}
 .creator ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));list-style:none;padding:0;gap:.6em}
 .creator button:disabled{opacity:.6;cursor:wait}
+.player .trialBar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.65em;padding:.65em;background:#211309;border-bottom:2px ridge #ae7930}
+.trialBar button{flex:0 1 auto;padding:.55em 1em}
+.trialBar button:disabled{opacity:.55;cursor:default}
+.player progress{accent-color:#d99e3d;max-width:90%}
+.player .trialBody{grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));min-height:15em}
+.trialBody article{padding:1em}
+.trialBody strong,.trialBar strong{color:#ffda83}
+.trialBody progress{width:100%}
+.trialBody .prize{width:100%;border:1px solid #72522b;padding:.55em;background:#160f09}
+.trialBody .prize[data-earned=true]{background:#43220f;border-color:#dda24d}
+@media(max-width:650px){.trialBar div{width:100%}.trialBar button{padding:.45em}.player .phero>div{min-width:0}}
+
+.player .trialBody i{background-image:url(/profile-v01.png);width:5em}
+.trialBadge{aspect-ratio:139/108;background-size:1202.88% 871.3%;background-position:75.34% 62.55%}
+.trialScroll{aspect-ratio:89/108;background-size:1878.65% 871.3%;background-position:72.65% 88.48%}

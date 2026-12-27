@@ -30,8 +30,9 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
   await page.route('https://broken.example/**',r=>r.abort())
-  let owner=false
+  let owner=false,profileRequests=0
   await page.route('**/api/profile',r=>{
+   profileRequests++
    expect(r.request().headers().authorization).toBe('Bearer fixture')
    const body=r.request().postDataJSON()
    if(body.action==='creator'){
@@ -67,6 +68,35 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   const creator=page.getByRole('button',{name:'Painel do Criador'})
   await expect(creator).toHaveCount(0)
   await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
+  const before=profileRequests
+  const action=(name:string)=>page.getByRole('button',{name,exact:true})
+  const body=page.locator('.trialBody')
+  await action('Simular progressão').click()
+  await expect(page.locator('.phero')).toContainText('Nível 1')
+  await expect(body).toContainText('Recompensas · 0 / 3')
+  for(let n=1;n<=4;n++){
+   await action('Simular partida').click()
+   await expect(page.locator('.phero')).toContainText(n*100+' XP')
+   await expect(body.locator('[data-earned=true]')).toHaveCount([0,0,1,3,3][n])
+   await expect(body).toContainText(Math.min(n,2)+' / 2')
+   await expect(body).toContainText(Math.min(n,3)+' / 3')
+  }
+  await expect(action('Simular partida')).toBeDisabled()
+  await expect(page.locator('.phero')).toContainText('Nível 3')
+  await expect(page.locator('.trialBar')).toContainText('XP real desativado')
+  expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+  await page.evaluate(async()=>{const art=new Image();art.src='/profile-v01.png';await art.decode()})
+  await page.screenshot({path:'captures/trial-'+info.project.name+'.png'})
+  for(const [name,label] of Object.entries({'Missões':'2 / 2 · Concluída','Conquistas':'3 / 3 · Concluída','Histórico':'Partida 4','Estatísticas':'8 pontos de conquista','Facções':'20 XP','Temporadas':'16 XP','Recompensas':'Moldura'})){
+   await page.locator('.ptabs').getByText(name,{exact:true}).click()
+   await expect(body).toContainText(label)
+  }
+  await action('Reiniciar').click()
+  await expect(body).toContainText('Recompensas · 0 / 3')
+  await action('Sair da simulação').click()
+  await expect(page.locator('.phero')).toContainText('250 XP')
+  await expect(body).toHaveCount(0)
+  expect(profileRequests).toBe(before)
   for(const tab of ['Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização','Visão Geral']){
    const button=page.locator('.ptabs').getByText(tab,{exact:true})
    await button.click()

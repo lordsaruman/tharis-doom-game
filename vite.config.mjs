@@ -1,5 +1,14 @@
 import {defineConfig} from 'vite'
-export default defineConfig({
+export default defineConfig(async ({command})=>{
+ const preview=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='codex/profile-003'&&process.env.PROFILE_N3==='1'
+ const local=command==='serve'&&!process.env.VERCEL_ENV
+ let frames=null
+ if(preview||local){
+  const {simulate,memory}=await import('./scripts/progression-fixture.mjs')
+  frames=await simulate(memory())
+ }
+ return {
+ define:{__PROFILE_TRIAL__:JSON.stringify(frames)},
  plugins:[{
   name:'tharis-library-preview',
   async configurePreviewServer(server){
@@ -7,4 +16,5 @@ export default defineConfig({
    server.middlewares.use(liveCatalog(server.config.root))
   }
  }]
+ }
 })
