@@ -16,7 +16,7 @@ export function experimental(xp) {
   return {level:k+1,progress:xp-25*k*(k+3),target:100+50*k}
 }
 
-export function service({db,auth,ownerUid,clock,registry=sources,definitions=[]}) {
+export function service({db,auth,ownerUid,isOwner=uid=>uid===ownerUid,clock,registry=sources,definitions=[]}) {
   async function identity(token) {
     const user=await auth.verifyIdToken(token,true)
     requireValid(user.email_verified===true && valid(user.uid) && user.firebase?.sign_in_provider!=='anonymous')
@@ -27,11 +27,11 @@ export function service({db,auth,ownerUid,clock,registry=sources,definitions=[]}
       const uid=await identity(token)
       const data=(await db.doc('player_progression/'+uid).get()).data()
       requireValid(!data||data.uid===uid)
-      return includeAccess?{data,creatorAvailable:uid===ownerUid}:data??null
+      return includeAccess?{data,creatorAvailable:isOwner(uid)}:data??null
     },
     async creator(token) {
       const uid=await identity(token)
-      const allowed=uid===ownerUid
+      const allowed=isOwner(uid)
       await db.collection('admin_audit_log').add({uid,allowed,action:'creator.read',at:clock()})
       if(!allowed)throw Object.assign(new Error('Denied'),{status:403})
       return Object.keys(sources).map(id=>({id,version:registry[id]?.version??1,enabled:registry[id]?.enabled===true}))

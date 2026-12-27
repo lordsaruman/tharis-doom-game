@@ -7,8 +7,9 @@ import {service} from './progression.mjs'
 import endpoint from '../api/profile.mjs'
 
 test('Preview exige configuração explícita e recusa produção',async()=>{
- const env={PROFILE_N3:'1',PROFILE_IDENTITY_PROJECT:'demo-profile',VERCEL_ENV:'preview'}
+ const env={PROFILE_N3:'1',PROFILE_IDENTITY_PROJECT:'tharis-doom-identity',VERCEL_GIT_COMMIT_REF:'codex/profile-003',PROFILE_OWNER_SHA256:'a'.repeat(64),VERCEL_ENV:'preview'}
  assert.equal(preview(env),true)
+ assert.equal(preview({...env,VERCEL_GIT_COMMIT_REF:'main'}),false)
  assert.equal(preview({...env,VERCEL_ENV:'production'}),false)
  assert.equal(preview({...env,PROFILE_N3:'0'}),false)
  const res={setHeader(){},status(code){this.code=code;return this},end(){return this.code}}
@@ -67,4 +68,25 @@ test('Firestore local: titular, staff, dono, auditoria e projeções',{
  assert.equal(client.status,403)
  await db.doc('player_progression/admin').set({uid:'player',xp:500})
  await assert.rejects(api('admin','profile'))
+})
+import {matchesOwner,sessionIdentity,betaDatabase} from './beta.mjs'
+import {createHash} from 'node:crypto'
+test('UID confirmado e vínculo próprio sem credencial administrativa de identidade',async()=>{
+ const hash=createHash('sha256').update('profile-v1:owner').digest('hex')
+ assert.ok(matchesOwner('owner',hash))
+ assert.equal(matchesOwner('admin',hash),false)
+ const account={localId:'owner',emailVerified:true,validSince:'5'}
+ const auth=sessionIdentity({verifyIdToken:async()=>({uid:'owner',email_verified:true,auth_time:6})},'fixture',async(url,options)=>{
+  if(url.includes('accounts:lookup'))return Response.json({users:[account]})
+  assert.match(url,/identityProfiles\/owner\?mask/)
+  assert.equal(options.headers.Authorization,'Bearer test')
+  return Response.json({fields:{legacyId:{stringValue:'owner'},role:{stringValue:'player'}}})
+ })
+ assert.equal((await auth.verifyIdToken('test')).uid,'owner')
+ assert.equal((await auth.profile('owner','test')).role,'player')
+ account.validSince='7'
+ await assert.rejects(auth.verifyIdToken('test'))
+ account.validSince='1'
+ account.disabled=true
+ await assert.rejects(auth.verifyIdToken('test'))
 })

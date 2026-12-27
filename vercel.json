@@ -1,1 +1,10 @@
-{"framework":"vite","buildCommand":"python3 scripts/assets.py && npm run build","outputDirectory":"dist"}
+{
+  "framework": "vite",
+  "buildCommand": "python3 scripts/assets.py && npm run build && node scripts/check-profile.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/profile.mjs": {
+      "includeFiles": "public/identity.json"
+    }
+  }
+}
