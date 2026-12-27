@@ -75,7 +75,6 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
    <Vista/>
    {motion&&<Loop stop={setMotion}/>}
-   {motion&&<><i className="fire west"/><i className="fire east"/></>}
   </div>
   <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>

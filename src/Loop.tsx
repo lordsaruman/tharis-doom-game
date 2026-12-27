@@ -38,6 +38,6 @@ export function Loop({stop}:{stop:(value:boolean)=>void}){
   return ()=>{disposed=true;cancelAnimationFrame(tick);front.pause();next.pause()}
  },[stop])
  return <div className="loop" aria-hidden="true" ref={layer}>
-  {[0,1].map(i=><video key={i} muted playsInline preload="auto" src="/scene-v3.webm" onError={()=>stop(false)}/>)}
+  {[0,1].map(i=><video key={i} muted playsInline preload="auto" src="/castle.mp4" onError={()=>stop(false)}/>)}
  </div>
 }
