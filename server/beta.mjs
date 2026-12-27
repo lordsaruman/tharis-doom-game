@@ -1,7 +1,7 @@
 import {getVercelOidcToken} from '@vercel/oidc'
-import {IdentityPoolClient,GoogleAuth} from 'google-auth-library'
+import {IdentityPoolClient} from 'google-auth-library'
 import {initializeApp} from 'firebase-admin/app'
-import {getFirestore} from 'firebase-admin/firestore'
+import {randomUUID} from 'node:crypto'
 import {getAuth} from 'firebase-admin/auth'
 import {createHash} from 'node:crypto'
 
@@ -23,9 +23,48 @@ export function betaDatabase(){
   token_url:'https://sts.googleapis.com/v1/token',
   subject_token_supplier:{getSubjectToken:async()=>process.env.VERCEL_OIDC_TOKEN||await getVercelOidcToken()}
  })
- const db=getFirestore(initializeApp({projectId},'profile-isolated'))
- db.settings({auth:new GoogleAuth({projectId,authClient:client}),preferRest:true})
- return db
+ client.scopes=['https://www.googleapis.com/auth/datastore']
+ const base='https://firestore.googleapis.com/v1/projects/'+projectId+'/databases/(default)/documents/'
+ async function request(method,path,body){
+  const {token}=await client.getAccessToken()
+  if(!token)throw Error('OIDC unavailable')
+  const response=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   redirect:'error',body:body&&JSON.stringify(body)})
+  if(response.status===404&&method==='GET')return
+  if(!response.ok)throw Error(method+' Firestore '+response.status)
+  return response.json()
+ }
+ function decode(value){
+  if(value.mapValue)return unpack(value.mapValue.fields)
+  if(value.arrayValue)return (value.arrayValue.values??[]).map(decode)
+  if(value.integerValue!=null)return Number(value.integerValue)
+  return value.stringValue??value.booleanValue??null
+ }
+ function unpack(fields={}){
+  return Object.fromEntries(Object.entries(fields).map(([key,v])=>[key,decode(v)]))
+ }
+ function doc(path){
+  if(!/^(player_progression|admin_audit_log)\/[a-zA-Z0-9_-]{1,128}$/.test(path))throw Error('Invalid path')
+  return {
+   async get(){
+    const result=await request('GET',path)
+    return {data:()=>result?unpack(result.fields):undefined}
+   },
+   async create(entry){
+    if(!path.startsWith('admin_audit_log/'))throw Error('Write denied')
+    const fields={at:{timestampValue:new Date().toISOString()}}
+    for(const key of ['action','uid','commit'])if(typeof entry[key]==='string')fields[key]={stringValue:entry[key]}
+    if(typeof entry.allowed==='boolean')fields.allowed={booleanValue:entry.allowed}
+    await request('POST','admin_audit_log?documentId='+path.split('/')[1],{fields})
+   }
+  }
+ }
+ function collection(name){
+  if(name!=='admin_audit_log')throw Error('Collection denied')
+  const next=()=>doc(name+'/'+randomUUID())
+  return {doc:next,add:entry=>next().create(entry)}
+ }
+ return {doc,collection}
 }
 
 // The shared project receives only the signed-in user's own token. No IAM grant there.

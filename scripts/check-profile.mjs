@@ -15,5 +15,5 @@ if(process.env.VERCEL_ENV==='preview'&&process.env.PROFILE_N3==='1'&&process.env
  }catch(e){
   console.error('PROFILE-003 audit unavailable',e.code,String(e.message).split('\n')[0].slice(0,100).replace(/[A-Za-z0-9_-]{30,}/g,'...'))
   process.exitCode=1
- }finally{await db.terminate()}
+ }
 }
