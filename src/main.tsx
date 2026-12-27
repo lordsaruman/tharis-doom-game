@@ -1,3 +1,4 @@
+import {Player} from './Player'
 import {Access} from './Access'
 import type {Account} from './identity'
 import {useState,useEffect,useRef,type CSSProperties} from 'react'
@@ -96,18 +97,11 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <Panels open={open}/>
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
-  <dialog className={page==='Biblioteca'?'library':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+  <dialog className={page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
+   {page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
-   {page==='Perfil'&&account&&<div className="account-detail">
-    <Portrait src={profile?.avatar} name={player}/>
-    <h2>{player}</h2>
-    {profile&&<><p>{profile.role}</p>
-     <dl>{Object.entries({'Ouro':profile.gold,'Ouro recebido':profile.earned,'Ouro gasto':profile.spent,'Baralhos':profile.decks??'—'}).map(([label,value])=>
-      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-     <p>Dados do gerenciador na entrada desta sessão.</p></>}
-   </div>}
+
    {page==='Perfil'&&!account&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
    {(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
    {page==='Sessão'&&<p><button onClick={leave}>{account?'Sair desta conta':'Encerrar demonstração'}</button></p>}

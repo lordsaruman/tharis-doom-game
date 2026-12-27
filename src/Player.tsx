@@ -1,0 +1,52 @@
+import {useState,useEffect} from 'react'
+import type {Account,Progress} from './identity'
+import './player.css'
+
+const tabs=['Visão Geral','Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização']
+const unavailable=['','','Sem conquistas disponíveis','Sem missões disponíveis','Histórico de partidas indisponível','Maestria de facções indisponível','Sem temporada disponível','Personalização indisponível']
+function sprite(x:number,y:number,w:number,h:number){
+ return {backgroundImage:'url(/profile-v01.png)',backgroundSize:167200/w+'% '+94100/h+'%',backgroundPosition:100*x/(1672-w)+'% '+100*y/(941-h)+'%',aspectRatio:w+'/'+h}
+}
+const icons=[[137,545],[337,542],[530,542],[135,710],[334,708],[528,710]]
+export function Player({account,open}:{account:Account,open:(page:string)=>void}){
+ const [tab,select]=useState(0)
+ const [broken,fail]=useState(false)
+ const p=account.profile
+ const [data,set]=useState<Progress|null>(null)
+ const [status,notice]=useState(p?.loadProgress?'Carregando progressão…':'XP indisponível')
+ useEffect(()=>{
+  if(!p?.loadProgress)return
+  let active=true
+  p.loadProgress().then(result=>{
+   if(active){set(result);notice(result?'XP experimental':'Sem progressão registrada')}
+  }).catch(()=>{if(active)notice('Erro ao consultar progressão')})
+  return ()=>{active=false}
+ },[p])
+ const level=data?1+Math.floor((Math.sqrt(9+4*data.xp/25)-3)/2):0
+ const rows=(map?:Record<string,number>)=>Object.entries(map??{}).map(([name,n])=>name+' · '+n)
+ const lists=[[],[],rows(data?.achievements),rows(data?.missions),data?.history??[],rows(data?.faction),rows(data?.season),data?.cosmetics??[]]
+ const stats={'Partidas':data?.matches??'—','Vitórias':data?.wins??'—','Taxa de vitória':data?.matches&&data.wins!=null?(data.wins/data.matches).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):'—','Cartas únicas':p?.inventory?Object.values(p.inventory).filter(n=>n>0).length:'—',Baralhos:p?.decks??'—',Conquistas:'—'}
+ return <section className="player">
+ <div className="pnav"><strong>THARIS DOOM</strong>{['Jogar','Biblioteca','Baralhos','Loja','Perfil'].map(n=>
+ <button key={n} aria-current={n==='Perfil'} onClick={()=>n==='Perfil'?select(0):open(n)}>{n==='Biblioteca'?'Coleção':n==='Baralhos'?'Decks':n}</button>)}
+ <form method="dialog"><button>Voltar ao menu</button></form></div>
+ <div className="phero">
+ <div className="face" style={sprite(90,100,290,277)}><span>{p?.avatar&&!broken?<img alt="" referrerPolicy="no-referrer" src={p.avatar} onError={()=>fail(true)}/>:Array.from(account.name)[0]}</span></div>
+ <div><h1 id="title">{account.name}</h1>Nível {level||'—'} <hr/><span role="status">{status}</span>
+ {data&&<div>{data.xp} XP <progress value={data.xp-25*(level-1)*(level+2)} max={100+50*(level-1)}/></div>}</div>
+ <i style={sprite(858,106,157,270)}/>
+ <article>Classe Ranqueada<i style={sprite(1110,176,133,100)}/>{data?.ranking!=null?data.ranking+' pontos':'Sem classificação disponível'}</article>
+ <article>Maestria de Facções<div className="medals">{[1349,1421,1493,1565].map(x=><i key={x} style={sprite(x,186,63,93)}/>)}</div>{lists[5][0]??'Indisponível'}</article>
+ </div>
+ <div className="ptabs">{tabs.map((n,i)=><button key={n} aria-pressed={tab===i} onClick={()=>select(i)}>{n}</button>)}</div>
+ <div className="pbody" aria-live="polite">
+ {tab<2?<><article><h2>Estatísticas do jogador</h2><div className="metrics">{Object.entries(stats).map(([label,value],i)=>
+ <div key={label}><i style={sprite(icons[i][0],icons[i][1],66,57)}/><b>{value}</b>{label}</div>)}</div></article>
+ {tab===0?<><div><article><h2>Progressão da Conta</h2><i style={sprite(702,528,115,95)}/>Próxima recompensa indisponível</article>
+ <article><h2>Fontes de Experiência</h2>{['PvP Ranqueado','PvE','Missões','Colecionismo'].map(n=><div className="source" key={n}>{n} · —</div>)}</article></div>
+ <div><article><h2>Conquistas em Destaque</h2><div className="medals">{[1155,1311,1474].map(x=><i key={x} style={sprite(x,521,139,108)}/>)}</div>{lists[2][0]??unavailable[2]}</article>
+ <article><h2>Missão em Andamento</h2><i style={sprite(1150,737,89,108)}/>{lists[3][0]??unavailable[3]}</article></div></>:<article><h2>Coleção</h2><button onClick={()=>open('Biblioteca')}>Abrir Biblioteca</button></article>}</>:<article><h2>{tabs[tab]}</h2>{lists[tab].length?lists[tab].map((row,i)=><div key={i}>{row}</div>):unavailable[tab]}</article>}
+ </div>
+ <div className="account-detail">{p?<dl>{Object.entries({'Ouro':p.gold,'Ouro recebido':p.earned,'Ouro gasto':p.spent,'Baralhos':p.decks??'—'}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:'Dados do gerenciador indisponíveis'}</div>
+ </section>
+}

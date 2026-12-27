@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test'
 for(const scenario of ['player','unverified','missing','wrong-id','invalid-role','denied']){
  test('Firebase '+scenario,async({page},info)=>{
   const uid='fixtureplayer',email='fixture@example.invalid'
-  const config={mode:'firebase',projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
+  const config={mode:'firebase',playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
    apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
   const user={localId:uid,email,emailVerified:scenario!=='unverified',providerUserInfo:[{providerId:'password',email}]}
   let reads=0
@@ -19,6 +19,10 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await page.route('https://securetoken.googleapis.com/**',r=>r.fulfill({json:{access_token:'fixture',expires_in:'3600',refresh_token:'fixture'}}))
   await page.route('https://firestore.googleapis.com/**',r=>{
    const name='projects/testfixture/databases/(default)/documents/identityProfiles/'+uid
+   const progress=name.replace('identityProfiles','player_progression')
+   if(r.request().postDataJSON().documents[0]===progress)
+    return r.fulfill({json:[{found:{name:progress,fields:{uid:{stringValue:uid},xp:{integerValue:'250'},
+     missions:{mapValue:{fields:{Explorar:{integerValue:'2'}}}}},updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
    expect(r.request().postDataJSON().documents).toEqual([name])
    reads++
    if(scenario==='denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
@@ -51,7 +55,15 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await profile.screenshot({path:'captures/owner-'+info.project.name+'.png'})
   await profile.click()
   await expect(page.locator('.account-detail dd')).toHaveText(['2.400','2.400','0','0'])
+  await expect(page.locator('.phero')).toContainText('Nível 3')
+  expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
+  for(const tab of ['Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização','Visão Geral']){
+   const button=page.locator('.ptabs').getByText(tab,{exact:true})
+   await button.click()
+   await expect(button).toHaveAttribute('aria-pressed','true')
+   if(tab==='Missões')await expect(page.locator('.pbody')).toContainText('Explorar · 2')
+  }
   await page.getByText('Voltar ao menu').click()
   const library=page.getByRole('button',{name:'Biblioteca',exact:true})
   await library.click()

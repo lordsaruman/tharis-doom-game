@@ -17,7 +17,7 @@ function amount(value:unknown){
  const n=Number(value)
  return Number.isFinite(n)?n.toLocaleString('pt-BR'):'—'
 }
-export function firebaseIdentity(options:FirebaseOptions):Identity{
+export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):Identity{
  const app=initializeApp(options,'identity-v1')
  const auth=initializeAuth(app,{persistence:browserSessionPersistence})
  const db=getFirestore(app)
@@ -51,6 +51,19 @@ export function firebaseIdentity(options:FirebaseOptions):Identity{
      const name=[user.displayName,profile.displayName,profile.display_name].find(n=>typeof n==='string'&&n.trim())
      report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',
       profile:{
+       loadProgress:progressEnabled?async()=>{
+        if(!active())throw Error()
+        const data=(await getDoc(doc(db,'player_progression',user.uid))).data()
+        if(!active())throw Error()
+        if(!data)return null
+        if(data.uid!==user.uid||!Number.isSafeInteger(data.xp)||data.xp<0)throw Error()
+        const counters=(map:unknown)=>Object.fromEntries(Object.entries(map??{}).filter(([,v])=>Number.isSafeInteger(v)&&v>=0))
+        const labels=(list:unknown)=>Array.isArray(list)?list.filter(v=>typeof v==='string').slice(0,100):[]
+        const count=(n:number)=>Number.isSafeInteger(n)&&n>=0?n:undefined
+        return {xp:data.xp,ranking:count(data.ranking),matches:count(data.matches),wins:count(data.wins),
+         faction:counters(data.faction),season:counters(data.season),missions:counters(data.missions),
+         achievements:counters(data.achievements),cosmetics:labels(data.cosmetics),history:labels(data.history)}
+       }:undefined,
        inventory:quantities(profile.inventory),
        deckList:decks(profile.decks),
        avatar:avatarUrl(user.photoURL||profile.avatarUrl||profile.avatar_url||profile.profile?.avatar_url),

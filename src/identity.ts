@@ -1,4 +1,5 @@
 export type PlayerProfile={
+ loadProgress?:()=>Promise<Progress|null>
  avatar?:string
  role:string
  gold:string
@@ -7,6 +8,18 @@ export type PlayerProfile={
  inventory?:Record<string,number>
  deckList?:import('./decks').Deck[]
  decks:number|null
+}
+export type Progress={
+ xp:number
+ ranking?:number
+ faction?:Record<string,number>
+ season?:Record<string,number>
+ achievements?:Record<string,number>
+ missions?:Record<string,number>
+ cosmetics?:string[]
+ matches?:number
+ wins?:number
+ history?:string[]
 }
 export type Account={id:string,name:string,profile?:PlayerProfile}
 export interface Identity{
@@ -23,7 +36,7 @@ export async function provider():Promise<Identity|null>{
   const {projectId,apiKey,authDomain,appId}=config
   if(!/^[a-z][a-z0-9-]{4,29}$/.test(projectId)||authDomain!==projectId+'.firebaseapp.com'||
      !/^AIza[\w-]{35}$/.test(apiKey)||!/^1:\d+:web:[a-f0-9]+$/.test(appId))throw Error()
-  return (await import('./firebaseIdentity')).firebaseIdentity({projectId,apiKey,authDomain,appId})
+  return (await import('./firebaseIdentity')).firebaseIdentity({projectId,apiKey,authDomain,appId},config.playerProgressionV1===true)
  }
  if(config.mode!=='supabase'||typeof config.url!=='string'||
     !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)||
