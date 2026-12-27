@@ -38,4 +38,6 @@ if os.environ.get('VERCEL_ENV') == 'preview':
     fields = dict(re.findall(r"""(apiKey|authDomain|projectId|appId):['"]([^'"]+)['"]""", source.decode()))
     if len(fields) != 4:
         raise ValueError('Incomplete Firebase configuration')
+    if os.environ.get('PROFILE_N3') == '1' and os.environ.get('PROFILE_IDENTITY_PROJECT') == fields['projectId']:
+        fields['playerProgressionV1'] = True
     pathlib.Path('public/identity.json').write_text(json.dumps(dict(mode='firebase', **fields)))

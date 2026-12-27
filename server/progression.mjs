@@ -23,18 +23,18 @@ export function service({db,auth,ownerUid,clock,registry=sources,definitions=[]}
     return user.uid
   }
   return {
-    async read(token) {
+    async read(token,includeAccess=false) {
       const uid=await identity(token)
       const data=(await db.doc('player_progression/'+uid).get()).data()
       requireValid(!data||data.uid===uid)
-      return data??null
+      return includeAccess?{data,creatorAvailable:uid===ownerUid}:data??null
     },
     async creator(token) {
       const uid=await identity(token)
       const allowed=uid===ownerUid
       await db.collection('admin_audit_log').add({uid,allowed,action:'creator.read',at:clock()})
-      requireValid(allowed)
-      return Object.keys(sources).map(id=>({id,enabled:registry[id]?.enabled===true}))
+      if(!allowed)throw Object.assign(new Error('Denied'),{status:403})
+      return Object.keys(sources).map(id=>({id,version:registry[id]?.version??1,enabled:registry[id]?.enabled===true}))
     },
     async process(token,source,id) {
       const uid=await identity(token)

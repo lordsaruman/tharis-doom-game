@@ -1,5 +1,5 @@
 import {useState,useEffect} from 'react'
-import type {Account,Progress} from './identity'
+import type {Account,Progress,Source} from './identity'
 import './player.css'
 
 const tabs=['Visão Geral','Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização']
@@ -12,13 +12,20 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  const [tab,select]=useState(0)
  const [broken,fail]=useState(false)
  const p=account.profile
+ const [owner,allow]=useState(false)
+ const [panel,show]=useState<Source[]|'loading'|'denied'|null>(null)
+ async function creator(){
+  if(!owner||!p?.loadCreator)return
+  show('loading')
+  try{show(await p.loadCreator())}catch{show('denied')}
+ }
  const [data,set]=useState<Progress|null>(null)
  const [status,notice]=useState(p?.loadProgress?'Carregando progressão…':'XP indisponível')
  useEffect(()=>{
   if(!p?.loadProgress)return
   let active=true
   p.loadProgress().then(result=>{
-   if(active){set(result);notice(result?'XP experimental':'Sem progressão registrada')}
+   if(active){allow(result.creatorAvailable);set(result.progress);notice(result.progress?'XP experimental desativado':'Sem progressão registrada')}
   }).catch(()=>{if(active)notice('Erro ao consultar progressão')})
   return ()=>{active=false}
  },[p])
@@ -38,6 +45,14 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <article>Classe Ranqueada<i style={sprite(1110,176,133,100)}/>{data?.ranking!=null?data.ranking+' pontos':'Sem classificação disponível'}</article>
  <article>Maestria de Facções<div className="medals">{[1349,1421,1493,1565].map(x=><i key={x} style={sprite(x,186,63,93)}/>)}</div>{lists[5][0]??'Indisponível'}</article>
  </div>
+ {owner&&<aside className="creator">
+ {panel===null?<button onClick={creator}>Painel do Criador</button>:<>
+ <h2>Painel do Criador</h2>
+ {panel==='loading'?<p role="status">Verificando acesso…</p>:panel==='denied'?<p role="alert">Não foi possível autorizar o acesso.</p>:<>
+ <p>Somente leitura · XP experimental desativado</p>
+ <ul>{panel.map(source=><li key={source.id}>{source.id} · v{source.version} · Inativa</li>)}</ul></>}
+ <button disabled={panel==='loading'} onClick={()=>show(null)}>Fechar painel</button></>}
+ </aside>}
  <div className="ptabs">{tabs.map((n,i)=><button key={n} aria-pressed={tab===i} onClick={()=>select(i)}>{n}</button>)}</div>
  <div className="pbody" aria-live="polite">
  {tab<2?<><article><h2>Estatísticas do jogador</h2><div className="metrics">{Object.entries(stats).map(([label,value],i)=>

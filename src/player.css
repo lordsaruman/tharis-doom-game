@@ -41,3 +41,7 @@ dialog.playerDialog{width:100vw;max-width:100vw;max-height:100dvh;padding:0;back
 .player button{min-height:42px}
 .player .metrics i{max-width:55px}
 }
+
+.player .creator{padding:.6em;border-block:1px solid #946938;margin-bottom:.8em}
+.creator ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));list-style:none;padding:0;gap:.6em}
+.creator button:disabled{opacity:.6;cursor:wait}

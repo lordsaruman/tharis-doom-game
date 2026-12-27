@@ -1,5 +1,7 @@
+export type Source={id:string,version:number,enabled:boolean}
 export type PlayerProfile={
- loadProgress?:()=>Promise<Progress|null>
+ loadProgress?:()=>Promise<{progress:Progress|null,creatorAvailable:boolean}>
+ loadCreator?:()=>Promise<Source[]>
  avatar?:string
  role:string
  gold:string

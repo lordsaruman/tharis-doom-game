@@ -49,20 +49,36 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
       return
      }
      const name=[user.displayName,profile.displayName,profile.display_name].find(n=>typeof n==='string'&&n.trim())
+     async function request(action:'profile'|'creator'){
+      if(!user||!active())throw Error()
+      const token=await getIdToken(user)
+      if(!active())throw Error()
+      const response=await fetch('/api/profile',{method:'POST',redirect:'error',cache:'no-store',
+       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action})})
+      if(!response.ok||!active())throw Error()
+      const result=await response.json()
+      if(!active()||result.xpEnabled!==false)throw Error()
+      return result
+     }
      report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',
       profile:{
+       loadCreator:progressEnabled?async()=>{
+        const {sources}=await request('creator')
+        if(!Array.isArray(sources)||!sources.every(s=>typeof s?.id==='string'&&Number.isInteger(s.version)&&s.enabled===false))throw Error()
+        return sources
+       }:undefined,
        loadProgress:progressEnabled?async()=>{
-        if(!active())throw Error()
-        const data=(await getDoc(doc(db,'player_progression',user.uid))).data()
-        if(!active())throw Error()
-        if(!data)return null
+        const result=await request('profile')
+        const creatorAvailable=result.creatorAvailable===true
+        const data=result.progress
+        if(data===null)return {progress:null,creatorAvailable}
         if(data.uid!==user.uid||!Number.isSafeInteger(data.xp)||data.xp<0)throw Error()
         const counters=(map:unknown)=>Object.fromEntries(Object.entries(map??{}).filter(([,v])=>Number.isSafeInteger(v)&&v>=0))
         const labels=(list:unknown)=>Array.isArray(list)?list.filter(v=>typeof v==='string').slice(0,100):[]
         const count=(n:number)=>Number.isSafeInteger(n)&&n>=0?n:undefined
-        return {xp:data.xp,ranking:count(data.ranking),matches:count(data.matches),wins:count(data.wins),
+        return {creatorAvailable,progress:{xp:data.xp,ranking:count(data.ranking),matches:count(data.matches),wins:count(data.wins),
          faction:counters(data.faction),season:counters(data.season),missions:counters(data.missions),
-         achievements:counters(data.achievements),cosmetics:labels(data.cosmetics),history:labels(data.history)}
+         achievements:counters(data.achievements),cosmetics:labels(data.cosmetics),history:labels(data.history)}}
        }:undefined,
        inventory:quantities(profile.inventory),
        deckList:decks(profile.decks),
