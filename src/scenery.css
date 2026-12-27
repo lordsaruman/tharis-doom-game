@@ -1,7 +1,10 @@
 .hall{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .vista{display:block;width:100%;height:auto}
-.loop{position:absolute;inset:0;opacity:0;transition:opacity .35s}
-.loop video{object-fit:cover;object-position:75% center}
+.loop{position:absolute;inset:0;opacity:0;
+ mask-image:
+  linear-gradient(to right,black 61%,transparent 69%),linear-gradient(transparent 10.1%,black 16%);
+ mask-composite:add;
+}
 .loop.playing{opacity:1}
 .resources button img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #000a)}
 .resources button{background:none}
@@ -38,5 +41,23 @@ aside{filter:drop-shadow(0 3px 4px #000b)}
   mask-composite:add,add,intersect,add;
  }
 }
+/* Flame light follows the bowls of the hall, independent of V3's cropped lower edge. */
+.fire{display:none}
+@media(min-width:841px) and (orientation:landscape),(min-width:1051px){
+ .loop.playing~.fire{
+  display:block;position:absolute;top:89%;width:12%;height:14%;
+  background:radial-gradient(ellipse,#ffe599aa 0%,#ff780055 28%,transparent 69%);
+  mix-blend-mode:screen;transform-origin:50% 70%;
+  animation:flicker 1.37s ease-in-out infinite alternate;
+ }
+ .west{left:-1.3%}
+ .loop.playing~.east{left:89.7%;animation-duration:1.13s;animation-delay:-.4s}
+}
+@keyframes flicker{
+ 0%,39%,82%{opacity:.35;transform:scale(.86)}
+ 14%,60%,100%{opacity:.95;transform:scale(1.05,1.17)}
+ 24%,70%{opacity:.58;transform:scale(.94,1.02)}
+}
+
 nav .library-label{display:block;width:100%;height:100%}
 nav .library-label text{filter:drop-shadow(0 4px 3px #000)}

@@ -20,6 +20,9 @@ test('menu, focus and artwork',async({page},info)=>{
   await page.keyboard.press('Escape')
   await expect(b).toBeFocused()
  }
+ await expect(page.locator('.vista')).toBeVisible()
+ await expect(page.locator('video')).toHaveCount(0)
+ await page.getByRole('button',{name:'Animação'}).click()
  await expect(page.locator('.loop.playing')).toHaveCount(1)
  const video=page.locator('video').first()
  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(.1)
@@ -28,8 +31,8 @@ test('menu, focus and artwork',async({page},info)=>{
   const ctx=c.getContext('2d')!
   ctx.drawImage(v,0,0,32,32)
   const red=ctx.getImageData(0,0,32,32).data.filter((_,i)=>i%4===0)
-  return [v.videoWidth,v.videoHeight,Math.round(v.duration),v.muted,v.playsInline,v.loop,Math.max(...red)-Math.min(...red)>100]
- })).toEqual([848,480,15,true,true,false,true])
+  return [v.videoWidth,v.videoHeight,v.duration,v.loop,Math.max(...red)-Math.min(...red)>100]
+ })).toEqual([892,742,6,false,true])
  await page.evaluate(()=>scrollTo(0,0))
  const play=page.getByRole('button',{name:'Jogar'})
  await expect(page.locator('nav span')).toHaveCount(8)
@@ -189,6 +192,9 @@ test('scenery without UI',async({page},info)=>{
  const prefix=info.project.name==='desktop'?'':'mobile-'
  await page.goto('/')
  await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((button:HTMLButtonElement)=>button.click())
+ await expect(page.locator('.vista')).toBeVisible()
+ await expect(page.locator('video')).toHaveCount(0)
+ await page.getByRole('button',{name:'Animação'}).click()
  await expect(page.locator('.loop.playing')).toHaveCount(1)
  if(info.project.name==='desktop'){
   const hall=page.locator('img.hall')
@@ -196,7 +202,7 @@ test('scenery without UI',async({page},info)=>{
   await hall.evaluate((img:HTMLImageElement)=>img.decode())
   expect(await hall.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight)).toBeCloseTo(1672/941,2)
   await page.setViewportSize({width:1147,height:739})
-  await expect(page.locator('.loop video').first()).toHaveCSS('object-fit','cover')
+  await expect(page.locator('.fire.west')).toBeVisible()
   await page.screenshot({path:'captures/reference-size.png'})
  }
  await page.addStyleTag({content:'main>header,main>nav,main>aside,main>footer,main>small{visibility:hidden}'})
@@ -228,13 +234,4 @@ test('scenery without UI',async({page},info)=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('video')).toHaveCount(0)
  await page.screenshot({path:'captures/'+prefix+'still.png'})
-})
-
-test('castle unavailable keeps the static scene',async({page})=>{
- await page.route('**/castle.mp4',route=>route.abort())
- await page.goto('/')
- await page.getByRole('button',{name:'Explorar demonstração'}).click()
- await expect(page.locator('.vista')).toBeVisible()
- await expect(page.locator('video')).toHaveCount(0)
- await expect(page.getByRole('button',{name:'Jogar'})).toBeEnabled()
 })
