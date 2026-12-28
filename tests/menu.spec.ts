@@ -11,7 +11,7 @@ test('menu, focus and artwork',async({page},info)=>{
  await expect(page.locator('footer').getByRole('button',{name:'Biblioteca'})).toHaveCount(0)
  await expect(page.locator('footer button')).toHaveCount(2)
  await expect.poll(()=>page.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0))).toBe(true)
- for(const n of ['Jogar','Campanha','Biblioteca','Baralhos','Loja','Ranking','Missões','Social','Pacotes','Recompensas']){
+ for(const n of ['PvP','PvE','Biblioteca','Baralhos','Loja','Ranking','Missões','Social','Pacotes','Recompensas']){
   const b=page.getByRole('button',{name:n,exact:true})
   await b.focus()
   if(info.project.name==='mobile')await b.tap()
@@ -34,7 +34,7 @@ test('menu, focus and artwork',async({page},info)=>{
   return [v.videoWidth,v.videoHeight,v.duration,v.loop,Math.max(...red)-Math.min(...red)>100]
  })).toEqual([892,742,6,false,true])
  await page.evaluate(()=>scrollTo(0,0))
- const play=page.getByRole('button',{name:'Jogar'})
+ const play=page.getByRole('button',{name:'PvP'})
  await expect(page.locator('nav span')).toHaveCount(8)
  const plate=await play.locator('span').evaluate(el=>getComputedStyle(el).backgroundImage)
  expect(plate).toContain('navigation-v1.png')
@@ -234,4 +234,30 @@ test('scenery without UI',async({page},info)=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('video')).toHaveCount(0)
  await page.screenshot({path:'captures/'+prefix+'still.png'})
+})
+
+test('salões nativos sem sair do cliente',async({page},info)=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).click()
+ const home=page.url()
+ await expect(page.getByRole('button',{name:/^(Jogar|Campanha)$/})).toHaveCount(0)
+ await page.screenshot({path:info.outputPath('home.png')})
+ for(const [mode,hall,option,detail] of [
+  ['PvP','Salão de Duelos','Sala privada','convite'],
+  ['PvE','Salão de Aventuras','Desafios','objetivos']
+ ]){
+  await page.getByRole('button',{name:mode,exact:true}).click()
+  const d=page.getByRole('dialog',{name:mode})
+  await expect(d.getByRole('heading',{name:hall})).toBeVisible()
+  await expect(d.locator('[aria-pressed=true]')).toHaveText(mode==='PvP'?'Partida casual':'Campanhas')
+  const b=d.getByRole('button',{name:option})
+  if(info.project.name==='mobile')await b.tap()
+  else await b.press('Space')
+  await expect(b).toHaveAttribute('aria-pressed','true')
+  await expect(d.getByRole('status')).toContainText(detail)
+  expect(await d.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy()
+  await d.getByRole('button',{name:'Voltar ao menu'}).click()
+  await expect(d).toBeHidden()
+  expect(page.url()).toBe(home)
+ }
 })

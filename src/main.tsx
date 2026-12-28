@@ -1,3 +1,4 @@
+import {ModeHall} from './ModeHall'
 import {Player} from './Player'
 import {Access} from './Access'
 import type {Account} from './identity'
@@ -15,7 +16,7 @@ import {Shortcuts} from './Shortcuts'
 import {Panels} from './Panels'
 
 const art='/menu/GAME-ART-004.'
-const names=['Jogar','Campanha','Biblioteca','Baralhos','Loja','Ranking','Missões','Social']
+const names=['PvP','PvE','Biblioteca','Baralhos','Loja','Ranking','Missões','Social']
 
 const slug=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const demo={name:'Guardião de Tharis',rank:'Veterano',level:24,xp:65,resources:{Ouro:'1.250',Cristais:80,Energia:10,Vales:2}}
@@ -80,30 +81,30 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <nav aria-label="Navegação principal">{names.map((n,i)=>
     <button key={n} aria-label={n} aria-pressed={page===n} onClick={()=>open(n)}>
      <span aria-hidden="true" style={plate(i)}>
-      {n==='Biblioteca'&&<svg className="library-label" viewBox="0 0 887 218" preserveAspectRatio="none">
+      {i<3&&<svg className="library-label" viewBox="0 0 887 218" preserveAspectRatio="none">
        <defs>
-        <linearGradient id="library-gold" x2="0" y2="1">
+        <linearGradient id={"gold-"+i} x2="0" y2="1">
          <stop stopColor="#fffce2"/><stop offset=".45" stopColor="#ffdb80"/>
          <stop offset=".73" stopColor="#df8c20"/><stop offset="1" stopColor="#ffe09c"/>
         </linearGradient>
        </defs>
-       <svg x="341" y="47" width="430" height="112" viewBox="345 519 420 20" preserveAspectRatio="none">
+       <svg x={i<2?306:341} y="47" width={i<2?475:430} height="112" viewBox="345 519 420 20" preserveAspectRatio="none">
         <image href="/navigation-v1.png" width="887" height="1774"/>
        </svg>
-       <text x="555" y="129" textAnchor="middle" textLength="420" lengthAdjust="spacingAndGlyphs" fill="url(#library-gold)" stroke="#ffd281" strokeWidth="1" fontFamily="Times New Roman, serif" fontSize="81">{n.toUpperCase()}</text>
+       <text x="555" y="129" textAnchor="middle" textLength={i<2?205:420} lengthAdjust="spacingAndGlyphs" fill={"url(#gold-"+i+")"} stroke="#ffd281" strokeWidth="1" fontFamily="Times New Roman, serif" fontSize={i<2?98:81}>{n.toUpperCase()}</text>
       </svg>}
      </span>
     </button>)}</nav>
   <Panels open={open}/>
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
-  <dialog className={page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
+  <dialog className={page==='PvP'||page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
    {page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 
    {page==='Perfil'&&!account&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
-   {(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
+   {page==='PvP'||page==='PvE'?<ModeHall mode={page}/>:(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
    {page==='Sessão'&&<p><button onClick={leave}>{account?'Sair desta conta':'Encerrar demonstração'}</button></p>}
    <form method="dialog"><button>Voltar ao menu</button></form></>}
   </dialog>
