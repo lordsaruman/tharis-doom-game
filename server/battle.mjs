@@ -1,15 +1,33 @@
 import {readFileSync} from 'node:fs'
 import {randomInt} from 'node:crypto'
+import {lockReason} from '../src/forgeRules.js'
 import * as engine from './arena-engine.mjs'
 
 // Test fixtures only. The server selects stats from the bundled catalog.
-const pool=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
+const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
+const pool=catalog
  .filter(c=>c.type==='Criatura'&&/^[a-f0-9]{64}$/.test(c.asset))
  .map(c=>({id:c.id,name:c.name,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
  .sort((a,b)=>a.cost-b.cost)
 
+export function prepareDeck(entries){
+ if(!entries||Array.isArray(entries)||typeof entries!=='object')throw Error('Baralho inválido.')
+ const selected=[],cards=[]
+ for(const [id,n] of Object.entries(entries)){
+  const card=pool.find(c=>c.id===id)
+  const original=catalog.find(c=>c.id===id)
+  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Use apenas criaturas disponíveis no catálogo de teste.')
+  const reason=lockReason(selected,original)
+  if(reason)throw Error(reason)
+  selected.push(original)
+  for(let i=0;i<n;i++)cards.push(card)
+ }
+ if(!cards.length)throw Error('Escolha pelo menos uma criatura.')
+ return cards
+}
+
 function sampleDeck(index){
- const deck=pool.filter((_,i)=>i%2===index)
+ const deck=Array.isArray(index)?index.slice():pool.filter((_,i)=>i%2===index)
  for(let i=deck.length-1;i>0;i--){
   const j=randomInt(i+1)
   ;[deck[i],deck[j]]=[deck[j],deck[i]]

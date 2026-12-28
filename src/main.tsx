@@ -1,3 +1,4 @@
+import type {Draft} from './Preparation'
 import {ModeHall} from './ModeHall'
 import {Player} from './Player'
 import {Access} from './Access'
@@ -39,8 +40,9 @@ function Portrait({src,name}:{src?:string,name:string}){
  return <span className="account-avatar" aria-hidden="true">{src&&!broken?
   <img src={src} referrerPolicy="no-referrer" alt="" onError={()=>fail(true)}/>:Array.from(name)[0]}</span>
 }
-function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
- const player=account?.name??demo.name
+function App({account,leave,nickname}:{nickname:string,account:Account|null,leave:()=>Promise<void>}){
+ const [draft,save]=useState<Draft>()
+ const player=account?.name??(nickname||demo.name)
  const profile=account?.profile
  const resources=account?{Ouro:profile?.gold??'—',Cristais:'—',Energia:'—',Vales:'—'}:demo.resources
  const [page,open]=useState('')
@@ -101,7 +103,7 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
   <dialog className={page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='PvP'?<ArenaLobby account={account}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+   {page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 
@@ -112,6 +114,6 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   </dialog>
  </main>
 }
-createRoot(document.getElementById('root')!).render(<Access>{(account,leave)=><App key={account?.id} account={account} leave={leave}/>}</Access>)
+createRoot(document.getElementById('root')!).render(<Access>{(account,leave,nickname)=><App nickname={nickname} key={account?.id} account={account} leave={leave}/>}</Access>)
 
 

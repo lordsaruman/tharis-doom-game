@@ -1,0 +1,28 @@
+.duelBar button.prepareOpen{left:auto;right:2%;width:23%;background:url('/pvp/acao.png') center/100% 100% no-repeat}
+.prepare{height:min(95dvh,62cqw);display:flex;flex-direction:column;padding:1.4rem;gap:.8rem}
+.prepareHead,.draftTools,.draftGrid article div{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+.prepareHead h1{font:small-caps normal clamp(20px,3cqw,42px) Georgia;margin:0}
+.prepare p{margin:0;color:#eac994}
+.pvpHall .prepare button,.prepare input{background:#1c120b;color:#ffe1a5;border:1px solid #ab793d;padding:.6rem .9rem;font:16px Georgia;min-height:40px;border-radius:4px}
+.pvpHall .prepare button[aria-pressed=true],.pvpHall .prepareHead button:last-child{background:#721b11;border-color:#ffc875}
+.prepare button:disabled{opacity:.55}
+.draftTools{flex-wrap:wrap}
+.draftTools input{flex:1;min-width:150px}
+.draftGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:.75rem;overflow:auto;overscroll-behavior:contain;padding:.5rem;align-items:start}
+.draftGrid>p{grid-column:1/-1}
+.draftGrid article{background:#100c09;border:1px solid #634932;padding:.45rem;border-radius:6px}
+.draftGrid article[data-added=true]{border-color:gold}
+.pvpHall .draftGrid .draftArt{background:none;border:0;padding:0;width:100%}
+.draftGrid [data-added=true] .draftArt{opacity:1}
+.draftGrid img{width:100%;display:block;aspect-ratio:3/5;object-fit:contain}
+.draftGrid strong{display:grid;place-items:center;min-height:2.8em}
+.pvpHall .draftGrid article div button{padding:.35rem;min-width:34px;font-size:19px}
+.draftGrid article p{font-size:.8rem;margin-top:.5rem}
+@media(max-width:840px),(orientation:portrait){
+ .duelBar:has(.prepareOpen){height:115px}
+ .duelBar:has(.prepareOpen) button:first-child,.duelBar:has(.prepareOpen) .deckPicker{top:4px;height:48px}
+ .duelBar button.prepareOpen{top:57px;height:48px;width:60%;right:20%}
+ .prepare{height:97dvh;padding:.6rem}
+ .pvpHall .prepareHead button,.pvpHall .draftTools button{font-size:14px;padding:.4rem}
+ .draftGrid{grid-template-columns:repeat(auto-fill,minmax(126px,1fr));padding:0}
+}

@@ -1,3 +1,4 @@
+import {Preparation,type Draft} from './Preparation'
 import {BattleBoard,type Battle,type Play} from './BattleBoard'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import type {Account} from './identity'
@@ -25,12 +26,14 @@ function newSession(){
  return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
 }
 
-export function ArenaLobby({children,account}:{children:ReactNode,account:Account|null}){
- const decks=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
+export function ArenaLobby({children,account,nickname,draft,save}:{children:ReactNode,account:Account|null,nickname:string,draft?:Draft,save:(d:Draft)=>void}){
+ const [editing,prepare]=useState(false)
+ const decks:{name:string,slot:number,entries?:Record<string,number>}[]=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
   [{name:'Vorrus · Demonstração',slot:0},{name:'Nimui · Demonstração',slot:1}]
+ if(draft)decks.push({...draft,slot:9999})
  const [session]=useState(newSession)
  const [selected,select]=useState(0)
- const [deck,choose]=useState('')
+ const [deck,choose]=useState(draft?'9999':'')
  const [code,edit]=useState('')
  const [joining,showCode]=useState(false)
  const [state,update]=useState<Encounter>(idle)
@@ -44,6 +47,12 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
 
  async function send(action:Action,play?:Play){
   if(current.current&&action==='status')return
+  const starting=['create','queue','join'].includes(action)
+  const chosen=decks.find(d=>String(d.slot)===deck)
+  const entries=starting&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
+  if(entries&&Object.entries(entries).some(([id,n])=>n>(account?account.profile?.inventory?.[id]??0:1))){
+   report('Confira as quantidades na sua coleção.');return
+  }
   current.current?.abort()
   const controller=new AbortController()
   current.current=controller
@@ -53,7 +62,7 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
     headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({session,action,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
+    body:JSON.stringify({session,action,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
    if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
    const result=await response.json()
@@ -93,6 +102,9 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
  },[session])
 
+ if(editing)return <Preparation account={account} draft={draft} back={()=>prepare(false)} save={d=>{
+  save(d);choose('9999');report('');prepare(false)
+ }}/>
  if(state.battle)return <BattleBoard key={state.match} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
@@ -142,6 +154,7 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
      {decks.map(d=><option key={d.slot} value={d.slot}>{d.name}</option>)}
     </select>
    </label>
+   {!active&&!joining&&<button type="button" className="prepareOpen" disabled={pending} onClick={()=>prepare(true)}>Preparar baralho</button>}
   </form>
  </>
 }

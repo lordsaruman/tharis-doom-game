@@ -6,9 +6,19 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
  try{
   for(const [i,user] of users.entries()){
    await user.goto(info.project.use.baseURL!)
-   await user.getByText('Explorar demonstração').click()
+   if(i){
+    await user.getByLabel('Apelido de convidado').fill('Luna')
+    await user.getByText('Entrar como convidado').click()
+   }else await user.getByText('Explorar demonstração').click()
    await user.getByRole('button',{name:'PvP',exact:true}).click()
-   await user.getByLabel('Selecionar baralho').selectOption(String(i))
+   if(i){
+    await user.getByText('Preparar baralho').click()
+    await user.getByText('Completar',{exact:true}).click()
+    await expect(user.getByText('Usar baralho')).toBeEnabled()
+    await user.screenshot({path:info.outputPath('preparar.png')})
+    await user.getByText('Usar baralho').click()
+    await expect(user.getByLabel('Selecionar baralho')).toHaveValue('9999')
+   }else await user.getByLabel('Selecionar baralho').selectOption('0')
   }
   await page.getByText('Criar sala').click()
   const code=await page.locator('output').innerText()

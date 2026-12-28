@@ -1,4 +1,4 @@
-import {startDuel,command,view} from './battle.mjs'
+import {prepareDeck,startDuel,command,view} from './battle.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -59,17 +59,19 @@ export function createLobby(now=Date.now,demo=false){
     if(demo&&!p.duel){
      const first=p.side==='player'?p:other
      const second=first===p?other:p
-     first.duel=second.duel=startDuel(first.deck,second.deck)
+     first.duel=second.duel=startDuel(first.cards??first.deck,second.cards??second.deck)
     }
     p.phase=other.phase='confirmed'
    }
   }else if(['queue','create','join'].includes(action)){
    if(p)throw Error('Você já está em um encontro.')
    if(players.size>=500)throw Error('Salão lotado.')
-   if(!Number.isSafeInteger(deck)||deck<0||deck>(demo?1:9999))throw Error('Selecione um baralho.')
+   if(!Number.isSafeInteger(deck)||deck<0||deck>(demo&&!request.entries?1:9999))throw Error('Selecione um baralho.')
    const host=action==='join'&&[...players.values()].find(x=>x.phase==='room'&&x.code===code)
    if(action==='join'&&!host)throw Error('Sala inexistente, encerrada ou cheia.')
-   p={id,deck,alias:'Duelista '+(++sequence),seen:time,kind:action==='queue'?'casual':'private',
+   const cards=request.entries===undefined?undefined:prepareDeck(request.entries)
+   const alias=typeof request.nickname==='string'?request.nickname.trim().replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,18):''
+   p={id,deck,cards,alias:(alias?'Convidado '+alias+' · ':'Duelista ')+(++sequence),seen:time,kind:action==='queue'?'casual':'private',
     phase:action==='queue'?'queue':'room'}
    if(action==='create'){
     do{p.code=roomCode()}while([...players.values()].some(x=>x.code===p.code))
@@ -103,7 +105,7 @@ export function lobbyMiddleware(demo=false){
    let raw=''
    for await(const bytes of req){
     raw+=bytes
-    if(raw.length>1024)return send(413,{error:'Pedido muito grande.'})
+    if(raw.length>16384)return send(413,{error:'Pedido muito grande.'})
    }
    const body=JSON.parse(raw)
    if(typeof body?.session!=='string'||!/^[a-f0-9]{64}$/.test(body.session))throw Error()

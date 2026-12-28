@@ -24,7 +24,7 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
    if(scenario==='denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
    const fields={legacyId:{stringValue:scenario==='wrong-id'?'other':uid},
     role:{stringValue:scenario==='invalid-role'?'unknown':'player'},displayName:{stringValue:'Sentinela'},avatar_url:{stringValue:'https://avatar.example/profile.png'},
-    inventory:{arrayValue:{values:[{mapValue:{fields:{card_id:{stringValue:'0554255e-1462-42ff-94a1-221dc1363088'},quantity:{integerValue:'2'}}}}]}},
+    inventory:{arrayValue:{values:[{mapValue:{fields:{card_id:{stringValue:scenario==='deck'?'05b81775-efe6-4404-81fe-12c8372e553e':'0554255e-1462-42ff-94a1-221dc1363088'},quantity:{integerValue:'2'}}}}]}},
     wallet:{mapValue:{fields:{balance:{integerValue:'2400'},total_earned:{integerValue:'2400'},total_spent:{integerValue:'0'}}}},decks:{arrayValue:{values:[] as unknown[]}}}
    if(scenario==='deck')fields.decks.arrayValue.values.push({mapValue:{fields:{
     name:{stringValue:"Baralho pessoal"},cards:fields.inventory
@@ -60,11 +60,15 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
   await expect(profile).toBeVisible()
   if(scenario==='deck'){
    await page.getByRole('button',{name:'PvP',exact:true}).click()
+   await page.getByText('Preparar baralho').click()
+   await expect(page.locator('.draftGrid article')).toHaveCount(1)
+   await page.locator('.draftArt').first().click()
+   await page.getByText('Usar baralho').click()
    await page.getByLabel('Selecionar baralho').selectOption({label:'Baralho pessoal'})
    await expect(page.getByText('Buscar duelo')).toBeEnabled()
    const request=page.waitForRequest('**/api/duels')
    await page.getByText('Buscar duelo').click()
-   expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['action','code','deck','session'])
+   expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['action','code','deck','entries','session'])
    await page.getByText('Cancelar',{exact:true}).click()
    return
   }

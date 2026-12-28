@@ -5,10 +5,11 @@ import './access.css'
 
 type State='checking'|'demo'|'guest'|'login'|'player'|'offline'
 const connection=provider()
-export function Access({children}:{children:(account:Account|null,leave:()=>Promise<void>)=>ReactNode}){
+export function Access({children}:{children:(account:Account|null,leave:()=>Promise<void>,nickname:string)=>ReactNode}){
  const [state,set]=useState<State>('checking')
  const [account,identify]=useState<Account|null>(null)
  const [error,warn]=useState('')
+ const [nickname,rename]=useState('')
  const [busy,wait]=useState(false)
  useEffect(()=>{
   let active=true,unsubscribe=()=>{}
@@ -46,7 +47,7 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
   finally{password.value=''}
  }
  async function leave(){
-  if(state==='guest'){set('demo');return}
+  if(state==='guest'){rename('');set('demo');return}
   try{
    const client=await connection
    if(!client)throw Error()
@@ -54,7 +55,7 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
    identify(null);set('login')
   }catch{set('offline')}
  }
- if(state==='player'||state==='guest')return children(account,leave)
+ if(state==='player'||state==='guest')return children(account,leave,nickname.trim())
  const demo=state==='demo'
  return <section className="access" aria-label="Acesso ao Tharis Doom">
   <div className="entry">
@@ -66,12 +67,16 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
      <><p role="alert">Não foi possível confirmar sua sessão. Verifique a conexão ou a configuração do cliente.</p>
      <button type="button" onClick={()=>location.reload()}>Tentar novamente</button></>:
      <>
-      <p>{demo?'O login central ainda não está ativo. Explore o menu com dados de demonstração.':'Use o e-mail e a senha do gerenciador de cartas.'}</p>
+      <p>{demo?'Teste em rede local. Entre sem senha com uma coleção de demonstração.':'Use o e-mail e a senha do gerenciador de cartas.'}</p>
       <label>E-mail<input name="email" type="email" autoComplete="username" required disabled={demo||busy} placeholder="seu@email.com"/></label>
       <label>Senha<input name="password" type="password" autoComplete="current-password" required disabled={demo||busy} placeholder="Sua senha"/></label>
       {error&&<p role="alert">{error}</p>}
       <button type="submit" disabled={demo||busy}>{busy?'Entrando…':'Entrar'}</button>
-      {demo&&<button type="button" onClick={()=>set('guest')}>Explorar demonstração</button>}
+      {demo&&<>
+       <label>Apelido de convidado<input maxLength={18} autoComplete="off" value={nickname} onChange={e=>rename(e.target.value)} placeholder="Seu apelido"/></label>
+       <button type="button" onClick={()=>{rename(nickname.trim()||'Visitante');set('guest')}}>Entrar como convidado</button>
+       <button type="button" onClick={()=>{rename('');set('guest')}}>Explorar demonstração</button>
+      </>}
      </>}
    </form>
   </div>
