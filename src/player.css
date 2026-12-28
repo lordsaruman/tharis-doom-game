@@ -1,4 +1,4 @@
-dialog.playerDialog{width:100vw;max-width:100vw;max-height:100dvh;padding:0;background:#090909;color:#fce6bb;border:3px ridge #bb853e}
+dialog.playerDialog{color-scheme:only light;width:100vw;max-width:100vw;max-height:100dvh;padding:0;background:#090909;color:#fce6bb;border:3px ridge #bb853e}
 .player{font:clamp(14px,1.22vw,26px) Georgia,serif;padding:0 2.5% 1%;background:linear-gradient(#0004,#0008),url(/profile-v01.png) 44% 36.6%/1100% 2300%;text-shadow:0 2px 3px black}
 .player :is(.pnav,.ptabs,.medals,dl){display:flex;align-items:center;justify-content:space-around;gap:.3em}
 .player button,.player article,.metrics>div{background:#090909b8;border:3px ridge #9a713c;padding:.5em;box-shadow:inset 0 0 12px #000;border-radius:.55em}
@@ -62,8 +62,12 @@ dialog.playerDialog{width:100vw;max-width:100vw;max-height:100dvh;padding:0;back
 .trialScroll{aspect-ratio:89/108;background-size:1878.65% 871.3%;background-position:72.65% 88.48%}
 
 .player :is(article,.metrics>div,.ptabs button,.pnav button){position:relative;border:0;border-radius:0}
-.player .profileMetal{position:absolute;inset:0;display:grid;pointer-events:none;overflow:hidden}
-.profileMetal>span{background-repeat:no-repeat;min-width:0;min-height:0}
+/* Vector-only nine-slice frames prevent screenshot crop artifacts and keep
+   fine metal rails crisp at different zoom/device pixel ratios. */
+.player .profileMetal{position:absolute;inset:0;display:block;pointer-events:none;box-sizing:border-box;border:var(--frame-edge,1.2em) solid transparent;border-image:var(--frame-image,url(/profile/frame-panel.svg)) 30 stretch;color-scheme:only light}
+.player .profileMetal[data-frame=tile]{--frame-edge:.85em;--frame-image:url(/profile/frame-tile.svg)}
+.player .profileMetal[data-frame=tab]{--frame-edge:.7em;--frame-image:url(/profile/frame-tab.svg)}
+.player .profileMetal[data-frame=active]{--frame-edge:.75em;--frame-image:url(/profile/frame-active.svg)}
 .player article{padding:.85em 1em;background:#08080982;box-shadow:inset 0 0 1em black,0 .2em .45em #000}
 .player h2{color:#ffe5ae;border:0;border-image:linear-gradient(90deg,#704520,#f0c688,#72491d,transparent) 1;border-bottom:2px solid;padding:0 .45em .32em}
 .player .medals{opacity:1}
@@ -158,3 +162,6 @@ dialog.playerDialog{width:100vw;max-width:100vw;max-height:100dvh;padding:0;back
  .player .phero{grid-template-columns: minmax(0,1fr) minmax(0,1.35fr)}
  .player .phero article{font-size:.9em}
 }
+
+/* Scalable graph icon also avoids dark-mode inversion of the reference crop. */
+.player .profileProgressGlyph{aspect-ratio:115/95;background:url(/profile/progress-glyph.svg) center/contain no-repeat}

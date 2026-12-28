@@ -64,10 +64,54 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await profile.click()
   await expect(page.locator('.account-detail dd')).toHaveText(['2.400','2.400','0','0'])
   await expect(page.locator('.phero')).toContainText('Nível 3')
+  // PROFILE-V01: vector rails only, never cropped screenshot fragments.
+  const frames=page.locator('.player .profileMetal')
+  expect(await frames.count()).toBeGreaterThan(6)
+  const frameStyles=await frames.evaluateAll(nodes=>nodes.map(node=>{
+   const style=getComputedStyle(node)
+   return {kind:node.getAttribute('data-frame'),source:style.borderImageSource,slice:style.borderImageSlice,children:node.childElementCount,events:style.pointerEvents}
+  }))
+  for(const frame of frameStyles){
+   expect(frame.source).toContain('/profile/frame-'+frame.kind+'.svg')
+   expect(frame.slice).toBe('30')
+   expect(frame.children).toBe(0)
+   expect(frame.events).toBe('none')
+  }
+  expect(await page.locator('.playerDialog').evaluate(e=>getComputedStyle(e).colorScheme)).toContain('light')
+  expect(await page.locator('.profileProgressGlyph').evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('/profile/progress-glyph.svg')
+  await page.evaluate(async()=>{
+   await Promise.all(['panel','tile','tab','active'].map(async kind=>{
+    const image=new Image();image.src='/profile/frame-'+kind+'.svg';await image.decode()
+   }))
+  })
   expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   const creator=page.getByRole('button',{name:'Painel do Criador'})
   await expect(creator).toHaveCount(0)
   await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
+  if(info.project.name==='desktop'){
+   const cdp=await page.context().newCDPSession(page)
+   try{
+    await cdp.send('Emulation.setAutoDarkModeOverride',{enabled:true})
+    // A genuine before/after regression: the old sprite fragments turned into
+    // white rectangles under Chromium's forced dark-mode image heuristic.
+    for(const selector of ['.ptabs','.metrics','.pbody>div>article']){
+     const shot=await page.locator(selector).first().screenshot()
+     const fraction=await page.evaluate(async encoded=>{
+      const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode()
+      const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
+      const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0)
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
+      let white=0
+      for(let i=0;i<pixels.length;i+=4)if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>=245)white++
+      return white/(canvas.width*canvas.height)
+     },shot.toString('base64'))
+     expect(fraction,selector+' white artifact fraction').toBeLessThan(.005)
+    }
+    await page.screenshot({path:'captures/profile-forced-dark.png'})
+   }finally{
+    await cdp.send('Emulation.setAutoDarkModeOverride',{enabled:false});await cdp.detach()
+   }
+  }
   const before=profileRequests
   const action=(name:string)=>page.getByRole('button',{name,exact:true})
   const body=page.locator('.trialBody')

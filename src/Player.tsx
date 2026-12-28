@@ -115,7 +115,7 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <div className="pbody" aria-live="polite">
  {tab<2?<><article><Metal/><h2>Estatísticas do jogador</h2><div className="metrics">{Object.entries(stats).map(([label,value],i)=>
  <div key={label}><Metal kind="tile"/><i style={sprite(icons[i][0],icons[i][1],66,57)}/><b>{value}</b>{label}</div>)}</div></article>
- {tab===0?<><div><article><Metal/><h2>Progressão da Conta</h2><i style={sprite(702,528,115,95)}/>Próxima recompensa indisponível</article>
+ {tab===0?<><div><article><Metal/><h2>Progressão da Conta</h2><i className="profileProgressGlyph" aria-hidden="true"/>Próxima recompensa indisponível</article>
  <article><Metal/><h2>Fontes de Experiência</h2>{['PvP Ranqueado','PvE','Missões','Colecionismo'].map((n,i)=><div className="source" key={n}><i style={sprite(713,705+i*36,32,32)}/>{n}<span>—</span></div>)}</article></div>
  <div><article><Metal/><h2>Conquistas em Destaque</h2><div className="medals">{[1155,1311,1474].map(x=><i key={x} style={sprite(x,521,139,108)}/>)}</div>{lists[2][0]??unavailable[2]}</article>
  <article><Metal/><h2>Missão em Andamento</h2><div className="missionSheet"><i className="scrollIcon" style={sprite(1150,737,89,108)}/><strong>{lists[3][0]??unavailable[3]}</strong></div></article></div></>:<article><Metal/><h2>Coleção</h2><button onClick={()=>open('Biblioteca')}>Abrir Biblioteca</button></article>}</>:<article><Metal/><h2>{tabs[tab]}</h2>{lists[tab].length?lists[tab].map((row,i)=><div key={i}>{row}</div>):unavailable[tab]}</article>}
