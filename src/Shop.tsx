@@ -1,4 +1,4 @@
-import {useEffect,useState,type CSSProperties} from 'react'
+import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {catalog,type Card} from './catalog'
 import './shop.css'
 
@@ -18,7 +18,9 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
   return ()=>{live=false}
  },[])
  const faction=packs[selected][0]
- const examples=cards?.filter(c=>c.faction===faction).slice(0,4)
+ const factionCards=cards?.filter(c=>c.faction===faction)
+ const examples=factionCards?.slice(0,4)
+ const preview=useRef<HTMLDialogElement>(null)
  function go(i:number){
   const next=(i+packs.length)%packs.length
   move(next)
@@ -41,7 +43,7 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
    {packs.map((_,offset)=>{
     const i=(first+offset)%packs.length
     const [name,icon,x]=packs[i]
-    return <button className="fpack" key={icon} aria-pressed={i===selected} onClick={()=>select(i)}
+    return <button className="fpack" key={icon} aria-pressed={i===selected} aria-haspopup={profileButton?"dialog":undefined} onClick={()=>{select(i);preview.current?.showModal()}}
       style={{'--x':x} as CSSProperties}>
      {profileButton?<span className="packArt"><img src={'/shop/'+icon+'.jpg'} alt=""/></span>:<img src={'/shop/'+icon+'.jpg'} alt=""/>}
      <strong>{name}</strong><small>Pacote de Facção</small><span>Ver cartas</span>
@@ -50,12 +52,35 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
    <button className="nextPack" aria-label="Próximo" onClick={()=>go(first+1)}/>
   </div>
   <div className="shopDots">{packs.map(([name],i)=><button key={name} aria-label={'Ir para '+name} aria-pressed={first===i} onClick={()=>go(i)}/>)}</div>
+  {profileButton?<>
+
+   <div className="shopBrand"><img src="/shop/official.png" alt="Tharis Doom"/></div>
+   <h2 className="offerHeading">Outros Pacotes e Ofertas</h2>
+   <div className="shopOffers">
+    {['Básico','Avançado','Épico','Lendário'].map((name,i)=>
+     <div className="shopOffer" key={name}>
+      <i style={{'--offset':[276,611,951,1289][i]} as CSSProperties}/>
+      <div>Pacote {name}<small>Em breve</small></div>
+     </div>)}
+   </div>
+   <dialog ref={preview} className="shopCards" aria-labelledby="factionTitle">
+    <div className="shopCardsHead">
+     <h2 id="factionTitle">Cartas de {faction}</h2>
+     <button aria-label="Fechar cartas" onClick={()=>preview.current?.close()}>×</button>
+    </div>
+    <div className="shopCardGrid">
+     {factionCards?.length?factionCards.map(c=>
+      <figure key={c.id}><img src={'/catalog/'+c.asset+'.png'} alt={c.name}/><figcaption>{c.name}</figcaption></figure>
+     ):<p>{cards?'Sem cartas disponíveis':'Carregando cartas…'}</p>}
+    </div>
+   </dialog>
+  </>:<>
   <h2 className="shopHeading samples" aria-live="polite">Cartas de {faction}</h2>
   <div className="sampleList">
    {examples?.length?examples.map(c=><button key={c.id} onClick={()=>open('Biblioteca')} title="Abrir Biblioteca">
     <img src={'/catalog/'+c.asset+'.png'} alt=""/><span>{c.name}<small>{c.type}</small></span>
    </button>):<span>{cards?'Sem cartas disponíveis':'Carregando cartas…'}</span>}
   </div>
+  </>}
  </div>
 }
-

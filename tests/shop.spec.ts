@@ -11,8 +11,21 @@ test('oito facções da loja',async({page},info)=>{
  for(let i=0;i<8;i++){
   const n=await page.locator('.fpack strong').first().innerText()
   expect(names.delete(n)).toBeTruthy()
+  if(info.project.name==='desktop'){
+   await expect(page.locator('.shopOffer')).toHaveCount(4)
+   await expect(page.locator('.sampleList')).toHaveCount(0)
+   await page.locator('.fpack').first().getByText('Ver cartas').click()
+   const modal=page.getByRole('dialog',{name:'Cartas de '+n})
+   await expect(modal).toBeVisible()
+   await expect(modal.locator('figcaption')).toHaveText(cards.filter((c:any)=>c.faction===n).map((c:any)=>c.name))
+   if(n==='Monte Celéstia')await page.screenshot({path:'captures/shop-cards.png'})
+   if(i%2)await page.keyboard.press('Escape')
+   else await modal.getByRole('button',{name:'Fechar cartas'}).click()
+   await expect(page.locator('.fpack').first()).toBeFocused()
+  }else{
   await expect(page.locator('.samples')).toHaveText('Cartas de '+n)
   await expect(page.locator('.sampleList button').first()).toContainText(cards.find((c:any)=>c.faction===n).name)
+  }
   if(!i)await page.screenshot({path:'captures/shop-'+info.project.name+'.png'})
   await page.locator('.nextPack').click()
  }
@@ -20,6 +33,7 @@ test('oito facções da loja',async({page},info)=>{
  await page.locator('.fpack').nth(1).click()
  await expect(page.locator('.fpack').nth(1)).toHaveAttribute('aria-pressed','true')
  await page.keyboard.press('Escape')
+ if(info.project.name==='desktop')await page.keyboard.press('Escape')
  await expect(page.getByRole('dialog',{name:'Loja'})).toBeHidden()
 })
 
@@ -57,7 +71,7 @@ test('recursos compartilhados e molduras da loja desktop',async({page},info)=>{
   await page.keyboard.press('Escape')
  }
  await page.locator('nav button[aria-label="Loja"]').click()
- await expect(page.locator('.sampleList button').first()).toBeVisible()
+ await expect(page.locator('.shopOffer').first()).toBeVisible()
  for(const [width,height] of [[1366,768],[1440,900],[1920,1080]]){
   await page.setViewportSize({width,height})
   const pack=page.locator('.fpack').first()

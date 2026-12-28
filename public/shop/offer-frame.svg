@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 136" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="brass" x2=".42" y2="1">
+   <stop stop-color="#673711"/><stop offset=".07" stop-color="#ffdb89"/><stop offset=".16" stop-color="#985821"/><stop offset=".32" stop-color="#f1c170"/><stop offset=".46" stop-color="#5a2e0f"/><stop offset=".67" stop-color="#d78c37"/><stop offset=".76" stop-color="#fff1b9"/><stop offset=".87" stop-color="#794117"/><stop offset="1" stop-color="#ecb951"/>
+  </linearGradient>
+  <path id="rim" d="M15 3 H321 Q323 11 333 14 V122 Q324 124 321 133 H15 Q12 125 3 122 V14 Q12 11 15 3Z"/>
+  <g id="tip" fill="url(#brass)" stroke="#462406" stroke-width=".6">
+   <path d="M1 28 2 12Q11 12 13 2L36 1 17 5 13 11 7 14Z"/>
+   <path d="M4 4 14 9 9 13Z" fill="#ffe3a4"/>
+  </g>
+ </defs>
+ <g fill="none"><use href="#rim" stroke="#140b04" stroke-width="6"/><use href="#rim" stroke="url(#brass)" stroke-width="2.8"/><use href="#rim" stroke="#fbd797" stroke-width=".6"/></g>
+ <use href="#tip"/><use href="#tip" transform="translate(336 0) scale(-1 1)"/>
+ <use href="#tip" transform="translate(0 136) scale(1 -1)"/><use href="#tip" transform="translate(336 136) scale(-1 -1)"/>
+ <path fill="url(#brass)" d="m151 3 17-3 17 3-17 4zM151 133l17-4 17 4-17 3z"/>
+</svg>
