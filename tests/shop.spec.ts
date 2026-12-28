@@ -40,3 +40,30 @@ test('perfil único e proporção do catálogo no desktop',async({page},info)=>{
   expect(box!.width/box!.height).toBeCloseTo(388/772,2)
  }
 })
+
+test('recursos compartilhados e molduras da loja desktop',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).click()
+ const bar=page.locator('.resources')
+ const original=await bar.innerHTML()
+ for(const i of [0,1]){
+  await page.locator('nav button[aria-label="Loja"]').click()
+  await expect(page.locator('dialog .resources')).toHaveCount(1)
+  expect(await bar.innerHTML()).toEqual(original)
+  await expect(bar.locator('button:visible')).toHaveCount(2)
+  await bar.locator('button').nth(i).click()
+  await expect(page.getByRole('dialog',{name:'Recursos'})).toBeVisible()
+  await page.keyboard.press('Escape')
+ }
+ await page.locator('nav button[aria-label="Loja"]').click()
+ await expect(page.locator('.sampleList button').first()).toBeVisible()
+ for(const [width,height] of [[1366,768],[1440,900],[1920,1080]]){
+  await page.setViewportSize({width,height})
+  const pack=page.locator('.fpack').first()
+  expect(await pack.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).toContain('frame.svg')
+  const frame=await pack.boundingBox(), art=await pack.locator('.packArt').boundingBox()
+  console.log(width,height,frame,art)
+  if(width===1920)await page.screenshot({path:'captures/shop-1920.png'})
+ }
+})

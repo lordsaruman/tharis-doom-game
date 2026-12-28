@@ -79,10 +79,11 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
   return ()=>media.removeEventListener('change',update)
  },[])
  const shopDesktop=page==='Loja'&&wide
+ const resourceBar=<div className="resources">{Object.entries(resources).map(([key,v])=>
+    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><img alt="" src={art+'3/'+slug(key)+'.png'}/><span>{v}</span></button>)}</div>
  const hud=<header>
    {profileButton}
-   <div className="resources">{Object.entries(resources).map(([key,v])=>
-    <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><img alt="" src={art+'3/'+slug(key)+'.png'}/><span>{v}</span></button>)}</div>
+   {resourceBar}
    <div className="tools">{['Amigos','Mensagens','Animação','Sessão'].map((n,i)=>
     <button key={n} style={region(1386+71*i,15,62,62)} aria-label={n} title={n==='Animação'?(motion?'Pausar animação':'Ativar animação'):n}
      aria-pressed={i===2?motion:undefined} onClick={()=>i===2?setMotion(!motion):open(n)}/>)}</div>
@@ -116,7 +117,7 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
   <dialog className={page==='Loja'?'shop':page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='Loja'?<Shop profileButton={shopDesktop?profileButton:null} player={player} gold={resources.Ouro} crystals={resources.Cristais} open={open}/>:page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+   {page==='Loja'?<Shop resourceBar={shopDesktop?resourceBar:null} profileButton={shopDesktop?profileButton:null} player={player} gold={resources.Ouro} crystals={resources.Cristais} open={open}/>:page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 

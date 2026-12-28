@@ -7,8 +7,8 @@ const packs=[
  ['Caras Galadhon','caras-galadhon',964],['Monte Celéstia','monte-celestia',1182],
  ['Yalugoth','yalugoth',1400],['Kalassiria','kalassiria',310],['Moiras','moiras',746]
 ] as const
-type Props={profileButton:React.ReactNode,player:string,gold:string|number,crystals:string|number,open:(page:string)=>void}
-export function Shop({profileButton,player,gold,crystals,open}:Props){
+type Props={resourceBar:React.ReactNode,profileButton:React.ReactNode,player:string,gold:string|number,crystals:string|number,open:(page:string)=>void}
+export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props){
  const [first,move]=useState(0)
  const [selected,select]=useState(0)
  const [cards,setCards]=useState<Card[]>()
@@ -27,7 +27,7 @@ export function Shop({profileButton,player,gold,crystals,open}:Props){
  return <div className="store">
   <span id="title" hidden>Loja</span>
   {profileButton??<button className="shopName" onClick={()=>open('Perfil')}>{player}</button>}
-  <button className="shopWallet" onClick={()=>open('Recursos')}>Ouro · {gold}　 Cristais · {crystals}</button>
+  {resourceBar??<button className="shopWallet" onClick={()=>open('Recursos')}>Ouro · {gold}　 Cristais · {crystals}</button>}
   <form method="dialog"><button className="shopExit" aria-label="Voltar ao menu">×</button></form>
   <div className="shopLinks">{['Início','Biblioteca','Baralhos','Forja','PvP','PvE','Loja','Eventos'].map((l,i)=>
    <button key={l} disabled={[3,6,7].includes(i)} aria-current={i===6?'page':undefined}
