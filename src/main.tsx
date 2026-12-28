@@ -9,6 +9,7 @@ import './style.css'
 import './panels.css'
 import './profile.css'
 import {ArenaLobby} from './ArenaLobby'
+import {Shop} from './Shop'
 import {Library} from './Library'
 import './shortcuts.css'
 import './scenery.css'
@@ -102,8 +103,8 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
   <Panels open={open}/>
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
-  <dialog className={page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+  <dialog className={page==='Loja'?'shop':page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
+   {page==='Loja'?<Shop player={player} gold={resources.Ouro} crystals={resources.Cristais} open={open}/>:page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 
