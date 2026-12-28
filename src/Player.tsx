@@ -1,4 +1,5 @@
 import {useState,useEffect} from 'react'
+import {useArena} from './useArena'
 import type {Account,Progress,Source} from './identity'
 import './player.css'
 import {frames,TrialBody,consume,sequence,type Match} from './TrialBody'
@@ -26,6 +27,7 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  const [feedback,report]=useState('')
  useEffect(()=>{move(null);report('')},[p])
  const active=!!frame
+ const {status:arenaStatus,openArena}=useArena(active)
  useEffect(()=>{
   if(!active)return
   function finished(e:Event){
@@ -67,6 +69,8 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  XP real desativado · Nada será salvo na conta</div>
  <button disabled={step===4} onClick={()=>simulate('pvp')}>Simular PvP</button>
  <button disabled={step===4} onClick={()=>simulate('free')}>Simular PvE</button>
+ <button disabled={step===4} onClick={openArena}>Abrir Arena Beta</button>
+ <span role="status">{arenaStatus}</span>
  <label>Histórico da Arena (.json)
  <input type="file" accept=".json" disabled={step===4} style={{display:'block',width:180}} onChange={async e=>{
   const file=e.target.files?.[0]

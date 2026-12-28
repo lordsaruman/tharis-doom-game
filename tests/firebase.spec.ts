@@ -93,6 +93,27 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   }
   await action('Reiniciar').click()
   await expect(body).toContainText('Recompensas · 0 / 3')
+  const arenaOrigin='https://tharis-doom-player-beta-git-codex-player-beta-thilord10-1225.vercel.app'
+  await page.context().route(arenaOrigin+'/**',r=>r.fulfill({contentType:'text/html',body:'<body>Simulação</body>'}))
+  const popup=page.waitForEvent('popup')
+  await action('Abrir Arena Beta').click()
+  const arena=await popup
+  await arena.waitForURL(arenaOrigin+'/**')
+  await arena.evaluate(()=>{
+   window.addEventListener('message',e=>{
+    if(e.data.type!=='profile.connect')return
+    const key=e.data.key
+    opener.postMessage({type:'arena.connected',key},e.origin)
+    const row={id:'duel',finishedAt:new Date().toISOString(),mode:'pvp',summary:{reason:'round_limit',rounds:15,winner:'player'}}
+    for(const msg of [{key:'bad',row:{...row,id:'bad'}},{key,row},{key,row}])
+     opener.postMessage({type:'arena.finished',...msg},e.origin)
+   })
+   opener.postMessage({type:'arena.ready'},document.referrer?new URL(document.referrer).origin:'http://127.0.0.1:4496')
+  })
+  await expect(page.locator('.trialBar')).toContainText('Arena conectada')
+  await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await arena.close()
+  await action('Reiniciar').click()
   const row={id:'arena-1',mode:'free',finishedAt:new Date().toISOString(),summary:{reason:'elimination',winner:null,rounds:6}}
   await page.locator('.trialBar input').setInputFiles({name:'history.json',mimeType:'application/json',
    buffer:Buffer.from(JSON.stringify([{...row,id:'tutorial',mode:'tutorial'},{...row,id:'open',phase:'playing'},row,row]))})
