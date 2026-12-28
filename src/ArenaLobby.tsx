@@ -93,7 +93,7 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
  },[session])
 
- if(state.battle)return <BattleBoard key={state.match+'-'+state.battle.version} game={state.battle}
+ if(state.battle)return <BattleBoard key={state.match} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
  return <>
