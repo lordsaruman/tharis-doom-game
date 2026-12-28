@@ -120,9 +120,21 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await arena.close()
   await action('Reiniciar').click()
   const row={id:'arena-1',mode:'free',finishedAt:new Date().toISOString(),summary:{reason:'elimination',winner:null,rounds:6}}
-  await page.locator('.trialBar input').setInputFiles({name:'history.json',mimeType:'application/json',
+  const name='histórico-da-arena-'+'x'.repeat(80)+'.json'
+  const picker=page.getByLabel('Importar histórico (.json)')
+  await picker.setInputFiles({name:'erro.json',mimeType:'application/json',buffer:Buffer.from('{')})
+  await expect(page.locator('#importResult')).toContainText('Histórico inválido')
+  await picker.setInputFiles({name,mimeType:'application/json',
    buffer:Buffer.from(JSON.stringify([{...row,id:'tutorial',mode:'tutorial'},{...row,id:'open',phase:'playing'},row,row]))})
   await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await expect(page.locator('#importResult')).toHaveText(name+' · 1 partida importada')
+  for(const width of [320,375,401,info.project.use.viewport!.width]){
+   await page.setViewportSize({width,height:844})
+   for(const sel of ['.playerDialog','.arenaImport','#importResult'])
+    expect(await page.locator(sel).evaluate(e=>e.scrollWidth-e.clientWidth),sel+' '+width).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize(info.project.use.viewport!)
+  await page.locator('.trialBar').screenshot({path:'captures/import-'+info.project.name+'.png'})
   await page.locator('.ptabs').getByText('Histórico',{exact:true}).click()
   await expect(body).toContainText('PvE · Empate · 6 rodadas · +100 XP')
   await action('Sair da simulação').click()

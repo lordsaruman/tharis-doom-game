@@ -71,27 +71,32 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <button disabled={step===4} onClick={()=>simulate('pvp')}>Simular PvP</button>
  <button disabled={step===4} onClick={()=>simulate('free')}>Simular PvE</button>
  <button disabled={step===4} onClick={openArena}>Abrir Arena Beta</button>
- <span role="status">{arenaStatus}</span>
- <label>Histórico da Arena (.json)
- <input type="file" accept=".json" disabled={step===4} style={{display:'block',width:180}} onChange={async e=>{
-  const file=e.target.files?.[0]
+ {arenaStatus&&<span role="status">{arenaStatus}</span>}
+ <label className="arenaImport"><Metal kind="tile"/>
+ <i aria-hidden="true" style={sprite(713,777,32,32)}/>Importar histórico (.json)
+ <input type="file" accept=".json" disabled={step===4} aria-describedby="importResult" onChange={async e=>{
+  const input=e.currentTarget
+  const file=input.files?.[0]
   e.target.value=''
   if(!file)return
   try{
    if(file.size>512000)throw Error()
    const rows=JSON.parse(await file.text())
+   if(!input.isConnected)return
    const next=(Array.isArray(rows)?rows:[rows]).reduce<Match[]>(consume,matches)
    move(old=>old===trial?next:old)
-   report((next.length-step)+' partidas importadas')
-  }catch{report('Histórico inválido ou maior que 512 KB')}
- }}/>{feedback}</label>
+   const count=next.length-step
+   report(file.name+' · '+(count===1?'1 partida importada':count+' partidas importadas'))
+  }catch{if(input.isConnected)report(file.name+' · Histórico inválido ou maior que 512 KB')}
+ }}/></label>
+ <span id="importResult" role="status" dir="auto">{feedback}</span>
  <button disabled={step===0} onClick={()=>{move([]);report('')}}>Reiniciar</button>
  <button onClick={()=>{move(null);report('');select(0)}}>Sair da simulação</button></>:
  <button disabled={panel!==null} onClick={()=>{move([]);select(0)}}>Simular progressão</button>}
  </section>}
  <div className="phero">
  <div className="face" style={sprite(90,100,290,277)}><span>{p?.avatar&&!broken?<img alt="" referrerPolicy="no-referrer" src={p.avatar} onError={()=>fail(true)}/>:null}</span></div>
- <div className="identity"><div className="profileCrest"><span>Nível {level||'—'}</span></div><h1 id="title">{account.name}</h1><hr/><span role="status">{frame?'XP simulado':status}</span>
+ <div className="identity"><div className="profileCrest"><span>Nível <b>{level||'—'}</b></span></div><h1 id="title">{account.name}</h1><hr/><span role="status">{frame?'XP simulado':status}</span>
  {data&&<div>{data.xp} XP <progress value={data.xp-25*(level-1)*(level+2)} max={100+50*(level-1)}/></div>}</div>
  <i style={sprite(858,106,157,270)}/>
  <article><Metal/>Classe Ranqueada<i style={sprite(1110,176,133,100)}/>{data?.ranking!=null?data.ranking+' pontos':'Sem classificação disponível'}</article>
@@ -113,7 +118,7 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  {tab===0?<><div><article><Metal/><h2>Progressão da Conta</h2><i style={sprite(702,528,115,95)}/>Próxima recompensa indisponível</article>
  <article><Metal/><h2>Fontes de Experiência</h2>{['PvP Ranqueado','PvE','Missões','Colecionismo'].map((n,i)=><div className="source" key={n}><i style={sprite(713,705+i*36,32,32)}/>{n}<span>—</span></div>)}</article></div>
  <div><article><Metal/><h2>Conquistas em Destaque</h2><div className="medals">{[1155,1311,1474].map(x=><i key={x} style={sprite(x,521,139,108)}/>)}</div>{lists[2][0]??unavailable[2]}</article>
- <article><Metal/><h2>Missão em Andamento</h2><i className="scrollIcon" style={sprite(1150,737,89,108)}/>{lists[3][0]??unavailable[3]}</article></div></>:<article><Metal/><h2>Coleção</h2><button onClick={()=>open('Biblioteca')}>Abrir Biblioteca</button></article>}</>:<article><Metal/><h2>{tabs[tab]}</h2>{lists[tab].length?lists[tab].map((row,i)=><div key={i}>{row}</div>):unavailable[tab]}</article>}
+ <article><Metal/><h2>Missão em Andamento</h2><div className="missionSheet"><i className="scrollIcon" style={sprite(1150,737,89,108)}/><strong>{lists[3][0]??unavailable[3]}</strong></div></article></div></>:<article><Metal/><h2>Coleção</h2><button onClick={()=>open('Biblioteca')}>Abrir Biblioteca</button></article>}</>:<article><Metal/><h2>{tabs[tab]}</h2>{lists[tab].length?lists[tab].map((row,i)=><div key={i}>{row}</div>):unavailable[tab]}</article>}
  </div>
  <div className="account-detail">{p?<dl>{Object.entries({'Ouro':p.gold,'Ouro recebido':p.earned,'Ouro gasto':p.spent,'Baralhos':p.decks??'—'}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:'Dados do gerenciador indisponíveis'}</div>
  </>}
