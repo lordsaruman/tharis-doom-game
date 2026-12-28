@@ -1,0 +1,77 @@
+dialog.pvpHall{
+ width:min(100vw,177.68dvh);max-width:100%;max-height:100dvh;padding:0;border:0;
+ container-type:inline-size;background:#100b07 url('/pvp/marmore.png') repeat;
+}
+.pvpHall button{border:0;padding:0;background-color:transparent}
+.pvpHall header{height:7.5cqw;border-bottom:2px solid #ce913b}
+.duelView{position:relative;height:43.2cqw;background:url('/pvp/arena.png') center 57.4%/100% auto no-repeat}
+.duelLogo{width:20%;position:absolute;top:-7.5cqw;left:40%;z-index:3;pointer-events:none}
+.duelView h1{
+ margin:0;padding:2cqw 0 0;font:normal 3.05cqw Georgia,serif;font-variant:small-caps;
+ color:#ffe28b;text-shadow:0 2px 3px black,0 0 .3em black;display:flex;align-items:center;justify-content:center;gap:2cqw
+}
+.duelView h1::before,.duelView h1::after{
+ content:'';width:14%;height:1.4cqw;background:url('/pvp/rubi.png') right center/auto 100% no-repeat,url('/pvp/filete.png') center/95% 18% no-repeat
+}
+.duelView h1::after{transform:scaleX(-1)}
+.duelChoices{display:flex;justify-content:center;position:absolute;bottom:2.6%;width:100%}
+.duelCard{width:23%;aspect-ratio:1;position:relative;background:center/100% 100% no-repeat;container-type:inline-size}
+.duelCard.casual{background-image:url('/pvp/casual.png')}
+.duelCard.privada{background-image:url('/pvp/privada.png')}
+.duelCard button,.duelCard strong,.duelBar button{
+ position:absolute;left:15%;width:70%;font:bold 6cqw Georgia,serif;background-size:100% 100%;text-shadow:0 1px 2px black
+}
+.duelCard .duelChoice{
+ top:24%;height:11%;text-transform:uppercase;font-size:6.4cqw;white-space:nowrap;color:#ffd88c
+}
+.duelChoice::after{content:'';position:absolute;inset:-205% -10% -155%}
+.duelChoice[aria-pressed=true]{color:#fff5b5;text-shadow:0 0 .4em #ffa900,0 2px 2px black}
+.duelCard:has([aria-pressed=true]){filter:drop-shadow(0 0 .32cqw #ffb53b)}
+.duelCard strong,.duelCard .duelCode{color:#311806;text-shadow:none;font-size:4.9cqw}
+.duelCard strong{left:8%;width:84%;top:43%;pointer-events:none}
+.duelAction{top:56%;height:15%;background-image:url('/pvp/acao.png');text-transform:uppercase}
+.privada .duelAction{top:53%}
+.duelCode{top:70%;height:11%;background-image:url('/pvp/codigo.png')}
+.pvpHall button:disabled{filter:saturate(.65);cursor:not-allowed}
+.duelView [role=status]{position:absolute;bottom:0;left:0;width:100%;background:#100905d9;font-size:max(12px,1cqw);line-height:1.35}
+.duelBar{position:relative;height:5.6cqw;border-top:2px solid #ce913b}
+.duelBar button{top:17%;height:62%;font-size:1.4cqw}
+.duelBar button:first-child{
+ left:2%;width:14%;text-transform:uppercase;padding-left:1.6cqw;
+ background:url('/pvp/retorno.png') 15% center/10% auto no-repeat,url('/pvp/voltar.png') center/100% 100%
+}
+.duelBar button:last-child{
+ left:39%;width:25%;background:url('/pvp/seta.png') 95% center/6% auto no-repeat,url('/pvp/seletor.png') center/100% 100%
+}
+.duelBar button:last-child::before{content:'';position:absolute;inset:-20% 84% -20% -10%;background:url('/pvp/cartas.png') center/contain no-repeat}
+@media(min-width:841px) and (orientation:landscape),(min-width:1051px){
+ .pvpHall .profile{width:23%;top:0}
+ .pvpHall .resources{left:63%;top:.25cqw;display:grid;grid-template-columns:1fr 1fr;height:7cqw}
+ .pvpHall .resources button{display:block;width:100%;height:3.4cqw}
+ .pvpHall .tools{left:86%;width:13%;top:2.1cqw}
+}
+@media(max-width:1050px) and (orientation:portrait),(max-width:840px){
+ .pvpHall header{height:auto;margin:auto}
+ .duelLogo{display:none}
+ .duelView{height:auto;background-position:center top;padding-top:52cqw}
+ .duelView h1{position:absolute;top:0;width:100%;font-size:5.5cqw}
+ .duelChoices{position:relative;bottom:auto}
+ .duelCard{width:50%}
+ .duelView [role=status]{position:static;padding:6px}
+ .duelBar{height:max(60px,14cqw)}
+ .duelBar button{font-size:3.4cqw;height:76%;top:12%}
+ .duelBar button:first-child{width:32%;padding-left:4cqw}
+ .duelBar button:last-child{left:42%;width:56%}
+}
+@media(min-width:360px) and (max-width:520px){
+ .duelCard{aspect-ratio:.81}
+ .duelCard .duelChoice{font-size:6.7cqw}
+ .duelCard strong{top:39%;font-size:6.1cqw}
+ .duelCard .duelCode{font-size:6cqw;height:12%}
+ .duelCard .duelAction{font-size:6.6cqw}
+ .duelView [role=status]{font-size:14px}
+}
+@media(max-width:359px){
+ .duelChoices{flex-direction:column;align-items:center}
+ .duelCard{width:min(85%,320px)}
+}

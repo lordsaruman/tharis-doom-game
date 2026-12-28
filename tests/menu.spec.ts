@@ -243,13 +243,18 @@ test('salões nativos sem sair do cliente',async({page},info)=>{
  await expect(page.getByRole('button',{name:/^(Jogar|Campanha)$/})).toHaveCount(0)
  await page.screenshot({path:info.outputPath('home.png')})
  for(const [mode,hall,option,detail] of [
-  ['PvP','Salão de Duelos','Sala privada','convite'],
+  ['PvP','Arena PvP','Sala privada','convite'],
   ['PvE','Salão de Aventuras','Desafios','objetivos']
  ]){
   await page.getByRole('button',{name:mode,exact:true}).click()
   const d=page.getByRole('dialog',{name:mode})
   await expect(d.getByRole('heading',{name:hall})).toBeVisible()
-  await expect(d.locator('[aria-pressed=true]')).toHaveText(mode==='PvP'?'Partida casual':'Campanhas')
+  await expect(d.getByRole('group',{name:'Modalidade'}).locator('[aria-pressed=true]')).toHaveText(mode==='PvP'?'Duelo casual':'Campanhas')
+  if(mode==='PvP'){
+   for(const name of ['Buscar duelo','Criar sala','Entrar com código','Selecionar baralho'])
+    await expect(d.getByRole('button',{name})).toBeDisabled()
+   await page.screenshot({path:info.outputPath('pvp.png')})
+  }
   const b=d.getByRole('button',{name:option})
   if(info.project.name==='mobile')await b.tap()
   else await b.press('Space')

@@ -7,6 +7,7 @@ import {createRoot} from 'react-dom/client'
 import './style.css'
 import './panels.css'
 import './profile.css'
+import {ArenaLobby} from './ArenaLobby'
 import {Library} from './Library'
 import './shortcuts.css'
 import './scenery.css'
@@ -53,9 +54,7 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
    return ()=>q.removeEventListener('change',change)
  },[])
  useEffect(()=>{if(page)dialog.current?.showModal()},[page])
- return <main aria-label="Beta demonstrativa">
-  <Hall/>
-  <header>
+ const hud=<header>
    <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
     aria-label={account?'Perfil de '+player:'Perfil de '+player+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
     <span className="portrait-frame" aria-hidden="true"/>
@@ -73,6 +72,9 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
     <button key={n} style={region(1386+71*i,15,62,62)} aria-label={n} title={n==='Animação'?(motion?'Pausar animação':'Ativar animação'):n}
      aria-pressed={i===2?motion:undefined} onClick={()=>i===2?setMotion(!motion):open(n)}/>)}</div>
   </header>
+ return <main aria-label="Beta demonstrativa">
+  <Hall/>
+  {page!=='PvP'&&hud}
   <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
    <Vista/>
    {motion&&<Loop stop={setMotion}/>}
@@ -98,13 +100,13 @@ function App({account,leave}:{account:Account|null,leave:()=>Promise<void>}){
   <Panels open={open}/>
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
-  <dialog className={page==='PvP'||page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+  <dialog className={page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
+   {page==='PvP'?<ArenaLobby>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 
    {page==='Perfil'&&!account&&<p>{player} · {demo.rank} · Nível {demo.level} · {demo.xp}% XP</p>}
-   {page==='PvP'||page==='PvE'?<ModeHall mode={page}/>:(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
+   {page==='PvE'?<ModeHall mode={page}/>:(!account||!['Perfil','Recursos','Sessão'].includes(page))&&<p>Prévia demonstrativa. Nenhuma operação de jogo ou economia será realizada.</p>}
    {page==='Sessão'&&<p><button onClick={leave}>{account?'Sair desta conta':'Encerrar demonstração'}</button></p>}
    <form method="dialog"><button>Voltar ao menu</button></form></>}
   </dialog>

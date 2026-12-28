@@ -2,10 +2,6 @@ import {useState} from 'react'
 import './modes.css'
 
 const halls={
- PvP:{title:'Salão de Duelos',options:[
-  ['Partida casual','Encontrar um adversário para um duelo.'],
-  ['Sala privada','Jogar com um amigo por convite.']
- ]},
  PvE:{title:'Salão de Aventuras',options:[
   ['Campanhas','Avançar pela história em batalhas contra a máquina.'],
   ['Desafios','Enfrentar a máquina em cenários com objetivos específicos.']
