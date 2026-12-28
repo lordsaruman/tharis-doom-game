@@ -1,4 +1,5 @@
-import {useState, type ReactNode} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+import type {Account} from './identity'
 import './arena-lobby.css'
 
 const modes = [
@@ -6,29 +7,136 @@ const modes = [
  {name:'Sala privada', art:'privada', detail:'Jogue com um amigo', action:'Criar sala'}
 ]
 
-export function ArenaLobby({children}:{children:ReactNode}){
- const [selected,select] = useState(0)
+type Encounter={
+ phase:'idle'|'queue'|'room'|'offer'|'confirmed'
+ alias?:string
+ opponent?:string
+ match?:string
+ ready?:boolean
+ remaining?:number
+ code?:string
+}
+type Action='status'|'leave'|'confirm'|'queue'|'join'|'create'
+const idle:Encounter={phase:'idle'}
+
+function newSession(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
+}
+
+export function ArenaLobby({children,account}:{children:ReactNode,account:Account|null}){
+ const decks=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
+  [{name:'Vorrus · Demonstração',slot:0},{name:'Nimui · Demonstração',slot:1}]
+ const [session]=useState(newSession)
+ const [selected,select]=useState(0)
+ const [deck,choose]=useState('')
+ const [code,edit]=useState('')
+ const [joining,showCode]=useState(false)
+ const [state,update]=useState<Encounter>(idle)
+ const [message,report]=useState('')
+ const [pending,wait]=useState(false)
+ const current=useRef<AbortController|null>(null)
+ const active=state.phase!=='idle'
+ const unavailable=pending||!deck
+ const hint=!decks.length?'Nenhum baralho com cartas disponível no perfil.':
+  (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
+
+ async function send(action:Action){
+  if(current.current&&action==='status')return
+  current.current?.abort()
+  const controller=new AbortController()
+  current.current=controller
+  const timeout=window.setTimeout(()=>controller.abort(),8000)
+  if(action!=='status')wait(true)
+  try{
+   const response=await fetch('/api/duels',{
+    method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
+    headers:{'Content-Type':'application/json'},signal:controller.signal,
+    body:JSON.stringify({session,action,deck:deck?Number(deck):undefined,code,match:state.match})
+   })
+   if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
+   const result=await response.json()
+   if(current.current!==controller)return
+   if(!response.ok){
+    if(typeof result.error!=='string')throw Error()
+    report(result.error)
+    if(response.status===409&&action!=='status'){current.current=null;void send('status')}
+    return
+   }
+   if(!['idle','queue','room','offer','confirmed'].includes(result.phase))throw Error()
+   if(result.phase!=='idle')choose(String(result.deck))
+   update(result)
+   if(result.phase!=='idle'||action==='leave'){showCode(false);edit('')}
+   if(result.phase!=='idle'||action!=='status')report('')
+   else if(active)report('Encontro encerrado ou expirado.')
+  }catch{
+   if(current.current===controller){
+    report('Sem resposta do servidor de duelos. Tente novamente.')
+    if(action!=='status'){current.current=null;void send('status')}
+   }
+  }finally{
+   clearTimeout(timeout)
+   if(current.current===controller){current.current=null;wait(false)}
+  }
+ }
+
+ useEffect(()=>{
+  if(!active)return
+  const timer=setInterval(()=>void send('status'),1500)
+  return ()=>clearInterval(timer)
+ },[active])
+ useEffect(()=>()=>{
+  current.current?.abort()
+  current.current=null
+  void fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
+ },[session])
+
  return <>
   <span id="title" hidden>PvP</span>
   {children}
   <section className="duelView">
    <img className="duelLogo" src="/pvp/logo.png" alt="Tharis Doom"/>
    <h1>Arena PvP</h1>
-   <div role="group" aria-label="Modalidade" className="duelChoices">
+   {!active&&!joining?<div role="group" aria-label="Modalidade" className="duelChoices">
     {modes.map(({name,art,detail,action},i)=>
      <section className={'duelCard '+art} key={art}>
       <button className="duelChoice" aria-pressed={selected===i} onClick={()=>select(i)}>{name}</button>
       <strong>{detail}</strong>
-      <button className="duelAction" disabled>{action}</button>
-      {i===1&&<button className="duelCode" disabled>Entrar com código</button>}
+      <button className="duelAction" disabled={unavailable} onClick={()=>{select(i);void send(i?'create':'queue')}}>{action}</button>
+      {i===1&&<button className="duelCode" disabled={unavailable} onClick={()=>{select(1);report('');showCode(true)}}>Entrar com código</button>}
      </section>
     )}
-   </div>
-   <div role="status">{selected?'Sala privada por convite':'Partida casual'} · Em preparação · Partidas ainda indisponíveis</div>
+   </div>:<section className="duelMeeting">
+    {joining?<form onSubmit={e=>{e.preventDefault();void send('join')}}>
+     <label>Código da sala
+      <input autoFocus required minLength={6} maxLength={6} autoComplete="off" value={code}
+       onChange={e=>edit(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))}/>
+     </label>
+     <button disabled={pending||code.length!==6}>Entrar na sala</button>
+    </form>:<>
+     {state.phase==='queue'&&<h2>Buscando adversário…</h2>}
+     {state.phase==='room'&&<><h2>Compartilhe o código</h2><output>{state.code}</output><p>Aguardando convidado…</p></>}
+     {state.phase==='offer'&&<>
+      <h2>{state.opponent} · {state.remaining} s</h2>
+      {state.ready?<p>Aguardando confirmação…</p>:<button disabled={pending} onClick={()=>send('confirm')}>Confirmar duelo</button>}
+     </>}
+     {state.phase==='confirmed'&&<><h2>Encontro confirmado</h2><p>{state.opponent} · Combate em preparação</p></>}
+    </>}
+    <button disabled={pending} onClick={()=>{if(joining){showCode(false);edit('');report('')}else void send('leave')}}>
+     {state.phase==='offer'?'Recusar':state.phase==='confirmed'?'Sair do encontro':'Cancelar'}
+    </button>
+   </section>}
+   <div role="status">{message||(active?state.alias+' · Encontro de teste':joining?'Digite os seis caracteres do convite':hint)}</div>
   </section>
   <form method="dialog" className="duelBar">
    <button aria-label="Voltar ao menu" autoFocus>Voltar</button>
-   <button type="button" disabled>Selecionar baralho</button>
+   <label className="deckPicker">
+    <select aria-label="Selecionar baralho" disabled={active||pending||joining||!decks.length} value={deck}
+     onChange={event=>{choose(event.target.value);report('')}}>
+     <option value="" disabled>Selecionar baralho</option>
+     {decks.map(d=><option key={d.slot} value={d.slot}>{d.name}</option>)}
+    </select>
+   </label>
   </form>
  </>
 }

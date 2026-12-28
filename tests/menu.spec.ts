@@ -251,8 +251,9 @@ test('salões nativos sem sair do cliente',async({page},info)=>{
   await expect(d.getByRole('heading',{name:hall})).toBeVisible()
   await expect(d.getByRole('group',{name:'Modalidade'}).locator('[aria-pressed=true]')).toHaveText(mode==='PvP'?'Duelo casual':'Campanhas')
   if(mode==='PvP'){
-   for(const name of ['Buscar duelo','Criar sala','Entrar com código','Selecionar baralho'])
+   for(const name of ['Buscar duelo','Criar sala','Entrar com código'])
     await expect(d.getByRole('button',{name})).toBeDisabled()
+   await expect(d.getByRole('combobox',{name:'Selecionar baralho'})).toBeEnabled()
    await page.screenshot({path:info.outputPath('pvp.png')})
   }
   const b=d.getByRole('button',{name:option})

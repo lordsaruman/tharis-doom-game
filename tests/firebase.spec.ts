@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 
-for(const scenario of ['player','unverified','missing','wrong-id','invalid-role','denied']){
+for(const scenario of ['player','deck','unverified','missing','wrong-id','invalid-role','denied']){
  test('Firebase '+scenario,async({page},info)=>{
   const uid='fixtureplayer',email='fixture@example.invalid'
   const config={mode:'firebase',playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
@@ -25,7 +25,10 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
    const fields={legacyId:{stringValue:scenario==='wrong-id'?'other':uid},
     role:{stringValue:scenario==='invalid-role'?'unknown':'player'},displayName:{stringValue:'Sentinela'},avatar_url:{stringValue:'https://avatar.example/profile.png'},
     inventory:{arrayValue:{values:[{mapValue:{fields:{card_id:{stringValue:'0554255e-1462-42ff-94a1-221dc1363088'},quantity:{integerValue:'2'}}}}]}},
-    wallet:{mapValue:{fields:{balance:{integerValue:'2400'},total_earned:{integerValue:'2400'},total_spent:{integerValue:'0'}}}},decks:{arrayValue:{values:[]}}}
+    wallet:{mapValue:{fields:{balance:{integerValue:'2400'},total_earned:{integerValue:'2400'},total_spent:{integerValue:'0'}}}},decks:{arrayValue:{values:[] as unknown[]}}}
+   if(scenario==='deck')fields.decks.arrayValue.values.push({mapValue:{fields:{
+    name:{stringValue:"Baralho pessoal"},cards:fields.inventory
+   }}})
    return r.fulfill({json:[scenario==='missing'?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
@@ -47,7 +50,7 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill('test-only')
   await page.getByText('Entrar',{exact:true}).click()
-  if(scenario!=='player'){
+  if(scenario!=='player'&&scenario!=='deck'){
    await expect(page.getByRole('alert')).toContainText(scenario==='unverified'?'Confirme':scenario==='denied'?'consultar':'vínculo')
    expect(reads).toBe(scenario==='unverified'?0:1)
    await expect(page.locator('nav')).toHaveCount(0)
@@ -55,6 +58,16 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   }
   const profile=page.getByRole('button',{name:/Perfil de Sentinela/})
   await expect(profile).toBeVisible()
+  if(scenario==='deck'){
+   await page.getByRole('button',{name:'PvP',exact:true}).click()
+   await page.getByLabel('Selecionar baralho').selectOption({label:'Baralho pessoal'})
+   await expect(page.getByText('Buscar duelo')).toBeEnabled()
+   const request=page.waitForRequest('**/api/duels')
+   await page.getByText('Buscar duelo').click()
+   expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['action','code','deck','session'])
+   await page.getByText('Cancelar',{exact:true}).click()
+   return
+  }
   await expect(profile.locator('.account-avatar img')).toBeVisible()
   await profile.locator('.account-avatar img').evaluate((img:HTMLImageElement)=>img.decode())
   await expect(page.getByRole('button',{name:'Ouro 2.400'})).toBeVisible()
