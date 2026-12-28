@@ -1,3 +1,4 @@
+import {Metal} from './Metal'
 import type {Progress} from './identity'
 
 type Frame=Progress & {points:number}
@@ -35,23 +36,23 @@ export function TrialBody({frame,matches,tab}:{frame:Frame,matches:Match[],tab:n
  ]
  return <div className="pbody trialBody" aria-live="polite">
  {goals.map(({title,name,goal,count,prize},i)=>(tab===0||tab===3-i)&&
-  <article key={title}><h2>{title}</h2>
+  <article key={title}><Metal/><h2>{title}</h2>
    <i aria-hidden="true" className={i?'trialBadge':'trialScroll'}/>
    <strong>{name}</strong><span>Complete {goal} partidas PvP ou PvE</span>
    <progress aria-label={name} value={count} max={goal}/>
    <b>{count} / {goal} · {count===goal?'Concluída':'Em andamento'}</b>
    <span>Recompensa · {prize}</span>
   </article>)}
- {(tab===0||tab===7)&&<article><h2>Recompensas · {earned.length} / 3</h2>
+ {(tab===0||tab===7)&&<article><Metal/><h2>Recompensas · {earned.length} / 3</h2>
   {rewards.map(([key,name,source])=><div key={key} className="prize" data-earned={earned.includes(key)}>
    <strong>{name}</strong> · {earned.includes(key)?'Disponível':'Pendente'}<br/>{source}
   </div>)}
  </article>}
- {tab===1&&<article><h2>Estatísticas</h2><p>{pvp} PvP · {step-pvp} PvE · {frame.xp} XP</p>
+ {tab===1&&<article><Metal/><h2>Estatísticas</h2><p>{pvp} PvP · {step-pvp} PvE · {frame.xp} XP</p>
  <p>{frame.ranking} pontos de ranking · {frame.points} pontos de conquista</p></article>}
- {tab===4&&<article><h2>Histórico</h2>{step===0?'Nenhuma partida simulada':matches.map((m,i)=>
+ {tab===4&&<article><Metal/><h2>Histórico</h2>{step===0?'Nenhuma partida simulada':matches.map((m,i)=>
  <div key={m.id}>Partida {i+1} · {m.mode} · {m.result} · {m.rounds} rodadas · +{frames![sequence(matches.slice(0,i+1))].xp-frames![sequence(matches.slice(0,i))].xp} XP</div>)}</article>}
- {tab===5&&<article><h2>Facções</h2>Vermelha · {frame.faction!.Vermelha} XP</article>}
- {tab===6&&<article><h2>Temporadas</h2>Temporada de teste · {frame.season!['Temporada de teste']} XP</article>}
+ {tab===5&&<article><Metal/><h2>Facções</h2>Vermelha · {frame.faction!.Vermelha} XP</article>}
+ {tab===6&&<article><Metal/><h2>Temporadas</h2>Temporada de teste · {frame.season!['Temporada de teste']} XP</article>}
  </div>
 }

@@ -101,6 +101,10 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await arena.waitForURL(arenaOrigin+'/**')
   await arena.evaluate(()=>{
    window.addEventListener('message',e=>{
+    if(e.data.type==='profile.receipt'){
+     document.body.append(e.data.accepted?'aceito ':'ignorado ')
+     return
+    }
     if(e.data.type!=='profile.connect')return
     const key=e.data.key
     opener.postMessage({type:'arena.connected',key},e.origin)
@@ -112,6 +116,7 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   })
   await expect(page.locator('.trialBar')).toContainText('Arena conectada')
   await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await expect(arena.locator('body')).toContainText('aceito ignorado')
   await arena.close()
   await action('Reiniciar').click()
   const row={id:'arena-1',mode:'free',finishedAt:new Date().toISOString(),summary:{reason:'elimination',winner:null,rounds:6}}
