@@ -57,7 +57,7 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
    return ()=>q.removeEventListener('change',change)
  },[])
  useEffect(()=>{if(page)dialog.current?.showModal()},[page])
- const hud=<header>
+ const profileButton=(
    <button className="profile" title="Ver perfil" onClick={()=>open('Perfil')}
     aria-label={account?'Perfil de '+player:'Perfil de '+player+', '+demo.rank+', nível '+demo.level+', experiência '+demo.xp+'%'}>
     <span className="portrait-frame" aria-hidden="true"/>
@@ -69,6 +69,18 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
     <span className="xp-value">{account?'XP —':demo.xp+'% XP'}</span>
     <span className="crest"><img alt="" src="/menu/06-simbolo-oficial.png"/></span>
    </button>
+ )
+ const desktop=window.matchMedia('(min-width:901px) and (orientation:landscape)')
+ const [wide,setWide]=useState(desktop.matches)
+ useEffect(()=>{
+  const media=window.matchMedia('(min-width:901px) and (orientation:landscape)')
+  const update=()=>setWide(media.matches)
+  media.addEventListener('change',update)
+  return ()=>media.removeEventListener('change',update)
+ },[])
+ const shopDesktop=page==='Loja'&&wide
+ const hud=<header>
+   {profileButton}
    <div className="resources">{Object.entries(resources).map(([key,v])=>
     <button key={key} aria-label={key+' '+v} onClick={()=>open('Recursos')} title={key+' · '+v}><img alt="" src={art+'3/'+slug(key)+'.png'}/><span>{v}</span></button>)}</div>
    <div className="tools">{['Amigos','Mensagens','Animação','Sessão'].map((n,i)=>
@@ -77,7 +89,7 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
   </header>
  return <main aria-label="Beta demonstrativa">
   <Hall/>
-  {page!=='PvP'&&hud}
+  {page!=='PvP'&&!shopDesktop&&hud}
   <div className={motion?'scene animated':'scene'} role="img" aria-label="Tharis Doom, castelo e estandartes">
    <Vista/>
    {motion&&<Loop stop={setMotion}/>}
@@ -104,7 +116,7 @@ function App({account,leave,nickname}:{nickname:string,account:Account|null,leav
   <Shortcuts open={open}/>
   <small>{account?'Beta · Missões e eventos demonstrativos':'Beta · Dados demonstrativos'}</small>
   <dialog className={page==='Loja'?'shop':page==='PvP'?'pvpHall':page==='PvE'?'modeHall':page==='Biblioteca'?'library':page==='Perfil'&&account?'playerDialog':''} ref={dialog} aria-labelledby="title" onClose={e=>{if(!e.currentTarget.open)open('')}}>
-   {page==='Loja'?<Shop player={player} gold={resources.Ouro} crystals={resources.Cristais} open={open}/>:page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
+   {page==='Loja'?<Shop profileButton={shopDesktop?profileButton:null} player={player} gold={resources.Ouro} crystals={resources.Cristais} open={open}/>:page==='PvP'?<ArenaLobby account={account} nickname={nickname} draft={draft} save={save}>{hud}</ArenaLobby>:page==='Perfil'&&account?<Player account={account} open={open}/>:page==='Biblioteca'?<><span id="title" hidden>Biblioteca</span><Library account={account}/></>:<>
    <h1 id="title">{page}</h1>
    {page==='Recursos'&&Object.entries(resources).map(([k,v])=><p key={k}>{k} · {v}</p>)}
 

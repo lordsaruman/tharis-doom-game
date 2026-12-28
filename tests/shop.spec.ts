@@ -23,3 +23,20 @@ test('oito facções da loja',async({page},info)=>{
  await expect(page.getByRole('dialog',{name:'Loja'})).toBeHidden()
 })
 
+
+test('perfil único e proporção do catálogo no desktop',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ await page.goto('/')
+ await page.getByRole('button',{name:'Explorar demonstração'}).click()
+ const profile=await page.locator('.profile').innerHTML()
+ await page.locator('nav button[aria-label="Loja"]').click()
+ await expect(page.locator('.profile')).toHaveCount(1)
+ expect(await page.locator('dialog .profile').innerHTML()).toEqual(profile)
+ for(const [width,height] of [[1366,768],[1920,1080],[1280,960]]){
+  await page.setViewportSize({width,height})
+  await expect(page.locator('dialog.shop')).toHaveCSS('height',height+'px')
+  await expect(page.locator('dialog.shop')).toHaveCSS('width',width+'px')
+  const box=await page.locator('.packArt').first().boundingBox()
+  expect(box!.width/box!.height).toBeCloseTo(388/772,2)
+ }
+})
