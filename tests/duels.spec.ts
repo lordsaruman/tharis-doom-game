@@ -22,6 +22,26 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   for(const user of users)await user.getByText('Confirmar duelo').click()
   for(const user of users)await expect(user.getByText('Encontro confirmado')).toBeVisible()
   await page.screenshot({path:info.outputPath('confirmado.png')})
+  await expect(page.getByText('Seu turno',{exact:true})).toBeVisible()
+  await expect(guest.getByText('Passar turno')).toBeDisabled()
+  for(let turn=0;turn<20;turn++){
+   const user=users[turn%2]
+   await expect(user.getByText('Seu turno',{exact:true})).toBeVisible()
+   const available=user.locator('.battleHand button:enabled').first()
+   if(await available.count()){
+    await available.click()
+    await user.getByRole('button',{name:/^Aliado 1 · Livre/}).click()
+    await expect(user.locator('.battleNote')).toContainText('Invocação')
+    await user.getByText('Passar turno').click()
+    await expect(users[1-turn%2].getByText('Seu turno',{exact:true})).toBeVisible()
+    await expect(users[1-turn%2].getByRole('button',{name:/^Rival 1 · /}).locator('img')).toBeVisible()
+    break
+   }
+   await user.getByText('Passar turno').click()
+  }
+  if(await page.getByText('Seu turno',{exact:true}).isVisible())await page.getByText('Passar turno').click()
+  await expect(guest.getByText('Seu turno',{exact:true})).toBeVisible()
+  guest.once('dialog',dialog=>dialog.accept())
   await guest.getByText('Sair do encontro').click()
   await expect(page.getByText('Buscar duelo')).toBeEnabled()
   for(const user of users)await user.getByText('Buscar duelo').click()

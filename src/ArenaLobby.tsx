@@ -1,3 +1,4 @@
+import {BattleBoard,type Battle,type Play} from './BattleBoard'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import type {Account} from './identity'
 import './arena-lobby.css'
@@ -9,6 +10,7 @@ const modes = [
 
 type Encounter={
  phase:'idle'|'queue'|'room'|'offer'|'confirmed'
+ battle?:Battle
  alias?:string
  opponent?:string
  match?:string
@@ -16,7 +18,7 @@ type Encounter={
  remaining?:number
  code?:string
 }
-type Action='status'|'leave'|'confirm'|'queue'|'join'|'create'
+type Action='play'|'status'|'leave'|'confirm'|'queue'|'join'|'create'
 const idle:Encounter={phase:'idle'}
 
 function newSession(){
@@ -40,7 +42,7 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
  const hint=!decks.length?'Nenhum baralho com cartas disponível no perfil.':
   (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
 
- async function send(action:Action){
+ async function send(action:Action,play?:Play){
   if(current.current&&action==='status')return
   current.current?.abort()
   const controller=new AbortController()
@@ -51,7 +53,7 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
     headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({session,action,deck:deck?Number(deck):undefined,code,match:state.match})
+    body:JSON.stringify({session,action,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
    if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
    const result=await response.json()
@@ -91,6 +93,9 @@ export function ArenaLobby({children,account}:{children:ReactNode,account:Accoun
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
  },[session])
 
+ if(state.battle)return <BattleBoard key={state.match+'-'+state.battle.version} game={state.battle}
+  opponent={state.opponent??'Rival'} pending={pending} message={message}
+  leave={()=>send('leave')} send={play=>send('play',play)}/>
  return <>
   <span id="title" hidden>PvP</span>
   {children}

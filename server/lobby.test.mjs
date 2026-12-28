@@ -56,3 +56,33 @@ test('timeout devolve apenas quem confirmou à fila e expira presença',()=>{
  assert.throws(()=>act('a','join',{code}))
  assert.equal(act('b').phase,'idle')
 })
+test('duelo completo com mãos privadas, turno, ataque e versão',()=>{
+ const act=createLobby(Date.now,true)
+ const call=(id,action='status',extra={})=>act(id,{action,deck:0,...extra})
+ const {code}=call('a','create')
+ const {match}=call('b','join',{code,deck:1})
+ call('a','confirm',{match});call('b','confirm',{match})
+ const game=id=>call(id).battle
+ const play=(id,move,from,to)=>call(id,'play',{match,move,from,to,version:game(id).version})
+ assert.equal(game('a').other.hand,undefined)
+ assert.equal(game('a').self.deck,undefined)
+ assert.equal(game('a').hand.length,6)
+ assert.equal(game('b').hand.length,5)
+ assert.throws(()=>play('b','endTurn'))
+ assert.throws(()=>call('a','play',{match,move:'endTurn',version:-1}))
+ let hit=false
+ while(!game('a').result){
+  const id=game('a').turn?'a':'b',g=game(id)
+  if(!g.self.field[0]){
+   const index=g.hand.findIndex(c=>c.cost<=g.self.supplies)
+   if(index>=0)play(id,'summon',index,0)
+  }else if(g.other.field[0]&&g.self.field[0].ready){
+   play(id,'attack',0,0)
+   hit=true
+  }
+  if(!game(id).result)play(id,'endTurn')
+ }
+ assert.ok(hit)
+ assert.equal(game('b').round,15)
+ assert.throws(()=>play('a','endTurn'))
+})

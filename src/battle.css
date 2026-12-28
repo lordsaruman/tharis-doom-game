@@ -1,0 +1,28 @@
+.battle{background:linear-gradient(#100804e6,#100804ad,#100804ef),url('/pvp/arena.png') center/cover;color:#ffebba;padding:8px;min-height: min(98dvh,56cqw);font-size:clamp(13px,1.15cqw,19px)}
+.battleTop,.battleBar,.lane,.battleHand{display:flex;align-items:center;gap:5px;justify-content:space-between}
+.pvpHall .battleTop button{background:url('/pvp/voltar.png') center/100% 100%;padding:.7em 1.35em;font-weight:bold}
+.battleTop button:last-child{background-image:url('/pvp/acao.png')}
+.battle h2{margin:0 0 .2em;font-variant:small-caps}
+.battleField{max-width:min(100%,95dvh);margin:auto}
+.battleBar{padding:.3em;background:#130c07de;border-block:1px solid #c6924b}
+.battleNote{padding:.3em;color:#ffe1a2;text-shadow:1px 1px 2px black}
+.lane{margin:.3em 0}
+.battle .lane button,.battleHand button{height:clamp(64px,10.5dvh,138px);overflow:hidden;border-radius:6px;border:1px solid #b38445;background:#100a05bd;isolation:isolate}
+.lane button{width:20%;color:#cbaa74}
+.battle img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-1}
+.battle button b{position:absolute;bottom:0;left:0;width:100%;background:#090503ed;color:#fff3c9;font: bold clamp(11px,1.1cqw,18px) Georgia}
+.battle .lane button:not(:disabled),.battleHand button:not(:disabled){border:2px solid #ffce69;box-shadow:0 0 7px #ff9c29}
+.battle button[aria-pressed=true]{outline:3px solid #8afafa;outline-offset:-4px}
+.battle button:disabled{filter:brightness(.8)}
+.battle [role=status]{min-height:2em;padding:.3em}
+.battleHand{justify-content:safe center;overflow:auto;padding:6px}
+.battleHand button{flex:0 0 auto;height:clamp(100px,16dvh,200px);aspect-ratio:.64}
+.battleHand i{position:absolute;left:0;top:0;background:#132b25;border:1px solid gold;border-radius:50%;padding:.15em .45em;color:white}
+.battle small{color:#d3ba92}
+@media(max-width:600px){
+ .battle{padding:4px}
+ .pvpHall .battleTop button{font-size:12px;padding:12px 16px}
+ .battleBar{font-size:11px}
+ .battleHand{justify-content:flex-start}
+ .battleTop strong{font-size:12px}
+}
