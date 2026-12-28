@@ -1,7 +1,7 @@
 import {useState,useEffect} from 'react'
 import type {Account,Progress,Source} from './identity'
 import './player.css'
-import {frames,TrialBody} from './TrialBody'
+import {frames,TrialBody,consume,sequence,type Match} from './TrialBody'
 
 const tabs=['Visão Geral','Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização']
 const unavailable=['','','Sem conquistas disponíveis','Sem missões disponíveis','Histórico de partidas indisponível','Maestria de facções indisponível','Sem temporada disponível','Personalização indisponível']
@@ -20,8 +20,29 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
   show('loading')
   try{show(await p.loadCreator())}catch{show('denied')}
  }
- const [step,move]=useState(-1)
- const frame=frames?.[step]
+ const [trial,move]=useState<Match[]|null>(null)
+ const matches=trial??[],step=matches.length
+ const frame=trial&&p?.loadProgress?frames?.[sequence(matches)]:null
+ const [feedback,report]=useState('')
+ useEffect(()=>{move(null);report('')},[p])
+ const active=!!frame
+ useEffect(()=>{
+  if(!active)return
+  function finished(e:Event){
+   const row=(e as CustomEvent).detail
+   move(old=>old&&consume(old,row))
+  }
+  window.addEventListener('tharis:match-finished',finished)
+  return ()=>window.removeEventListener('tharis:match-finished',finished)
+ },[active])
+ function simulate(mode:string){
+  // Reduced results of the Arena asymmetric AI matches, alternating decks.
+  window.dispatchEvent(new CustomEvent('tharis:match-finished',{detail:{
+   id:crypto.randomUUID(),mode,finishedAt:new Date().toISOString(),
+   summary:{reason:'round_limit',rounds:15,winner:step%2?'player':'enemy'}
+  }}))
+  report('')
+ }
  const [saved,set]=useState<Progress|null>(null)
  const [status,notice]=useState(p?.loadProgress?'Carregando progressão…':'XP indisponível')
  useEffect(()=>{
@@ -42,12 +63,26 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <button key={n} aria-current={n==='Perfil'} onClick={()=>n==='Perfil'?select(0):open(n)}>{n==='Biblioteca'?'Coleção':n==='Baralhos'?'Decks':n}</button>)}
  <form method="dialog"><button>Voltar ao menu</button></form></div>
  {frames&&p?.loadProgress&&<section className="trialBar" aria-label="Simulação de progressão">
- {frame?<><div role="status"><strong>Simulação · {step} / {frames.length-1} partidas</strong><br/>
+ {frame?<><div role="status"><strong>Simulação · {step} / 4 partidas</strong><br/>
  XP real desativado · Nada será salvo na conta</div>
- <button disabled={step===frames.length-1} onClick={()=>move(n=>Math.min(frames!.length-1,n+1))}>Simular partida</button>
- <button disabled={step===0} onClick={()=>move(0)}>Reiniciar</button>
- <button onClick={()=>{move(-1);select(0)}}>Sair da simulação</button></>:
- <button disabled={panel!==null} onClick={()=>{move(0);select(0)}}>Simular progressão</button>}
+ <button disabled={step===4} onClick={()=>simulate('pvp')}>Simular PvP</button>
+ <button disabled={step===4} onClick={()=>simulate('free')}>Simular PvE</button>
+ <label>Histórico da Arena (.json)
+ <input type="file" accept=".json" disabled={step===4} style={{display:'block',width:180}} onChange={async e=>{
+  const file=e.target.files?.[0]
+  e.target.value=''
+  if(!file)return
+  try{
+   if(file.size>512000)throw Error()
+   const rows=JSON.parse(await file.text())
+   const next=(Array.isArray(rows)?rows:[rows]).reduce<Match[]>(consume,matches)
+   move(old=>old===trial?next:old)
+   report((next.length-step)+' partidas importadas')
+  }catch{report('Histórico inválido ou maior que 512 KB')}
+ }}/>{feedback}</label>
+ <button disabled={step===0} onClick={()=>{move([]);report('')}}>Reiniciar</button>
+ <button onClick={()=>{move(null);report('');select(0)}}>Sair da simulação</button></>:
+ <button disabled={panel!==null} onClick={()=>{move([]);select(0)}}>Simular progressão</button>}
  </section>}
  <div className="phero">
  <div className="face" style={sprite(90,100,290,277)}><span>{p?.avatar&&!broken?<img alt="" referrerPolicy="no-referrer" src={p.avatar} onError={()=>fail(true)}/>:Array.from(account.name)[0]}</span></div>
@@ -66,7 +101,7 @@ export function Player({account,open}:{account:Account,open:(page:string)=>void}
  <button disabled={panel==='loading'} onClick={()=>show(null)}>Fechar painel</button></>}
  </aside>}
  <div className="ptabs">{tabs.map((n,i)=><button key={n} aria-pressed={tab===i} onClick={()=>select(i)}>{frame&&i===7?'Recompensas':n}</button>)}</div>
- {frame?<TrialBody frame={frame} step={step} tab={tab}/>:<>
+ {frame?<TrialBody frame={frame} matches={matches} tab={tab}/>:<>
  <div className="pbody" aria-live="polite">
  {tab<2?<><article><h2>Estatísticas do jogador</h2><div className="metrics">{Object.entries(stats).map(([label,value],i)=>
  <div key={label}><i style={sprite(icons[i][0],icons[i][1],66,57)}/><b>{value}</b>{label}</div>)}</div></article>

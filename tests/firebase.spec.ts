@@ -75,24 +75,30 @@ for(const scenario of ['player','unverified','missing','wrong-id','invalid-role'
   await expect(page.locator('.phero')).toContainText('Nível 1')
   await expect(body).toContainText('Recompensas · 0 / 3')
   for(let n=1;n<=4;n++){
-   await action('Simular partida').click()
+   await action(n%2?'Simular PvE':'Simular PvP').click()
    await expect(page.locator('.phero')).toContainText(n*100+' XP')
    await expect(body.locator('[data-earned=true]')).toHaveCount([0,0,1,3,3][n])
    await expect(body).toContainText(Math.min(n,2)+' / 2')
    await expect(body).toContainText(Math.min(n,3)+' / 3')
   }
-  await expect(action('Simular partida')).toBeDisabled()
+  await expect(action('Simular PvE')).toBeDisabled()
   await expect(page.locator('.phero')).toContainText('Nível 3')
   await expect(page.locator('.trialBar')).toContainText('XP real desativado')
   expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   await page.evaluate(async()=>{const art=new Image();art.src='/profile-v01.png';await art.decode()})
   await page.screenshot({path:'captures/trial-'+info.project.name+'.png'})
-  for(const [name,label] of Object.entries({'Missões':'2 / 2 · Concluída','Conquistas':'3 / 3 · Concluída','Histórico':'Partida 4','Estatísticas':'8 pontos de conquista','Facções':'20 XP','Temporadas':'16 XP','Recompensas':'Moldura'})){
+  for(const [name,label] of Object.entries({'Missões':'2 / 2 · Concluída','Conquistas':'3 / 3 · Concluída','Histórico':'Partida 4','Estatísticas':'6 pontos de ranking · 8 pontos de conquista','Facções':'20 XP','Temporadas':'16 XP','Recompensas':'Moldura'})){
    await page.locator('.ptabs').getByText(name,{exact:true}).click()
    await expect(body).toContainText(label)
   }
   await action('Reiniciar').click()
   await expect(body).toContainText('Recompensas · 0 / 3')
+  const row={id:'arena-1',mode:'free',finishedAt:new Date().toISOString(),summary:{reason:'elimination',winner:null,rounds:6}}
+  await page.locator('.trialBar input').setInputFiles({name:'history.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify([{...row,id:'tutorial',mode:'tutorial'},{...row,id:'open',phase:'playing'},row,row]))})
+  await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await page.locator('.ptabs').getByText('Histórico',{exact:true}).click()
+  await expect(body).toContainText('PvE · Empate · 6 rodadas · +100 XP')
   await action('Sair da simulação').click()
   await expect(page.locator('.phero')).toContainText('250 XP')
   await expect(body).toHaveCount(0)

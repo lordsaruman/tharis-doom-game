@@ -99,11 +99,40 @@ async function simulate(db){
  console.log('PROFILE-003 PASS curve, concurrent replay, 4 events, axes, mission, achievement, level, 3 unique cosmetics, two accounts')
 
  // Publish only counters and cosmetics, never the simulated user IDs or auth.
- return [{},first,second,third,p].map(row=>({
+ return [{},first,second,third,p].map(snapshot)
+}
+function snapshot(row){return {
   xp:row.xp??0,ranking:row.ranking??0,faction:{Vermelha:row.faction?.red??0},
   season:{'Temporada de teste':row.season?.s1??0},
   missions:{goal:row.missions?.goal??0},achievements:{goal:row.achievements?.goal??0},
   cosmetics:row.cosmetics??[],points:row.achievementPoints??0
- }))
+ }
+}
+
+export async function matchFrames(){
+ const frames={'':snapshot({})}
+ for(let i=2;i<32;i++){
+  const key=i.toString(2).slice(1)
+  const registry={},definitions=[]
+  for(const source of ['pvp','pve']){
+   registry[source]={enabled:true,version:1,xp:100,faction:5,season:4,ranking:source==='pvp'?3:0,achievementPoints:2,
+    resolve:async()=>({uid:a,mode:'live',domain:'player',kind:'gameplay',final:true,eligible:true,faction:'red',season:'s1'})}
+   for(const [type,goal,cosmetic] of [['missions',2,'banner'],['achievements',3,'badge'],['levels',3,'frame']])
+    definitions.push({type,source,enabled:true,id:'goal',goal,cosmetic})
+  }
+  const engine=service({auth,db:memory(),clock:()=>1,registry,definitions})
+  for(const [n,bit] of [...key].entries()){
+   const send=()=>engine.process(a,bit==='1'?'pvp':'pve','match-'+n)
+   assert.equal(await send(),true)
+   assert.equal(await send(),false)
+  }
+  const row=frames[key]=snapshot(await engine.read(a))
+  assert.equal(row.ranking,(key.split('1').length-1)*3)
+  assert.equal(row.xp,key.length*100)
+  assert.deepEqual(row.cosmetics,['banner','badge','frame'].slice(0,[0,0,1,3,3][key.length]))
+ }
+ assertOff()
+ console.log('PROFILE-003 PASS 30 PvP/PvE sequences and replays')
+ return frames
 }
 export {simulate,memory,a,b}

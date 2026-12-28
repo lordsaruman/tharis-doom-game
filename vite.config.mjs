@@ -4,8 +4,9 @@ export default defineConfig(async ({command})=>{
  const local=command==='serve'&&!process.env.VERCEL_ENV
  let frames=null
  if(preview||local){
-  const {simulate,memory}=await import('./scripts/progression-fixture.mjs')
-  frames=await simulate(memory())
+  const {simulate,memory,matchFrames}=await import('./scripts/progression-fixture.mjs')
+  await simulate(memory())
+  frames=await matchFrames()
  }
  return {
  define:{__PROFILE_TRIAL__:JSON.stringify(frames)},
