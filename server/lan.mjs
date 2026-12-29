@@ -15,7 +15,7 @@ function identityConfig(){
 }
 const host=process.argv[2], port=Number(process.argv[3]||4287)
 if(!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)||!/^\d+\.\d+\.\d+\.\d+$/.test(host))throw Error('Use o IPv4 privado da interface doméstica.')
-const root=resolve(process.argv.includes('--prepared')?'dist-prepared':'dist')
+const root=resolve(process.argv.includes('--castles')?'dist-castles':process.argv.includes('--prepared')?'dist-prepared':'dist')
 if(JSON.parse(readFileSync(resolve(root,'identity.json'),'utf8')).mode!=='demo')throw Error('Somente demonstração')
 const prefix=host.slice(0,host.lastIndexOf('.')+1)
 const lobby=lobbyMiddleware(true)

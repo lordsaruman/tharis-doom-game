@@ -1,3 +1,4 @@
+import registry from './battleCards.json'
 import {Preparation,type Draft} from './Preparation'
 import {catalog} from './catalog'
 import {practice,practiceDecks,copies} from './practice'
@@ -46,7 +47,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
   }
  }).catch(()=>{});return ()=>{live=false}},[])
  const selectedDeck=decks.find(d=>String(d.slot)===deck)
- const mixed=types&&Object.entries(selectedDeck?.entries??{}).some(([id,n])=>n>0&&types.get(id)!=='Criatura')
+ const unavailableCard=types&&Object.entries(selectedDeck?.entries??{}).find(([id,n])=>n>0&&types.get(id)!=='Criatura'&&(!Object.hasOwn(registry,id)||registry[id as keyof typeof registry]?.effect==='calamity'))
  const [code,edit]=useState('')
  const [joining,showCode]=useState(false)
  const [state,update]=useState<Encounter>(idle)
@@ -54,9 +55,8 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  const [pending,wait]=useState(false)
  const current=useRef<AbortController|null>(null)
  const active=state.phase!=='idle'
- const unavailable=pending||!selectedDeck||!!mixed
- const hint=mixed&&practice?'Selecione um baralho de Treino para duelar. O Acervo inclui cartas fora do combate atual.':
-  mixed?'Baralho selecionado. O duelo de teste ainda aceita apenas criaturas.':
+ const unavailable=pending||!selectedDeck||!!unavailableCard
+ const hint=unavailableCard?'Carta sem regra disponível. Retire Calamidade ou escolha outro baralho.':
   !decks.length?'Nenhum baralho com cartas disponível no perfil.':
   (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
 
@@ -158,7 +158,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
      {state.phase==='offer'?'Recusar':state.phase==='confirmed'?'Sair do encontro':'Cancelar'}
     </button>
    </section>}
-   <div role="status">{message&&mixed?message+' '+hint:message||(active?state.alias+' · Encontro de teste':joining?'Digite os seis caracteres do convite':hint)}</div>
+   <div role="status">{message&&unavailableCard?message+' '+hint:message||(active?state.alias+' · Encontro de teste':joining?'Digite os seis caracteres do convite':hint)}</div>
   </section>
   <form method="dialog" className="duelBar">
    <button aria-label="Voltar ao menu" autoFocus>Voltar</button>

@@ -72,18 +72,19 @@ test('duelo completo com mãos privadas, turno, ataque e versão',()=>{
  assert.throws(()=>call('a','play',{match,move:'endTurn',version:-1}))
  let hit=false
  while(!game('a').result){
+  assert.ok(game('a').round<150)
   const id=game('a').turn?'a':'b',g=game(id)
   if(!g.self.field[0]){
    const index=g.hand.findIndex(c=>c.cost<=g.self.supplies)
    if(index>=0)play(id,'summon',index,0)
-  }else if(g.other.field[0]&&g.self.field[0].ready){
+  }else if(g.self.field[0].ready&&(hit||!g.other.field[0])&&g.other.castle.target){play(id,'siege',0)}else if(g.other.field[0]&&g.self.field[0].ready){
    play(id,'attack',0,0)
    hit=true
   }
   if(!game(id).result)play(id,'endTurn')
  }
  assert.ok(hit)
- assert.equal(game('b').round,15)
+ assert.ok([game('b').self,game('b').other].some(p=>p.castle.life===0))
  assert.throws(()=>play('a','endTurn'))
 })
 test('baralho personalizado usa somente cartas do catálogo e oculta a lista',()=>{

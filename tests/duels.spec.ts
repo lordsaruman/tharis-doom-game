@@ -62,3 +62,44 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   await expect(page.getByLabel('Selecionar baralho')).toHaveValue('0')
  }finally{await guest.close()}
 })
+
+test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
+ test.skip(info.project.name!=='desktop')
+ const guest=await browser.newPage({viewport:{width:1600,height:1000}})
+ try{
+  for(const user of [page,guest]){
+   await user.goto('/')
+   await user.getByText('Explorar demonstração').click()
+   await user.getByRole('button',{name:'PvP',exact:true}).click()
+   await user.getByText('Preparar baralho').click()
+   for(const name of ['Noviça da Primeira','Santuário de Helm','Barreira']){
+    await user.getByLabel('Pesquisar cartas').fill(name)
+    await user.locator('.draftArt').first().click()
+   }
+   await user.getByText('Usar baralho').click()
+  }
+  await page.getByText('Criar sala').click()
+  await guest.getByText('Entrar com código').click()
+  await guest.getByLabel('Código da sala').fill(await page.locator('output').innerText())
+  await guest.getByText('Entrar na sala').click()
+  for(const user of [page,guest])await user.getByText('Confirmar duelo').click()
+  await page.getByRole('button',{name:/^Noviça .*Custo/}).click()
+  await page.getByText('Guarnecer').click()
+  await page.getByText(/Sentinela · impede/).click()
+  await expect(guest.locator('.redKeep')).toContainText('Sentinela')
+  for(let r=1;r<=3;r++){
+   for(const user of [page,guest]){
+    await expect(user.getByText('Seu turno',{exact:true})).toBeVisible()
+    await user.getByText('Passar o turno').click()
+   }
+   if(r===2){
+    await page.getByRole('button',{name:/^Barreira · Custo/}).click()
+    await page.locator('.spellOptions button').first().click()
+    await expect(guest.locator('.redKeep')).toContainText('Barreira')
+   }
+  }
+  await page.getByRole('button',{name:/^Santuário de Helm · Custo/}).click()
+  await page.getByText(/Construir · ativa/).click()
+  await expect(guest.locator('.redKeep')).toContainText('Santuário de Helm')
+ }finally{await guest.close()}
+})

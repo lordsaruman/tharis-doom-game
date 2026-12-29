@@ -34,7 +34,7 @@ await withRenderer(manager,async render=>{
   const {png,asset}=output
   writeFileSync('public/catalog/'+asset+'.png',png)
   const card={id,asset,version:sha(raw)}
-  for(const key of ['name','type','rarity','faction','cost','effect','flavor','alignment','life','power','defense']){
+  for(const key of ['name','type','trait','rarity','faction','cost','effect','flavor','alignment','life','power','defense']){
    const v=c[key]
    card[key]=typeof v==='number'||typeof v==='string'&&v!=='null'?String(v):''
   }

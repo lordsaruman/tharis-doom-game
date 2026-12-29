@@ -3,26 +3,33 @@ import {randomInt} from 'node:crypto'
 import {lockReason} from '../src/forgeRules.js'
 import * as engine from './arena-engine.mjs'
 
+import {castleExposed,siege,canAct} from './castle.mjs'
+import {guard} from './guard.mjs'
+import {cast,choices,awaken} from './spells.mjs'
+const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
-const pool=catalog
- .filter(c=>c.type==='Criatura'&&/^[a-f0-9]{64}$/.test(c.asset))
- .map(c=>({id:c.id,name:c.name,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
+const all=catalog
+ .filter(c=>(c.type==='Criatura'||registry[c.id]&&registry[c.id].effect!=='calamity')&&/^[a-f0-9]{64}$/.test(c.asset))
+ .map(c=>({id:c.id,name:registry[c.id]?.title??c.name,effect:registry[c.id]?.effect,
+  kind:c.type==='Criatura'?'creature':c.type==='Construção'?'building':'spell',
+  traits:(c.trait||'').split(',').map(t=>t.trim().toUpperCase()),alignment:c.alignment,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
  .sort((a,b)=>a.cost-b.cost)
 
+const pool=all.filter(c=>c.kind==='creature')
 export function prepareDeck(entries){
  if(!entries||Array.isArray(entries)||typeof entries!=='object')throw Error('Baralho inválido.')
  const selected=[],cards=[]
  for(const [id,n] of Object.entries(entries)){
-  const card=pool.find(c=>c.id===id)
+  const card=all.find(c=>c.id===id)
   const original=catalog.find(c=>c.id===id)
-  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Use apenas criaturas disponíveis no catálogo de teste.')
+  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Carta indisponível ou quantidade inválida. Calamidade aguarda regras.')
   const reason=lockReason(selected,original)
   if(reason)throw Error(reason)
   selected.push(original)
   for(let i=0;i<n;i++)cards.push(card)
  }
- if(!cards.length)throw Error('Escolha pelo menos uma criatura.')
+ if(!cards.length)throw Error('Escolha pelo menos uma carta.')
  return cards
 }
 
@@ -36,36 +43,54 @@ function sampleDeck(index){
 }
 
 export function startDuel(a,b){
- const state=engine.createState({playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:15})
+ const state=engine.createState({playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
  engine.startMatch(state)
  return {state,version:0,last:'Duelo iniciado'}
 }
 
-export function command(duel,side,{version,move,from,to}){
+export function command(duel,side,request){
+ const {version,move,from,to}=request
  const s=duel.state
  if(version!==duel.version||s.active!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
- const labels=new Map([['summon','Invocação'],['move','Movimento'],['swap','Troca'],['attack','Ataque'],['endTurn','Fim do turno']])
- if(!labels.has(move))throw Error('Comando desconhecido.')
+ if(s.pending&&move!=='resolve')throw Error('Conclua a magia antes de continuar.')
  const next=structuredClone(s)
- let events
+ let last
  try{
-  events=move==='attack'?engine.attack(next,side,from,to):engine[move](next,side,from,to)
+  if(move==='cast'||move==='resolve')last=cast(next,side,request)
+  else if(move==='wake')last=awaken(next,side,from,to)
+  else if(['guardHand','guardField','guardMode','deploy'].includes(move))last=guard(next,side,request)
+  else if(move==='siege'){
+   const [{damage,counter}]=siege(next,side,from,engine.effectiveStats)
+   last='Castelo −'+damage+(counter?' · Revide '+counter:'')
+  }else{
+   const labels=new Map([['summon','Invocação'],['move','Movimento'],['swap','Troca'],['attack','Ataque'],['endTurn','Fim do turno']])
+   if(!labels.has(move))throw Error()
+   const events=engine[move](next,side,from,to)
+   const values=events.filter(e=>e.type==='creature.damaged').map(e=>e.damage)
+   last=labels.get(move)+(values.length?' · Dano e revide '+values.join(' / '):'')
+  }
  }catch{throw Error('Ação indisponível. Confira o alvo, o turno e os suprimentos.')}
  duel.state=next
  duel.version++
- const damage=events.filter(e=>e.type==='creature.damaged').map(e=>e.damage)
- duel.last=labels.get(move)+(damage.length?' · Dano e revide '+damage.join(' / '):'')
+ duel.last=last
 }
 
 export function view({state:s,version,last},side){
  const opposing=side==='player'?'enemy':'player'
+ const turn=s.phase==='playing'&&s.active===side
  function publicSide(id){
   const p=s.players[id]
   return {supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
-   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:u.ready,
+   castle:{...p.castle,target:castleExposed(p)},guard:p.field[10]?p.guard:null,
+   buildings:p.buildings.map(b=>({name:b.card.name,active:b.activeRound<=s.round})),
+   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:canAct(u),
+    states:[u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
- return {version,last,turn:s.phase==='playing'&&s.active===side,round:s.round,
+ const labels=effect=>choices(s,side,effect).map(o=>o.label)
+ return {version,last,turn,round:s.round,
+  pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
   result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
-  self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c)}))}
+  self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
+   choices:c.effect&&turn&&!s.pending?labels(c.effect):undefined}))}
 }

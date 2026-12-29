@@ -1,0 +1,74 @@
+{
+  "0554255e-1462-42ff-94a1-221dc1363088": {
+    "effect": "sleep",
+    "title": "Sono"
+  },
+  "06d64390-a1aa-48e4-b987-c5bfb9098d6b": {
+    "effect": "judgment",
+    "title": "Castigo Divino"
+  },
+  "296b5ff1-90f7-4d68-8dbe-734b6fc07120": {
+    "effect": "rescue",
+    "title": "Resgate"
+  },
+  "2c97c92c-b7d8-467c-b9da-d982631b4e5e": {
+    "effect": "calamity",
+    "title": "Calamidade"
+  },
+  "441dda81-c897-4946-bb40-d5d842d22fa0": {
+    "effect": "knowledge",
+    "title": "Absorver Conhecimento"
+  },
+  "45352fae-a572-4dc7-a6d2-9644cc5e53a8": {
+    "effect": "blades",
+    "title": "Escudo de Lâminas"
+  },
+  "6f383de4-2d33-4811-a40a-35bbe86acff0": {
+    "effect": "pierce",
+    "title": "Magia Perfurante"
+  },
+  "7c789abd-7b71-48df-a710-1cc54463e97c": {
+    "effect": "barrier",
+    "title": "Barreira"
+  },
+  "7ea07f62-5809-4884-997f-a9eba877c8fe": {
+    "effect": "dome",
+    "title": "Domo de Platina"
+  },
+  "8dd97476-7e30-4adf-9885-c20fa5a4b057": {
+    "effect": "dead",
+    "title": "Animar os Mortos"
+  },
+  "93627fc2-0d3c-43c8-89c8-6ba3876451a4": {
+    "effect": "ray",
+    "title": "Raio de Gelo"
+  },
+  "9dc1c51b-312d-43ae-be0f-08e2742a200a": {
+    "effect": "blast",
+    "title": "Explosão de Gelo"
+  },
+  "d5649f43-96c8-4b50-b3e8-b689827ab027": {
+    "effect": "storm",
+    "title": "Tempestade de Gelo"
+  },
+  "ebf6ddbc-6c92-4840-b3c9-bf1a4d9f4798": {
+    "effect": "copy",
+    "title": "Doppelganger"
+  },
+  "f72b3c30-a788-47fd-9aa8-650945432db2": {
+    "effect": "intercede",
+    "title": "Interceder aos Deuses"
+  },
+  "fd0c2129-9030-4be4-9cf7-0e0bdaec79a3": {
+    "effect": "protect",
+    "title": "Protetores do Bastião"
+  },
+  "796b661b-64a3-4804-bc10-b328319f8ff3": {
+    "effect": "fort",
+    "title": "Forte Radiante"
+  },
+  "c508b572-ca61-4889-9fec-9ccfaf1b6135": {
+    "effect": "sanctuary",
+    "title": "Santuário de Helm"
+  }
+}

@@ -1,0 +1,174 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {startDuel,view,command,prepareDeck} from './battle.mjs'
+import {cast,choices} from './spells.mjs'
+import {checkCastles,damage,sweep} from './castle.mjs'
+import {effectiveStats} from './arena-engine.mjs'
+const registry=JSON.parse(readFileSync('src/battleCards.json'))
+const id=key=>Object.keys(registry).find(k=>registry[k].effect===key)
+function fixture(){
+ const d=startDuel(0,1),s=d.state,p=s.players.player,q=s.players.enemy
+ p.supplies=q.supplies=100
+ const play=(move,from,to,mode)=>command(d,d.state.active,{version:d.version,move,from,to,mode})
+ let n=0
+ const unit=(life=6,extra={})=>({life,ready:true,card:{name:'Teste',kind:'creature',attack:4,defense:2,life,cost:2,instanceId:'unit'+n++,...extra}})
+ const spell=key=>({...prepareDeck({[id(key)]:1})[0],instanceId:key+n++})
+ function use(key,to=0,die=10){
+  p.hand=[spell(key)]
+  cast(s,'player',{move:'cast',from:0,to},()=>die)
+ }
+ const resolve=to=>cast(s,'player',{move:'resolve',to})
+ return {s,p,q,d,play,unit,use,resolve,spell}
+}
+test('50 PV, sem limite de rodadas, destruição e empate',()=>{
+ const {d,p,q,unit,play}=fixture()
+ assert.equal(q.castle.life,50);assert.equal(d.state.maxRounds,null)
+ p.field[0]=unit(5,{attack:7});q.castle.life=7
+ play('siege',0)
+ assert.equal(view(d,'player').result,'Vitória')
+ d.state.players.player.castle.life=0
+ checkCastles(d.state)
+ assert.equal(view(d,'enemy').result,'Empate')
+})
+test('guarnição: Sentinela, Protetor, Vingador e ATIRADOR',()=>{
+ for(const mode of ['Sentinela','Protetor','Vingador','ATIRADOR']){
+  const {p,q,d,unit,play}=fixture()
+  p.field[0]=unit(6,{traits:[mode]});q.field[10]=unit();q.guard=mode==='ATIRADOR'?'Vingador':mode
+  if(mode==='Sentinela'){assert.throws(()=>play('siege',0));play('attack',0,10);continue}
+  play('siege',0)
+  assert.equal(d.state.players.enemy.castle.life,mode==='Protetor'?48:46)
+  assert.equal(d.state.players.player.field[0].life,mode==='Vingador'?4:6)
+ }
+})
+test('guarnecer, trocar modo e sair consomem ação',()=>{
+ const {p,d,unit,play}=fixture()
+ p.field[1]=unit()
+ play('guardField',1,0,'Sentinela')
+ assert.throws(()=>play('guardMode',10,0,'Protetor'))
+ play('endTurn');play('endTurn');play('guardMode',10,0,'Vingador')
+ assert.throws(()=>play('deploy',10,0))
+ play('endTurn');play('endTurn');play('deploy',10,0)
+ assert.equal(d.state.players.player.field[0].ready,false)
+})
+test('Domo protege até o próximo turno do lançador',()=>{
+ const {p,q,d,unit,play,use}=fixture()
+ use('dome');q.field[0]=unit();play('endTurn');play('siege',0)
+ assert.equal(d.state.players.player.castle.life,50)
+ play('endTurn');assert.ok(!d.state.players.player.castle.dome)
+})
+test('Barreira, Protetores e Escudo de Lâminas',()=>{
+ const {p,s,d,unit,play,use}=fixture()
+ p.field[0]=unit();p.field[1]=unit();p.field[5]=unit()
+ use('barrier');use('protect');use('blades')
+ assert.equal(effectiveStats(s,'player',0).defense,4)
+ assert.equal(damage(s,'player',p.field[0],0),0)
+ assert.equal(damage(s,'player',p.field[0],5),0)
+ assert.equal(damage(s,'player',p.field[0],1),1)
+ assert.ok(!p.field[5].shieldUntil)
+ play('endTurn');play('endTurn')
+ assert.ok(!d.state.players.player.field[1].shieldUntil)
+ assert.equal(effectiveStats(d.state,'player',0).defense,4)
+})
+test('Forte e Santuário ativam na próxima rodada, aplicam bônus e respeitam dois espaços',()=>{
+ const {p,q,d,play,unit,use,spell}=fixture()
+ p.field[0]=unit();q.field[0]=unit(9,{alignment:'Sombra'})
+ use('fort');use('sanctuary')
+ assert.equal(effectiveStats(d.state,'player',0).defense,2)
+ p.hand=[spell('fort')];assert.throws(()=>play('cast',0,0))
+ play('endTurn');play('endTurn')
+ assert.equal(effectiveStats(d.state,'player',0).defense,3)
+ play('attack',0,0)
+ assert.equal(d.state.players.enemy.field[0].life,2)
+})
+test('Raio, Tempestade e Castigo Divino separam dano de destruição',()=>{
+ const {p,q,unit,use}=fixture()
+ q.field[0]=unit();q.field[1]={...unit(),barrier:true};q.field[2]={...unit(),shadows:true}
+ use('ray');assert.equal(q.field[0].life,4)
+ use('storm');assert.deepEqual(q.field.slice(0,3).map(u=>u.life),[1,6,3])
+ use('fort');p.field[0]={...unit(),barrier:true};use('judgment')
+ assert.equal(p.buildings.length,0);assert.ok([...p.field,...q.field].every(u=>!u))
+})
+test('Magia Perfurante permanece e só o primeiro alvo retalia',()=>{
+ const {p,q,unit,use,d,play}=fixture()
+ p.field[0]=unit();q.field[0]=unit();q.field[5]=unit()
+ use('pierce');play('attack',0,0)
+ assert.equal(d.state.players.player.field[0].life,4)
+ assert.ok(d.state.players.player.field[0].pierce)
+ assert.equal(d.state.players.enemy.field[5].life,2)
+})
+test('Sono usa o orçamento de Vida, despertar gasta ação e a escolha é privada',()=>{
+ const {s,d,q,use,unit,resolve,play}=fixture()
+ q.field[0]=unit(3);q.field[1]=unit(4)
+ use('sleep',0,6)
+ assert.equal(view(d,'enemy').pending,undefined)
+ assert.throws(()=>play('endTurn'));resolve(0);assert.equal(s.pending,undefined)
+ play('endTurn');assert.equal(d.state.players.enemy.field[0].ready,false)
+ play('wake',1,0)
+ assert.ok(d.state.players.enemy.field[0].ready);assert.ok(!d.state.players.enemy.field[1].ready)
+})
+test('Explosão exige vizinhos ortogonais, Resgate limpa atordoamento',()=>{
+ const {s,p,q,unit,use,play,d}=fixture()
+ q.field[4]=unit();q.field[5]=unit()
+ assert.equal(choices(s,'player','blast').length,0)
+ q.field[9]=unit();use('blast')
+ assert.ok(q.field[9].stun&&q.field[4].stun)
+ p.field[0]={...unit(),stun:true}
+ use('rescue');assert.ok(!p.field[0].stun)
+ play('endTurn');assert.ok(!d.state.players.enemy.field[4].ready)
+ play('endTurn');play('endTurn');assert.ok(d.state.players.enemy.field[4].ready)
+})
+test('Doppelganger respeita custo e libera ao morrer',()=>{
+ const {s,p,q,unit,use}=fixture()
+ q.field[0]=unit(5,{cost:7});assert.equal(choices(s,'player','copy').length,0)
+ q.field[1]=unit();use('copy')
+ assert.ok(q.field[1].captive);p.field[0].life=0;sweep(s);assert.ok(!q.field[1].captive)
+ assert.equal(p.graveyard.at(-1).effect,'copy')
+})
+test('Animar os Mortos ocupa até dois espaços e cria Esqueletos 2/1/1',()=>{
+ const {p,use,resolve}=fixture()
+ use('dead');resolve(0)
+ for(const u of p.field.slice(0,2))assert.deepEqual([u.card.attack,u.card.defense,u.life,u.ready],[2,1,1,false])
+})
+test('Absorver Conhecimento não revela a busca ao adversário',()=>{
+ const {d,p,use,spell,resolve}=fixture()
+ p.deck.push(spell('ray'));use('knowledge')
+ assert.equal(view(d,'player').pending.choices.length,1);assert.ok(!view(d,'enemy').pending)
+ resolve(0);assert.equal(p.deck[0].effect,'ray')
+})
+test('Interceder falha em 7, destrói em 8 e compra em 10',()=>{
+ const {s,p,q,use,resolve,unit}=fixture()
+ q.field[0]=unit()
+ use('intercede',0,7);assert.ok(!s.pending)
+ use('intercede',0,8);resolve(0);assert.equal(q.field[0],null)
+ use('intercede');resolve(0);assert.equal(p.hand.length,1)
+})
+test('Calamidade indisponível e comando inválido sem gasto',()=>{
+ assert.throws(()=>prepareDeck({[id('calamity')]:1}))
+ const {d,p,spell,play}=fixture()
+ p.hand=[spell('ray')]
+ const before=structuredClone(d)
+ assert.throws(()=>play('cast',0,0));assert.throws(()=>play('summon',0,1))
+ assert.deepEqual(d,before)
+})
+
+import {enterField} from './castle.mjs'
+test('Escudo Divino restaura a barreira e Barreira Mágica é consumida primeiro',()=>{
+ const {p,q,unit,use,play,d}=fixture()
+ q.field[0]=enterField({...unit().card,traits:['ESCUDO DIVINO','BARREIRA MAGICA']},'enemy')
+ use('ray')
+ assert.ok(q.field[0].barrier&&!q.field[0].magicBarrier)
+ use('ray')
+ assert.ok(!q.field[0].barrier)
+ p.supplies=1
+ play('endTurn')
+ assert.ok(d.state.players.enemy.field[0].barrier)
+})
+test('Demolição envia a construção ao cemitério de seu dono',()=>{
+ const {q,spell,use,resolve}=fixture()
+ const card=spell('fort')
+ q.buildings.push({card,activeRound:1})
+ use('intercede',0,8)
+ resolve(0)
+ assert.equal(q.graveyard.at(-1),card)
+})

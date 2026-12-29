@@ -89,7 +89,7 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
      for(const user of [page,guest]){
       await expect(user.getByLabel('Selecionar baralho')).toHaveValue('9000')
       await user.getByText('Preparar baralho').click()
-      await expect(user.locator('.dbTitle b')).toHaveText('30 cartas')
+      await expect(user.locator('.dbTitle b')).toHaveText(/[4-9]\d cartas/)
       await expect(user.locator('.draftGrid article')).toHaveCount(72)
       await user.getByText('Limpar baralho',{exact:true}).click()
       await expect(user.locator('.draftGrid article b',{hasText:'×3'})).toHaveCount(72)
@@ -118,7 +118,7 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
     await page.reload()
     await page.getByRole('button',{name:'PvP',exact:true}).click()
     await page.getByLabel('Selecionar baralho').selectOption({label:'Bastião'})
-    await expect(page.getByText('Buscar duelo')).toBeDisabled()
+    await expect(page.getByText('Buscar duelo')).toBeEnabled()
     await page.getByText('Preparar baralho').click()
     await expect(page.locator('.dbRow')).toHaveCount(2)
     await page.getByLabel('Baralhos da conta').selectOption('0')

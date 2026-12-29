@@ -7,7 +7,7 @@ const repo='lordsaruman/tharis-doom-library'
 const ref='https://api.github.com/repos/'+repo+'/git/ref/heads/preview/library-v1'
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const valid=ok=>{if(!ok)throw Error('Publicação inválida')}
-const fields='name type rarity faction cost effect flavor alignment life power defense'.split(' ')
+const fields='name type trait rarity faction cost effect flavor alignment life power defense'.split(' ')
 async function read(url){
  const r=await fetch(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!r.ok)throw Error('Library HTTP '+r.status)
