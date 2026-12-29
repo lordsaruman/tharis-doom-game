@@ -1,5 +1,5 @@
 export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{deckFocus?:{x:number,y:number,zoom:number}}
-export const revision='074ca18d389751c74b87a2ada202710c1e616940'
+export const revision='8193fd2d9826737f0a4f31dfc5d71b71f8b9f5ff'
 export function decode(input:{revision:string,cards:Card[]}){
  if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()

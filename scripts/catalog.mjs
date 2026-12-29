@@ -5,7 +5,7 @@ import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {withRenderer} from './forge-render.mjs'
 import {gallery} from './sync-library.mjs'
 const [manager,library]=process.argv.slice(2)
-const revision='074ca18d389751c74b87a2ada202710c1e616940'
+const revision='8193fd2d9826737f0a4f31dfc5d71b71f8b9f5ff'
 const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{maxBuffer:32e6})
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
 assert(git(library,'rev-parse','HEAD').toString().trim()===revision&&!git(library,'status','--porcelain').length,'Library checkout')
@@ -38,6 +38,7 @@ await withRenderer(manager,async render=>{
    const v=c[key]
    card[key]=typeof v==='number'||typeof v==='string'&&v!=='null'?String(v):''
   }
+  if(c.deckFocus)card.deckFocus=c.deckFocus
   cards.push(card)
  }
  writeFileSync('public/catalog/index.json',JSON.stringify({revision,cards}))
