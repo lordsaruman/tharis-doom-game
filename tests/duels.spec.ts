@@ -62,7 +62,7 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   for(let turn=0;turn<20;turn++){
    const user=users[turn%2]
    await expect(user.getByText('Seu turno',{exact:true})).toBeVisible()
-   const available=user.locator('.battleHand button:enabled').first()
+   const available=user.locator('.battleHand button.canPlay').first()
    if(await available.count()){
     await available.click()
     await user.getByRole('button',{name:/^Aliado 1 · Livre/}).click()
@@ -158,8 +158,7 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await guest.screenshot({path:info.outputPath('forecast.png')})
   await guest.locator('.redKeep .guardSlot').click()
   await expect(page.locator('.forecastLines')).toContainText('Após revide')
-  await page.getByText('Passar resposta').click()
-  await guest.getByText('Passar resposta').click()
+  // Sem respostas legais, os dois passes são automáticos.
   await expect(page.locator('.responseBox')).toHaveCount(0)
   await expect(guest.locator('.battleNote')).toContainText('Ataque')
   await page.getByText('Crônicas',{exact:true}).click()

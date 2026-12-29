@@ -20,7 +20,7 @@ dialog.pvpHall:has(.battle){
  height:100%;aspect-ratio:889/1770;border:1px solid #f6c57963;border-radius:.4cqw;
  background:#10080015;box-shadow:inset 0 0 .3cqw #190c0455
 }
-.battle .lane button:not(:disabled){box-shadow:0 0 .7cqw #ffd552;border-color:#ffdf84}
+.battle .lane button:not(:disabled,[aria-disabled=true]){box-shadow:0 0 .7cqw #ffd552;border-color:#ffdf84}
 .battle .lane button[aria-pressed=true]{outline:2px solid #70faff}
 .battle .lane img,.battleHand img{width:100%;height:100%;display:block;border-radius:inherit;object-fit:cover;object-position:center top}
 .battle .lane b{position:absolute;inset:auto -12% 0;background:#110903ec;color:#fff1ba;font-size:.84cqw;border:1px solid #a46d34;white-space:nowrap}
@@ -185,4 +185,37 @@ dialog.pvpHall:has(.battle){
  .battle .responseBox button{display:block;width:100%;background:#4b1c0a;color:#ffe0a2;border:1px solid #dfa849;padding:.5em .15em;font:inherit;cursor:pointer;margin-top:.32em}
  .battle .responseBox button:disabled{opacity:.6}
  .battle .responseBox button:enabled:hover{background:#823010}
+}
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .battleHand button[aria-disabled=true]{filter:brightness(.74)}
+ .battle .battleHand button.canPlay[aria-pressed=false]{box-shadow:0 0 .16cqw .15cqw #bafff3,0 0 .88cqw .36cqw #00bddb}
+ .battle .arenaScene .battleHand button:is(:hover,:focus-visible){
+  top:68%;aspect-ratio:1/2;transform:translateX(-50%)!important;z-index:9
+ }
+ .battle .battleHand button:is(:hover,:focus-visible) img{object-fit:contain;object-position:center}
+ .battle .battleHand button:hover:after{content:"";position:absolute;inset:98% 0 -18%}
+ .battle .battleHand button,.battle .lane button,.battle .guardSlot{user-select:none}
+ .battle .battleHand img,.battle .lane img,.battle .guardSlot img{-webkit-user-drag:none;pointer-events:none}
+ .battle .arenaScene .lane button:has(img),.battle .boardV6 .fortress .guardSlot:has(img){
+  overflow:hidden;background:#170f09;border:2px ridge #ce9d55
+ }
+ .battle .arenaScene .lane button img,.battle .boardV6 .fortress .guardSlot img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;scale:1.57;transform-origin:50% 10%
+ }
+ .battle .arenaScene .lane button b{bottom:0;left:0;width:100%;padding:.16cqw 0;background:#140c05ed;color:#ffebae;font-size:.78cqw;text-align:center}
+ .battle .boardV6:is(.arenaScene):before,.battle .boardV6:is(.arenaScene):after{
+  content:"";position:absolute;top:15%;bottom:15%;width:11.35%;pointer-events:none;
+  background:linear-gradient(#5b130dc9,#2b0909d9 47%,#ffce78 48%,#528dde 49%,#091e35e8 51%,#143452db),url('/pvp/marmore.png') center/cover;
+  border:2px ridge #b48241;border-radius:1cqw;box-shadow:inset 0 0 1cqw black,0 0 .45cqw black
+ }
+ .battle .boardV6.arenaScene:before{left:16.6%}
+ .battle .boardV6.arenaScene:after{right:16.6%}
+ .battle .boardV6.arenaScene{isolation:isolate}
+ .battle .boardV6.arenaScene:is(.arenaScene):before,.battle .boardV6.arenaScene:after{z-index:-1}
+ .battle .boardV6 .pile{z-index:1;box-shadow:0 0 .6cqw #080402,inset 0 0 0 .11cqw #c59750;border-radius:.38cqw}
+ .battle .boardV6 .opposing .grave,.battle .boardV6 .personal .deck{left:20%}
+ .battle .boardV6 .opposing .deck,.battle .boardV6 .personal .grave{left:80%}
+ .battle .boardV6 .west{left:25.55%}
+ .battle .boardV6 .east{left:74.45%}
 }

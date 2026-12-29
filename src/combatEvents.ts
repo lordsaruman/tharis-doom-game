@@ -67,7 +67,10 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     const dest=draw?hand?.lastElementChild:at
     if(!origin||!dest)return
     const b=dest.getBoundingClientRect(),a=origin.getBoundingClientRect()
-    const start=e.type==='SUMMON'?new DOMRect(a.left+a.width/2-b.width/2,a.top,b.width,b.height):a
+    const saved=e.own&&scene?.dataset.handOrigin
+    const start=e.type!=='SUMMON'?a:saved?new DOMRect(...JSON.parse(saved)):
+     new DOMRect(a.left+(a.width-b.width)/2,e.own?a.bottom-b.height:a.top,b.width,b.height)
+    if(e.own&&e.type==='SUMMON'&&scene)delete scene.dataset.handOrigin
     const dx=b.left+b.width/2-start.left-start.width/2,dy=b.top+b.height/2-start.top-start.height/2
     const ghost=make('img',start) as HTMLImageElement
     ghost.src=draw?'/arena/arena-verso-carta-v3.webp':'/catalog/'+e.image+'.png'
