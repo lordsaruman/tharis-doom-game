@@ -102,7 +102,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
  },[session])
 
- if(editing)return <Preparation account={account} draft={draft} back={()=>prepare(false)} save={d=>{
+ if(editing)return <Preparation hud={children} account={account} draft={draft} back={()=>prepare(false)} save={d=>{
   save(d);choose('9999');report('');prepare(false)
  }}/>
  if(state.battle)return <BattleBoard key={state.match} game={state.battle}

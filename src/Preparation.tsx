@@ -3,10 +3,18 @@ import {catalog,fold,type Card} from './catalog'
 import {lockReason} from './forgeRules'
 import type {Account} from './identity'
 import './preparation.css'
+import {DeckEditor} from './DeckEditor'
 
 export type Draft={name:string,entries:Record<string,number>}
 
-export function Preparation({account,draft,save,back}:{account:Account|null,draft?:Draft,save:(draft:Draft)=>void,back:()=>void}){
+export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,account:Account|null,draft?:Draft,save:(draft:Draft)=>void,back:()=>void}){
+ const [desktop,setDesktop]=useState(()=>matchMedia('(min-width:841px) and (orientation:landscape)').matches)
+ useEffect(()=>{
+  const media=matchMedia('(min-width:841px) and (orientation:landscape)')
+  const sync=()=>setDesktop(media.matches)
+  media.addEventListener('change',sync)
+  return ()=>media.removeEventListener('change',sync)
+ },[])
  const [all,load]=useState<Card[]|null>(null)
  const [failed,fail]=useState(false)
  const [text,search]=useState('')
@@ -41,6 +49,9 @@ export function Preparation({account,draft,save,back}:{account:Account|null,draf
   }
   edit(next)
  }
+ if(desktop)return <DeckEditor {...{hud,cards,chosen,entries,total,owned,change,fill,name,rename,back,text,search}}
+  status={failed?'Catálogo indisponível.':!all?'Carregando criaturas…':!cards.length?'Nenhuma criatura disponível nesta coleção.':''}
+  clear={()=>edit({})} save={()=>save({name:name.trim(),entries:Object.fromEntries(chosen.map(c=>[c.id,entries[c.id]]))})}/>
  return <section className="prepare">
   <span id="title" hidden>PvP</span>
   <div className="prepareHead">

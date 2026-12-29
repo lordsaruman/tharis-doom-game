@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+<style>#right:target ~ g{transform:translateX(60px) scaleX(-1)}</style><view id="right"/>
+<linearGradient id="gold" x2=".7" y2=".8"><stop stop-color="#533311"/><stop offset=".25" stop-color="#ffe29b"/><stop offset=".38" stop-color="#b26c19"/><stop offset=".53" stop-color="#ffdc71"/><stop offset=".75" stop-color="#5a2805"/><stop offset="1" stop-color="#e5ae44"/></linearGradient>
+<g fill="url(#gold)" stroke="#512504"><path d="M6 58Q12 22 2 2Q22 12 58 6L30 13Q13 13 13 30Z"/><path d="M8 44Q30 40 19 26Q12 25 17 33Q6 28 20 20Q28 6 33 17Q25 12 26 19Q40 30 44 8Q51 34 28 28Q34 51 8 44Z"/><path d="M4 4L16 8L19 19L8 16Z" fill="#960e05" stroke="#ffc859"/></g></svg>
