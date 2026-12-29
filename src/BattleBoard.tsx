@@ -1,17 +1,30 @@
 import {useState,useRef} from 'react'
 import './battle.css'
+import './combatUX.css'
+import {useCombatEvents,type CombatEvent,type Speed} from './combatEvents'
+import {unlockSound} from './pe-combat.js'
+import {Chronicles,Opening,Inspection} from './CombatPanels'
 
-type Card={quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
+export type Card={description?:string,traits?:string[],maxLife?:number,base?:{attack:number,defense:number,life:number},modifiers?:{attack?:number,defense?:number,life?:number}[],quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
 type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
-type Side={quick:(Quick|{hidden:true}|null)[],castle:{life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={response?:{label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
-export type Play={move:'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
+type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
+export type Battle={reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
 
 export function BattleBoard({game,opponent,send,leave,pending,message}:{
  game:Battle,opponent:string,send:(play:Play)=>void,leave:()=>void,pending:boolean,message:string
 }){
+ const root=useRef<HTMLElement>(null)
+ const [history,showHistory]=useState(false)
+ const [large,inspectCard]=useState<Card|null>(null)
+ const [speed,setSpeed]=useState<Speed>('normal')
+ const [sound,setSound]=useState(false)
+ useCombatEvents(root,game.events??[],game.version,speed,sound)
+ function inspectAction(card:Card|null){
+  return {onContextMenu:(e:React.MouseEvent)=>{if(card){e.preventDefault();inspectCard(card)}}}
+ }
  const [selection,set]=useState<{version:number,pick:Pick|null}|null>(null)
  const camera=useRef<HTMLDivElement>(null)
  const [zoom,scale]=useState(100)
@@ -26,6 +39,8 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const can=game.turn&&!pending&&!game.pending&&!windowState
  const v6=game.board?.version==='V6'
  const hand=pick?.kind==='hand'?game.hand[pick.index]:null
+ const playable=(c:Card)=>!!can&&(c.quickMagic?game.self.quick.includes(null):
+  c.cost<=game.self.supplies&&(c.kind==='creature'?game.self.field.some((u,i)=>!u&&(i===10||!v6||i!==2&&i!==7)):!!c.choices?.length))
  const attacker=pick?.kind==='field'&&pick.index!==10
  const [guardMenu,openGuard]=useState<number|null>(null)
  function choose(kind:Pick['kind'],index:number){
@@ -40,7 +55,9 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    const allowed=enemy?attacker&&c?.target:
     hand?hand.kind==='creature'&&!c:pick?!c||pick.index!==10&&c.ready:c?.ready
    const label=(enemy?'Rival ':'Aliado ')+number+(c?' · '+c.name+' · '+stats(c):' · Livre')
-   return <button key={i} aria-label={label} title={label} aria-pressed={selected}
+   return <button key={i} {...inspectAction(c)} data-side={enemy?'other':'self'} data-place={i}
+    className={[c?.states?.includes('Sombras')?'inShadows':'',can&&!enemy&&c?.ready?'td-combat-ready':'',can&&enemy&&allowed?'targetable':''].join(' ')}
+    aria-label={label} title={label} aria-pressed={selected}
     onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)} disabled={!can||!allowed} onClick={()=>{
      if(!pick||selected)choose('field',i)
      else send({move:enemy?'attack':pick.kind==='hand'?'summon':pick.index===10?'deploy':c?'swap':'move',from:pick.index,to:i})
@@ -53,12 +70,14 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   const g=p.field[10]
   const target=can&&attacker&&enemy
   return <div className={'fortress '+(enemy?'redKeep':'blueKeep')}>
-   <button className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
+   <button data-side={enemy?'other':'self'} data-place="castle" className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
     {v6?<><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M3 5h4v4h4V5h4v10l-2 2v4h4V3h6v18h4v-4l-2-2V5h4v4h4V5h4v10l-2 2v15h3v3H2v-3h3V17l-2-2ZM16 33h8v-6a4 4 0 0 0-8 0ZM8 22h3v-5H8ZM29 22h3v-5h-3Z"/></svg><small>{enemy?'Castelo rival':'Seu castelo'}</small></>:<>♜ {enemy?'Castelo rival':'Seu castelo'} · </>}{p.castle.life}/{p.castle.max}
     <meter min="0" max={p.castle.max} value={p.castle.life}/>
     {(p.castle.dome||!p.castle.target)&&<span className="protection">{p.castle.dome?'Domo de Platina':'Protegido'}</span>}
    </button>
-   <button className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
+   {p.castle.runes&&<div className="runestones" aria-label="Runas do castelo">{p.castle.runes.map(r=>
+    <i key={r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
+   <button {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
     {v6&&g?<><img src={'/catalog/'+g.fieldImage+'.png'} alt={g.name}/><b>{p.guard}<br/>{stats(g)}</b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>
@@ -104,8 +123,9 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  }
  const selected=pick&&(pick.kind==='hand'?game.hand[pick.index]:game.self.field[pick.index])
  const detail=inspect||selected
- return <section className="battle" aria-label={'Arena PvP contra '+opponent}>
+ return <section ref={root} className="battle" data-speed={speed} onKeyDown={e=>{if(e.key==='Escape'){inspectCard(null);showHistory(false);configure(false)}}} aria-label={'Arena PvP contra '+opponent}>
   <span id="title" hidden>PvP</span>
+  <div className="td-v6-effects" aria-hidden="true"/>
   <div className="arenaCamera" ref={camera}>
    <div className={v6?"arenaScene boardV6":"arenaScene"} style={{width:zoom+'%'}}>
     <img className="enemyBanner" src="/arena/baldurs-gate.png" alt={opponent}/>
@@ -120,30 +140,37 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     {castle(game.self,false)}{castle(game.other,true)}
     <div className="roundPanel">Rodada<strong>{game.round}</strong></div>
     <div role="status" className={'turnPanel '+(game.turn?'blue':'red')}>
-     {game.result||(windowState?(windowState.priority?'Sua resposta':'Aguardando') :game.turn?'Seu turno':'Turno do rival')}
+     {game.result||(game.opening?'Preparação':windowState?(windowState.priority?'Sua resposta':'Aguardando') :game.turn?'Seu turno':'Turno do rival')}
     </div>
     <button className="passFlag" disabled={!can} onClick={()=>send({move:'endTurn'})}>
      <span>Passar o turno</span>
     </button>
     <div className="battleHand" aria-label="Sua mão">
      {game.hand.map((c,i)=>
-      <button key={i} aria-label={c.name+' · Custo '+c.cost} title={c.name+' · '+stats(c)}
+      <button key={i} {...inspectAction(c)} className={playable(c)?'canPlay':''} aria-label={c.name+' · Custo '+c.cost} title={c.name+' · '+stats(c)}
        style={fan(i,game.hand.length)} onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)}
-       disabled={!can||(!c.quickMagic&&c.cost>game.self.supplies)} aria-pressed={pick?.kind==='hand'&&pick.index===i}
+       disabled={!playable(c)} aria-pressed={pick?.kind==='hand'&&pick.index===i}
        onClick={()=>choose('hand',i)}>
        <img src={'/catalog/'+c.fieldImage+'.png'} alt=""/><i>{c.cost}</i>
       </button>)}
     </div>
     {detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}</div>}
-    <div className="battleNote" aria-live="polite">{message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):game.last)}</div>
+    <div className="battleNote" aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):game.last)}</div>
     {pick?.kind==='field'&&<div className="fieldOptions">
      {pick.index===10&&<button onClick={()=>openGuard(game.version)}>Trocar modo</button>}
      {game.self.field.map((u,i)=>u?.states?.includes('Sono')&&<button key={i} onClick={()=>send({move:'wake',from:pick.index,to:i})}>Acordar {u.name}</button>)}
     </div>}
-    {game.result&&<div className="arenaResult"><h2>{game.result}</h2>Baixas · Você {game.self.fallen} — Rival {game.other.fallen}
+    {game.result&&<div className="arenaResult"><h2>{game.result}</h2>
+     <p>{game.reason==='exhaustion'?'Esgotamento de recursos':'Queda do castelo'} · Rodada {game.round}</p>
+     <p>Vida dos castelos · {game.self.castle.life} × {game.other.castle.life}</p>
+     <p>Cemitério · {game.self.fallen} × {game.other.fallen}</p>
      <button onClick={leave}>Voltar ao salão</button></div>}
    </div>
   </div>
+  {game.opening&&<Opening game={game} pending={pending} send={send} inspect={inspectCard} message={message}/>}
+  {!game.opening&&<button className="chronicleToggle" aria-expanded={history} onClick={()=>showHistory(!history)}>Crônicas</button>}
+  {history&&<Chronicles events={game.events??[]} close={()=>showHistory(false)}/>}
+  {large&&<Inspection card={large} close={()=>inspectCard(null)}/>}
   {windowState&&<aside className="responseBox" aria-label="Respostas">
    <strong>{windowState.priority?'Sua resposta':'Resposta do rival'}</strong>
    <p>{windowState.label}</p>
@@ -179,6 +206,9 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    <strong>Duelo contra {opponent}</strong>
    <p>Selecione uma carta com custo disponível e uma casa livre. No próximo turno, selecione uma criatura pronta e depois o alvo ou a nova posição.</p>
    <p>Destrua o castelo rival. Escolha uma criatura e clique no castelo para atacar. Guarnecer consome a ação de uma criatura em campo. V indica vanguarda e R indica retaguarda.</p>
+   <p>Clique com o botão direito em uma carta para inspecioná-la. Cada runa rompida concede uma tentativa de compra.</p>
+   <label>Velocidade <select aria-label="Velocidade" value={speed} onChange={e=>setSpeed(e.target.value as Speed)}><option value="normal">Normal</option><option value="fast">Rápida</option><option value="instant">Instantânea</option></select></label>
+   <label><input type="checkbox" checked={sound} onChange={e=>{if(e.target.checked)unlockSound();setSound(e.target.checked)}}/> Sons de combate</label>
    <label><input type="checkbox" checked={numbers} onChange={()=>toggle(!numbers)}/> Mostrar atributos</label>
    <button onClick={()=>configure(false)}>Fechar</button>
   </div>}

@@ -1,3 +1,4 @@
+import {emit} from './uxb.mjs'
 import {randomInt} from 'node:crypto'
 import {enterField,rival,damage,sweep,canAct} from './castle.mjs'
 import {effectiveCost} from './arena-engine.mjs'
@@ -91,6 +92,7 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   if(card.quickMagic)throw Error()
   const cost=effectiveCost(s,side,card)
   if(cost>p.supplies)throw Error()
+  emit(s,card.kind==='building'?'BUILD':'SPELL',side,card.name+' · '+options[to].label,{image:card.fieldImage})
   p.supplies-=cost;p.hand.splice(from,1)
   if(card.kind==='building'){
    const slot=[0,1].find(i=>!p.buildings.some(b=>b.slot===i))
@@ -136,6 +138,7 @@ export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,rol
    break
   case 'dead':case 'second':{
    const token={id:'skeleton',name:'Esqueleto',attack:2,defense:1,life:1,cost:0,kind:'creature',fieldImage:card.fieldImage,instanceId:card.instanceId+':'+effect}
+   emit(s,'SUMMON',side,'Esqueleto',{slot:i,image:token.fieldImage})
    p.field[i]=enterField(token,side,i>=5)
    if(effect==='dead')defer('second')
    break
@@ -144,6 +147,7 @@ export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,rol
    if(blocked(target))p.graveyard.push(card)
    else{
     const clone={...target.card,instanceId:card.instanceId}
+    emit(s,'SUMMON',side,'Cópia · '+clone.name,{slot:j,image:clone.fieldImage})
     p.field[j]={...enterField(clone,side,j>=5),original:card}
     target.captive=card.instanceId
    }
@@ -153,6 +157,7 @@ export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,rol
   case 'sleep':case 'intercede':{
    const die=roll()
    if(!Number.isInteger(die)||die<1||die>10)throw Error()
+   emit(s,'ROLL',side,card.name+' · d10 = '+die)
    result+=' · d10 = '+die
    if(effect==='sleep')defer('sleeping',die)
    else if(die>=8)defer('miracle')
@@ -165,7 +170,10 @@ export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,rol
   case 'miracle':
    if(kill){if(!blocked(target))target.life=0}
    else if(building)q.graveyard.push(q.buildings.splice(i,1)[0].card)
-   else p.hand.push(...p.deck.splice(i,1))
+   else if(p.hand.length<10){
+    emit(s,'CARD_DRAWN',side,'Comprou uma carta',{},'Comprou '+p.deck[i].name)
+    p.hand.push(...p.deck.splice(i,1))
+   }else emit(s,'CARD_DRAW_BLOCKED',side,'Compra bloqueada · mão cheia')
    break
   default:throw Error()
  }

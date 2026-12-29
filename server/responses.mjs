@@ -1,5 +1,6 @@
 import {canAct,castleExposed,rival,siege} from './castle.mjs'
 import {choices,resolveEffect} from './spells.mjs'
+import {emit} from './uxb.mjs'
 import {attack,canTargetOfficial,effectiveCost,effectiveStats} from './arena-engine.mjs'
 
 // Only resolvers that finish without a second private decision are eligible.
@@ -23,6 +24,7 @@ export function declare(s,side,{move,from,to}){
  if(!valid(s,a))throw Error()
  u.shadows=false
  const label=u.card.name+' → '+(move==='siege'?'Castelo':v.card.name)
+ emit(s,'ATTACK_DECLARED',side,'Ataque declarado · '+label,{from,to:move==='siege'?'castle':to})
  s.response={a,label,priority:other,passes:0,queue:[]}
  return label
 }
@@ -43,6 +45,7 @@ function activate(s,side,from,to){
  w.queue.push({side,card,option,ids:refs(s,side,card.effect,option)})
  w.passes=0
  w.priority=rival(side)
+ emit(s,'QUICK_ACTIVATED',side,card.name+' · '+option.label)
  return 'Ativada · '+card.name
 }
 function resolve(s,{side,card,option,ids}){
@@ -50,9 +53,11 @@ function resolve(s,{side,card,option,ids}){
  const legal=choices(s,side,effect).find(o=>o.i===option.i&&o.j===option.j)
  if(!legal||refs(s,side,effect,legal).some((id,i)=>id!==ids[i])){
   p.graveyard.push(card)
+  emit(s,'SPELL_CANCELLED',side,card.name+' sem alvo')
   return card.name+' sem alvo'
  }
  if(effect!=='copy')p.graveyard.push(card)
+ emit(s,'QUICK_RESOLVED',side,'Resolução · '+card.name)
  return resolveEffect(s,side,card,effect,legal)
 }
 export function respond(s,side,{move,from,to}){
@@ -61,12 +66,14 @@ export function respond(s,side,{move,from,to}){
  if(move==='activate')return activate(s,side,from,to)
  if(move!=='passResponse')throw Error()
  w.priority=rival(side)
+ emit(s,'RESPONSE_PASS',side,'Passou a resposta')
  if(++w.passes<2)return 'Primeiro passe'
  delete s.response
  const {a}=w,results=w.queue.map(item=>resolve(s,item))
  if(!valid(s,a)){
   const u=s.players[a.side].field[a.from]
   if(u&&u.card.instanceId===a.source){u.spent=true;u.ready=false}
+  emit(s,'ATTACK_CANCELLED',a.side,'Ataque cancelado · ação consumida')
   results.push('Ataque cancelado')
  }else if(a.move==='siege'){
   const [{damage,counter}]=siege(s,a.side,a.from,effectiveStats)

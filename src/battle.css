@@ -68,7 +68,9 @@ dialog.pvpHall:has(.battle){
 .backs img{top:-8.6%;width:6%}
 .battle .battleHand button{pointer-events:auto;transition:top .15s;box-shadow:0 0 0 1px #8f6927}
 .battle .battleHand button:disabled{filter:brightness(.88)}
-.battle .battleHand button:is(:hover,:focus-visible){top:74%;z-index:3;transform:translateX(-50%)!important}
+@media(prefers-reduced-motion:no-preference), (max-width:840px), (orientation:portrait){
+ .battle:not([data-speed=instant]) .battleHand button:is(:hover,:focus-visible){top:74%;z-index:3;transform:translateX(-50%)!important}
+}
 .battle .battleHand button[aria-pressed=true]{box-shadow:0 0 1cqw .3cqw gold;z-index:2}
 .battleHand i{position:absolute;right:0;top:0;min-width:1.45em;background:#362008;border:1px solid gold;border-radius:50%;font-size:1.35cqw}
 .cardReadout,.battleNote{pointer-events:none;background:#180d06e8;box-shadow:0 0 .3cqw black;padding:.45cqw;font-size:1cqw;border-radius:.5cqw}

@@ -13,6 +13,7 @@ export const canAct=u=>!!u?.ready&&!u.stun&&!u.sleep&&!u.captive
 export function damage(s,side,unit,amount){
  if(amount<=0)return 0
  if(unit.barrier||unit.shieldUntil){
+  emit(s,'PREVENTED',side,unit.card.name+' · Barreira absorveu o dano',{slot:s.players[side].field.indexOf(unit)})
   delete unit.barrier
   delete unit.shieldUntil
   return 0
@@ -21,6 +22,7 @@ export function damage(s,side,unit,amount){
  if(unit.card.alignment==='Sombra')amount+=activeBuildings(s,owner,'fort')+2*activeBuildings(s,owner,'sanctuary')
  const lost=Math.min(amount,unit.life)
  unit.life-=lost
+ if(lost)emit(s,'DAMAGE',side,unit.card.name+' −'+lost+' PV',{slot:s.players[side].field.indexOf(unit),amount:lost})
  return lost
 }
 export function sweep(s){
@@ -29,6 +31,7 @@ export function sweep(s){
   for(const [i,u] of p.field.entries()){
    if(!u)continue
    if(u.life>0){alive.add(u.card.instanceId);continue}
+   emit(s,'DESTROYED',p.id,u.card.name+' · destruída',{slot:i,image:u.card.fieldImage})
    p.graveyard.push(u.original??u.card)
    p.field[i]=null
   }
@@ -42,11 +45,13 @@ export function checkCastles(s){
  s.phase='finished'
  s.result={reason:'castle',winner:a&&b?null:a?'enemy':'player',round:s.round}
 }
+import {castleLoss,emit} from './uxb.mjs'
 export function hurtCastle(s,side,amount){
  const castle=s.players[side].castle
  if(castle.dome||amount<=0)return 0
  const lost=Math.min(castle.life,amount)
  castle.life-=lost
+ castleLoss(s,side,castle.life+lost)
  return lost
 }
 export const castleExposed=p=>!bastion(p)&&!(p.field[10]&&p.guard==='Sentinela')
@@ -57,7 +62,10 @@ export function siege(s,side,from,stats){
  u.shadows=false
  const defense=stats(s,foe,10)?.defense??0
  const amount=stats(s,side,from).attack-(q.guard==='Protetor'?defense:0)
+ emit(s,'ATTACK_RESOLVED',side,u.card.name+' → Castelo',{from,to:'castle',image:u.card.fieldImage})
  const lost=hurtCastle(s,foe,amount)
+ if(!lost)emit(s,'PREVENTED',foe,'Castelo protegido')
+ if(q.guard==='Vingador'&&!trait(u,'ATIRADOR'))emit(s,'RETALIATE',foe,'Vingador · retaliação',{slot:10})
  const counter=q.guard==='Vingador'&&!trait(u,'ATIRADOR')?damage(s,side,u,defense):0
  sweep(s)
  checkCastles(s)

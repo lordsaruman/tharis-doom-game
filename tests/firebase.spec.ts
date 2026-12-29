@@ -101,6 +101,7 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
      await guest.getByLabel('Código da sala').fill(code)
      await guest.getByText('Entrar na sala').click()
      for(const user of [page,guest])await user.getByText('Confirmar duelo').click()
+     for(const user of [page,guest])await user.getByText('Manter e confirmar').click()
      for(const user of [page,guest])await expect(user.getByText('Sair da Arena')).toBeVisible()
      expect(saved).toBeUndefined()
     }finally{await guest.close()}

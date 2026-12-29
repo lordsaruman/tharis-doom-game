@@ -1,0 +1,104 @@
+import {useLayoutEffect,useRef,type RefObject} from 'react'
+import {controller,drawFrames,summonFrames} from './pe-combat.js'
+
+export type CombatEvent={id:number,round:number,type:string,own:boolean,text:string,slot?:number,from?:number,to?:number|'castle',amount?:number,image?:string}
+export type Speed='normal'|'fast'|'instant'
+const timing:Record<string,number>={CARD_DRAWN:400,MATCH_STARTED:300,SUMMON:450,MOVE:300,ATTACK_RESOLVED:550,RETALIATE:250,DAMAGE:400,CASTLE_DAMAGE_APPLIED:400,HEALED:450,DESTROYED:650,QUICK_RESOLVED:600,RUNE_BROKEN:750,TURN_STARTED:500,BUILD:450,SPELL:300,ATTACK_CANCELLED:300,PREVENTED:250}
+
+// Adapted from PE arena-session dispatch and arena-controller visual.
+// React always paints the server snapshot. The queue owns only disposable effects.
+export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEvent[],version:number,speed:Speed,sound:boolean){
+ const cursor=useRef<{version:number,id:number}|null>(null)
+ useLayoutEffect(()=>{
+  const scene=ref.current,prev=cursor.current
+  const id=events.at(-1)?.id??0
+  cursor.current={version,id}
+  const media=matchMedia('(prefers-reduced-motion: reduce)')
+  if(!scene||!prev||prev.version+1!==version||id<=prev.id||speed==='instant'||media.matches||!scene.animate)return
+  const fx=controller(scene)
+  const nodes=new Set<HTMLElement>(),animations=new Set<Animation>()
+  let stopped=false,complete:(()=>void)|undefined
+  const cancel=()=>{
+   stopped=true
+   fx.cancelFlight()
+   complete?.()
+   animations.forEach(a=>a.cancel())
+   nodes.forEach(n=>n.remove())
+   scene.querySelectorAll('.td-b01-response').forEach(n=>n.remove())
+  }
+  const find=(sel:string)=>scene.querySelector<HTMLElement>(sel)
+  const field=(own:boolean,slot?:number|string)=>find('[data-side="'+(own?'self':'other')+'"][data-place="'+slot+'"]')
+  function make(tag:string,rect:DOMRect){
+   const el=document.createElement(tag)
+   el.className='uxFlight'
+   el.setAttribute('aria-hidden','true')
+   Object.assign(el.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'})
+   nodes.add(el);scene!.append(el)
+   return el
+  }
+  async function run(el:HTMLElement,frames:Keyframe[],ms:number){
+   const a=el.animate(frames,{duration:ms,easing:'ease-out'})
+   animations.add(a)
+   try{await a.finished}finally{animations.delete(a)}
+  }
+  async function animate(e:CombatEvent){
+   const ms=timing[e.type]*(speed==='fast'?.45:1)
+   if(!ms)return
+   const hand=find(e.own?'.battleHand':'.backs')
+   const keep=field(e.own,'castle')
+   const at=field(e.own,e.slot)
+   if(e.type==='ATTACK_RESOLVED'){
+    const owner=field(e.own,e.from),target=field(!e.own,e.to)
+    if(!owner||!target)return
+    const source=owner.querySelector('img')||make('img',owner.getBoundingClientRect()) as HTMLImageElement
+    if(!source.getAttribute('src'))source.src='/catalog/'+e.image+'.png'
+    try{
+     await new Promise<void>(done=>{
+      const timer=setTimeout(()=>{fx.cancelFlight();done()},ms+120)
+      complete=()=>{clearTimeout(timer);done()}
+      fx.strike(owner,source,target,ms,sound,complete)
+     })
+    }finally{complete?.();if(nodes.has(source))source.remove()}
+    return
+   }
+   if(['SUMMON','MOVE','CARD_DRAWN'].includes(e.type)){
+    const draw=e.type==='CARD_DRAWN'
+    const origin=draw?find(e.own?'.personal .deck':'.opposing .deck'):e.type==='MOVE'?field(e.own,e.from):hand
+    const dest=draw?hand?.lastElementChild:at
+    if(!origin||!dest)return
+    const b=dest.getBoundingClientRect(),a=origin.getBoundingClientRect()
+    const start=e.type==='SUMMON'?new DOMRect(a.left+a.width/2-b.width/2,a.top,b.width,b.height):a
+    const dx=b.left+b.width/2-start.left-start.width/2,dy=b.top+b.height/2-start.top-start.height/2
+    const ghost=make('img',start) as HTMLImageElement
+    ghost.src=draw?'/arena/arena-verso-carta-v3.webp':'/catalog/'+e.image+'.png'
+    const scale=Math.min(b.width/start.width,b.height/start.height)
+    try{await run(ghost,draw?drawFrames(dx,dy):summonFrames(dx,dy,scale),ms)}finally{ghost.remove()}
+    return
+   }
+   const dest=at??(e.type==='TURN_STARTED'?find('.turnPanel'):e.type==='QUICK_RESOLVED'||e.type==='SPELL'?find('.battleNote'):keep)
+   if(!dest)return
+   if(e.type==='DESTROYED'||e.amount||e.type==='RUNE_BROKEN'){
+    const dead=e.type==='DESTROYED',rune=e.type==='RUNE_BROKEN'
+    const ghost=make(dead?'img':'strong',dest.getBoundingClientRect())
+    if(dead)(ghost as HTMLImageElement).src='/catalog/'+e.image+'.png'
+    else{
+     ghost.textContent=rune?'◆':(e.type==='HEALED'?'+':'−')+e.amount
+     ghost.style.color=rune?'#ffc969':e.type==='HEALED'?'#62ffb6':'#ff795b'
+    }
+    try{await run(ghost,[{opacity:1},{transform:dead?'scale(.65) rotate(9deg)':'translateY(-60%) scale(1.35)',opacity:0}],ms)}finally{ghost.remove()}
+   }else{
+    if(e.type==='QUICK_RESOLVED'||e.type==='SPELL')fx.ambientResponse('spell',dest)
+    await run(dest,[{filter:'brightness(1)'},{filter:'brightness(1.85) drop-shadow(0 0 7px #ffd773)'},{filter:'brightness(1)'}],ms)
+   }
+  }
+  media.addEventListener('change',cancel)
+  void (async()=>{
+   for(const e of events){
+    if(stopped)return
+    if(e.id<=prev.id)continue
+    try{await animate(e)}catch{fx.cancelFlight()}
+   }
+  })()
+  return ()=>{media.removeEventListener('change',cancel);cancel()}
+ },[ref,version,speed,sound])
+}

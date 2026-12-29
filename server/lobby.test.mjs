@@ -66,8 +66,9 @@ test('duelo completo com mãos privadas, turno, ataque e versão',()=>{
  const play=(id,move,from,to)=>call(id,'play',{match,move,from,to,version:game(id).version})
  assert.equal(game('a').other.hand,undefined)
  assert.equal(game('a').self.deck,undefined)
- assert.equal(game('a').hand.length,6)
- assert.equal(game('b').hand.length,5)
+ assert.equal(game('a').hand.length,3)
+ assert.equal(game('b').hand.length,3)
+ for(const id of ['a','b'])call(id,'play',{match,move:'mulligan',indices:[],version:0})
  assert.throws(()=>play('b','endTurn'))
  assert.throws(()=>call('a','play',{match,move:'endTurn',version:-1}))
  let hit=false

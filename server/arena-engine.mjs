@@ -1,5 +1,5 @@
 import {damage,activeBuildings,canAct,sweep,bastion,trait} from './castle.mjs'
-// Motor local de teste, baseado no modelo Arena ccdf6b5. Sem DOM ou dependência externa.
+// Motor nativo baseado em arena-state.js (PE ccdf6b5). UXB altera apenas partidas versionadas.
 import {enterField} from './castle.mjs'
 function integer(value,name,min,max){
  if(!Number.isSafeInteger(value)||value<min||value>max)throw new RangeError(name);
@@ -19,16 +19,13 @@ function createState(config){
  const first=config.firstPlayer;
  if(first!=="player"&&first!=="enemy")throw new RangeError("firstPlayer");
  const board=layout(config.boardVersion??"classic")
- return {phase:"setup",round:1,active:first,firstPlayer:first,players:{player:participant("player",config.playerDeck,config.castleLife,board),enemy:participant("enemy",config.enemyDeck,config.castleLife,board)},result:null,maxRounds:config.maxRounds===null?null:config.maxRounds===undefined?15:integer(config.maxRounds,"maxRounds",1,1000)};
+ return {rulesVersion:config.rulesVersion,phase:"setup",round:1,active:first,firstPlayer:first,players:{player:participant("player",config.playerDeck,config.castleLife,board),enemy:participant("enemy",config.enemyDeck,config.castleLife,board)},result:null,maxRounds:config.maxRounds===null?null:config.maxRounds===undefined?15:integer(config.maxRounds,"maxRounds",1,1000)};
 }
 function createEventBus(){
  const listeners=new Set();
  return Object.freeze({subscribe(fn){if(typeof fn!=="function")throw new TypeError("listener");listeners.add(fn);return ()=>listeners.delete(fn);},publish(event){const errors=[];for(const fn of [...listeners]){try{fn(event)}catch(error){errors.push(error)}}return errors;}});
 }
-function draw(p){
- if(p.hand.length>=10||!p.deck.length)return null;
- const card=p.deck.shift();p.hand.push(card);return card;
-}
+import {UXB,emit,draw,drawEvent,initialize,exchange} from './uxb.mjs'
 function has(unit,trait){return (unit.card.traits||[]).some(t=>typeof t==="string"&&t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase()===trait);}
 function level(unit,name){return has(unit,name+" II")?2:has(unit,name+" I")?1:0;}
 // Explicit expiry boundary supplied by the resolving card; no default duration.
@@ -71,6 +68,7 @@ function lifeStatus(s,side,slot){
 function heal(s,side,slot,amount,events){
  const u=s.players[side].field[slot];if(!u||u.life<=0)return;
  const before=u.life;u.life=Math.min(effectiveStats(s,side,slot).life,u.life+amount);
+ if(u.life>before)emit(s,'HEALED',side,u.card.name+' +'+(u.life-before)+' PV',{slot,amount:u.life-before})
  if(u.life>before)events.push({type:"creature.healed",player:side,slot,amount:u.life-before,life:u.life});
 }
 function modify(s,side,slot,modifier,events){
@@ -92,7 +90,8 @@ function beginTurn(s,events){
   unit.ready=!unit.stun&&!unit.sleep;unit.shadows=false;
  }
  events.push({type:"turn.started",player:s.active,round:s.round,supplies:p.supplies});
- const card=draw(p);
+ emit(s,"TURN_STARTED",p.id,"Início do turno · "+p.supplies+" suprimentos")
+ const card=drawEvent(s,p,"turn");
  events.push({type:card?"card.drawn":"draw.skipped",player:s.active});
  for(let i=0;i<10;i++)if(p.field[i]&&has(p.field[i],"REGENERACAO"))heal(s,s.active,i,Infinity,events);
 }
@@ -113,14 +112,26 @@ function finishByScore(s,events){
 function startMatch(s){
  if(s.phase!=="setup")throw new Error("match already started");
  const events=[];
+ const opening=s.rulesVersion===UXB
+ if(opening)initialize(s)
  for(const p of Object.values(s.players)){
-  for(let i=0;i<5;i++)draw(p);
+  for(let i=0;i<(opening?3:5);i++)draw(p);
+  emit(s,'INITIAL_HAND_DEALT',p.id,'Mão inicial · '+p.hand.length+' cartas')
   events.push({type:"hand.initialized",player:p.id,count:p.hand.length});
  }
+ if(opening){s.phase='mulligan';return events}
  s.phase="playing";if(!checkElimination(s,events))beginTurn(s,events);return events;
+}
+export function mulligan(s,side,indices,randomInt){
+ if(exchange(s,side,indices,randomInt)){
+  s.phase='playing'
+  emit(s,'MATCH_STARTED',null,'Duelo iniciado')
+  beginTurn(s,[])
+ }
 }
 function endTurn(s,actor){
  if(s.phase!=="playing"||actor!==s.active)throw new Error("invalid turn");
+ emit(s,'TURN_ENDED',actor,'Fim do turno')
  const events=[{type:"turn.ended",player:actor,round:s.round}];
  for(const unit of s.players[actor].field)if(unit){delete unit.stun;delete unit.sleep}
  expire(s,"turn.ended",actor,events);
@@ -166,14 +177,16 @@ function attack(s,actor,from,to,canTarget=canTargetOfficial){
  if(!canTargetOfficial(s,actor,from,to)||typeof canTarget!=="function"||!canTarget(s,actor,from,to))throw new Error("target policy denied");
  const events=[{type:"attack.declared",player:actor,from,to,sourceInstanceId:source.card.instanceId,targetInstanceId:target.card.instanceId}];
  source.spent=true;source.ready=false;source.shadows=false;
+ emit(s,'ATTACK_RESOLVED',actor,source.card.name+' → '+target.card.name,{from,to,image:source.card.fieldImage})
  const power=effectiveStats(s,actor,from).attack,actual=damage(s,enemy,target,power);
  events.push({type:"creature.damaged",player:enemy,slot:to,damage:actual,life:target.life});
- if(source.pierce&&to<5&&q.field[to+5]&&!q.field[to+5].shadows){
+ if(source.pierce&&!bastion(q)&&to<5&&q.field[to+5]&&!q.field[to+5].shadows){
   const rear=q.field[to+5]
   events.push({type:"creature.damaged",player:enemy,slot:to+5,damage:damage(s,enemy,rear,power),life:rear.life})
  }
  if(actual>0&&has(source,"DEBILITAR"))modify(s,enemy,to,{attack:-1,defense:-1,source:"DEBILITAR"},events);
  if(actual>0&&has(source,"DRENAR"))heal(s,actor,from,actual,events);
+ if(!has(source,'ATIRADOR'))emit(s,'RETALIATE',enemy,target.card.name+' · retaliação',{slot:to})
  const retaliation=has(source,"ATIRADOR")?0:damage(s,actor,source,effectiveStats(s,enemy,to).defense);
  events.push({type:"creature.retaliated",player:enemy,slot:to,targetSlot:from,damage:retaliation});
  events.push({type:"creature.damaged",player:actor,slot:from,damage:retaliation,life:source.life});

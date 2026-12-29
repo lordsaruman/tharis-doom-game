@@ -7,13 +7,14 @@ import {castleExposed,siege,canAct} from './castle.mjs'
 import {guard} from './guard.mjs'
 import {cast,choices,awaken} from './spells.mjs'
 import {prepare,declare,respond,responseView,supported} from './responses.mjs'
+import {UXB,emit,settle,visibleLog} from './uxb.mjs'
 const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
 const all=catalog
  .filter(c=>(c.type==='Criatura'||registry[c.id]&&registry[c.id].effect!=='calamity')&&/^[a-f0-9]{64}$/.test(c.asset))
  .map(c=>({id:c.id,name:registry[c.id]?.title??c.name,effect:registry[c.id]?.effect,
-  kind:c.type==='Criatura'?'creature':c.type==='Construção'?'building':'spell',
+  description:c.effect,kind:c.type==='Criatura'?'creature':c.type==='Construção'?'building':'spell',
   quickMagic:c.type==='Magias'&&c.quickMagic===true,traits:(c.trait||'').split(',').map(t=>t.trim().toUpperCase()),alignment:c.alignment,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
  .sort((a,b)=>a.cost-b.cost)
 
@@ -44,15 +45,26 @@ function sampleDeck(index){
  return deck
 }
 
-export function startDuel(a,b,boardVersion='classic'){
- const state=engine.createState({boardVersion,playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
+export function startDuel(a,b,boardVersion='classic',rulesVersion=UXB){
+ const state=engine.createState({rulesVersion,boardVersion,playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
  engine.startMatch(state)
- return {state,version:0,last:'Duelo iniciado'}
+ return {state,version:0,last:state.phase==='mulligan'?'Escolha a mão inicial':'Duelo iniciado'}
 }
 
 export function command(duel,side,request){
  const {version,move,from,to}=request
  const s=duel.state
+ if(s.phase==='mulligan'){
+  // Confirmations commute. Only the other side can have advanced the opening version.
+  if(move!=='mulligan'||(version!==0&&version!==duel.version)||!['player','enemy'].includes(side))throw Error('Confirme sua mão inicial.')
+  const next=structuredClone(s)
+  engine.mulligan(next,side,request.indices,randomInt)
+  settle(next)
+  duel.state=next
+  duel.version++
+  duel.last=next.phase==='playing'?'Duelo iniciado':'Mão confirmada'
+  return
+ }
  if(version!==duel.version||(s.response?.priority??s.active)!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
  if(s.pending&&move!=='resolve')throw Error('Conclua a magia antes de continuar.')
  const next=structuredClone(s)
@@ -75,6 +87,15 @@ export function command(duel,side,request){
    last=labels.get(move)+(values.length?' · Dano e revide '+values.join(' / '):'')
   }
  }catch{throw Error('Ação indisponível. Confira o alvo, o turno e os suprimentos.')}
+ if(move==='summon'||move==='guardHand'){
+  const card=s.players[side].hand[from]
+  emit(next,'SUMMON',side,last+' · '+card.name,{slot:move==='guardHand'?10:to,image:card.fieldImage})
+ }else if(['move','swap','guardField','deploy'].includes(move)){
+  const origin=move==='deploy'?10:from
+  const card=s.players[side].field[origin].card
+  emit(next,'MOVE',side,last+' · '+card.name,{from:origin,slot:move==='guardField'?10:to,image:card.fieldImage})
+ }else if(['prepare','guardMode','wake','resolve'].includes(move))emit(next,'ACTION',side,last)
+ settle(next)
  duel.state=next
  duel.version++
  duel.last=last
@@ -91,14 +112,18 @@ export function view({state:s,version,last},side){
    supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
    castle:{...p.castle,target:castleExposed(p)},guard:p.field[10]?p.guard:null,
    buildings:p.buildings.map(b=>({name:b.card.name,slot:b.slot,fieldImage:b.card.fieldImage,active:b.activeRound<=s.round})),
-   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:canAct(u),
-    states:[u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
+   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),
+    base:{attack:u.card.attack,defense:u.card.defense,life:u.card.life},maxLife:engine.effectiveStats(s,id,i).life,
+    modifiers:(u.modifiers??[]).map(({attack,defense,life})=>({attack,defense,life})),life:u.life,ready:canAct(u),
+    states:[u.shadows&&'Sombras',i>=5&&i<10&&p.field[i-5]&&'Protegido',u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
  const labels=effect=>choices(s,side,effect).map(o=>o.label)
- return {response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
+ return {rulesVersion:s.rulesVersion,events:visibleLog(s,side),
+  opening:s.phase==='mulligan'?{confirmed:s.confirmed[side],other:s.confirmed[opposing],limit:Math.min(3,s.players[side].deck.length)}:undefined,
+  response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
   pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
-  result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
+  reason:s.result?.reason,result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
   self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
    choices:c.effect&&turn&&!s.pending&&!s.response?(c.quickMagic?[]:labels(c.effect)):undefined}))}
 }

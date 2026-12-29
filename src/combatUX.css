@@ -1,0 +1,70 @@
+@media(min-width:841px) and (orientation:landscape){
+ .battle .openingShade,.battle .uxVeil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse,#120a0470,#070408d9)}
+ .battle .uxVeil{z-index:16}
+ .battle :is(.openingHall,.uxHistory,.uxInspect){
+  color:#ffebba;background:linear-gradient(#100a07d9,#080504cf),url('/pvp/marmore.png') center/cover;
+  border:3px ridge #d7a74f;box-shadow:0 .8cqw 3cqw #000,inset 0 0 1.9cqw #9d5e2033;
+  outline:1px solid #85612f;outline-offset:-.55cqw;border-radius:1cqw;text-align:center
+ }
+ .battle .openingHall{width:55%;padding:1.35cqw 2.7cqw;font-size:1.13cqw}
+ .battle .openingHall h2,.battle .uxInspect h2{font:small-caps bold 2.15cqw Georgia;color:#ffdb82;margin:0}
+ .openingHall h2:before,.openingHall h2:after{content:'◆';margin:0 1.4cqw;color:#b88439;font-size:1cqw;vertical-align:middle}
+ .openingHall p{margin:.65cqw 0}
+ .openingCards{display:flex;justify-content:center;gap:2.25cqw;padding:.7cqw 0;border-block:1px solid #c49b565e}
+ .battle .openingCards button{position:relative;width:12.6cqw;aspect-ratio:388/772;border-radius:.65cqw;box-shadow:0 .4cqw .85cqw #000}
+ .openingCards button img{display:block;width:100%;height:100%;border-radius:inherit}
+ .openingCards button:enabled:hover{filter:brightness(1.15)}
+ .openingCards button[aria-pressed=true]{outline:.21cqw solid #ffda77;box-shadow:0 0 1cqw #e88d18}
+ .openingCards button[aria-pressed=true] img{filter:brightness(.62)}
+ .openingCards span{position:absolute;inset:43% -4% auto;background:#6e1009;color:#fff0c9;padding:.5cqw;border:2px ridge #daa342;font:bold 1.32cqw Georgia}
+ .battle .uxGold,.battle .chronicleToggle,.battle .uxHistory select,.battle .arenaHelp select{
+  font:bold 1.05cqw Georgia;color:#ffe4a0;background:#271610;border:2px ridge #d5a85e;border-radius:.38cqw;padding:.46cqw 1cqw
+ }
+ .battle .uxGold{padding:.6cqw 2.4cqw;background:linear-gradient(#971e13,#400904);box-shadow:0 0 .5cqw #000}
+ .battle :is(.uxGold,.chronicleToggle):hover{filter:brightness(1.3)}
+ .battle .chronicleToggle{position:absolute;left:2%;top:3%;z-index:5;width:12%}
+ .battle .uxHistory{position:absolute;left:1%;top:1.6%;width:26%;height:96%;z-index:14;display:flex;flex-direction:column;padding:1.25cqw;gap:.75cqw}
+ .uxHistory header{display:flex;align-items:center;justify-content:space-between;font:small-caps bold 1.4cqw Georgia}
+ .battle .uxHistory header button{font-size:1.75cqw;color:#efc36b}
+ .uxHistory ol{overflow:auto;margin:0;padding:0;text-align:left;list-style:none;scrollbar-color:#906324 #110905}
+ .uxHistory li{padding:.55cqw;border-top:1px solid #c695494f;font:1.06cqw/1.3 Georgia}
+ .battle .uxHistory small{position:static;display:block;color:#f89d7f;font:bold .88cqw Georgia}
+ .battle .uxHistory [data-own=true] small{color:#80c8ff}
+ .battle .uxInspect{width:59%;display:flex;gap:2cqw;text-align:left;padding:1.6cqw}
+ .uxInspect img{width:19.5cqw;align-self:center}
+ .uxInspect>div{flex:1;max-height:39cqw;overflow:auto;line-height:1.42}
+ .uxInspect p{white-space:pre-line;overflow-wrap:anywhere}
+ .uxInspect table{border-collapse:collapse;width:95%;text-align:center}
+ .uxInspect :is(td,th){padding:.32cqw;border:1px solid #bf8b4d6b}
+ .uxInspect h2{padding-top:1cqw}
+ .battle .arenaHelp label{display:block;margin:.7em}
+ .battle .arenaExit{z-index:11}
+ .battle .lane button{position:relative}
+ .battle .battleHand button.canPlay{box-shadow:0 0 .24cqw .12cqw #ffdc78,0 0 .85cqw .18cqw #de8d23}
+ .battle .lane button.targetable{border-color:#ffbea5;box-shadow:0 0 .6cqw .16cqw #f65024}
+ .battle .td-combat-ready img{filter:drop-shadow(0 0 7px #e7b85b) drop-shadow(0 0 11px #d7a44488)}
+ .battle .lane .inShadows img{filter:brightness(.68) saturate(.45) drop-shadow(0 0 .55cqw #8b76ec)}
+ .battle .lane .inShadows:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 25% 70%,#563a8977,transparent 65%),linear-gradient(115deg,transparent,#342159ab,transparent);background-size:160% 160%}
+ .battle .lane :is(b,em){z-index:1;pointer-events:none}
+ .battle .runestones{display:flex;justify-content:center;gap:.28cqw}
+ .battle .boardV6 .runestones{position:absolute;top:var(--rear);left:52.35%;height:15.5%;flex-direction:column;z-index:3}
+ .battle .runestones i{font:bold .63cqw Georgia;display:grid;place-items:center;width:1.28cqw;aspect-ratio:1;color:#ffeba6;background:#382412;border:1px solid #ffd474;box-shadow:0 0 .36cqw var(--glow,#ffd578);border-radius:50% 20%}
+ .battle .runestones [data-broken=true]{opacity:.53;filter:grayscale(1);text-decoration:line-through;box-shadow:none}
+ .battle .uxFlight,.battle .td-combat-fx{position:fixed!important;pointer-events:none!important;z-index:15!important;margin:0;display:grid;place-items:center;font-size:2.2cqw;text-shadow:0 2px 4px black;object-fit:cover}
+ .battle .td-v6-effects{position:absolute;inset:0;pointer-events:none;z-index:4}
+ .battle[data-speed=instant] .battleHand button{transition:none}
+}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ /* arena-controller + tdCombatHover from PE, scaled for the V6 lanes */
+ .battle:not([data-speed=instant]) .td-combat-ready img{animation:tdCombatHover 2.8s ease-in-out infinite}
+ .battle:not([data-speed=instant]) .inShadows:after{animation:shadowVeil 3s ease-in-out infinite alternate}
+ .battle:not([data-speed=instant]) .openingCards img{animation:dealUX .3s ease-out}
+ .battle:not([data-speed=instant]) .lane [aria-pressed=true]{animation:dealUX .15s ease-out}
+ @keyframes tdCombatHover{0%,100%{transform:translateY(-.12cqw)}50%{transform:translateY(-.57cqw)}}
+ @keyframes shadowVeil{from{background-position:0% 15%;opacity:.65}to{background-position:100% 95%;opacity:1}}
+ @keyframes dealUX{from{transform:translateY(.7cqw);opacity:.5}to{transform:none;opacity:1}}
+}
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .battleHand button:hover{z-index:3;outline:1px solid #ffe29a}
+}

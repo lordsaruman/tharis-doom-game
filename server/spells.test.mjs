@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {startDuel,view,command,prepareDeck} from './battle.mjs'
+import {startDuel as openDuel,view,command,prepareDeck} from './battle.mjs'
 import {cast,choices} from './spells.mjs'
 import {checkCastles,damage,sweep} from './castle.mjs'
 import {effectiveStats} from './arena-engine.mjs'
+// Existing tests exercise post-opening/legacy snapshots.
+const startDuel=(a,b,board)=>openDuel(a,b,board,'legacy')
 const registry=JSON.parse(readFileSync('src/battleCards.json'))
 const id=key=>Object.keys(registry).find(k=>registry[k].effect===key)
 function fixture(){

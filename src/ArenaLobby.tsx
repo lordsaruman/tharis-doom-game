@@ -34,7 +34,18 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  const decks:{name:string,slot:number,entries?:Record<string,number>}[]=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
   [{name:'Vorrus · Demonstração',slot:0},{name:'Nimui · Demonstração',slot:1}]
  if(draft&&draft.slot===undefined)decks.push({...draft,slot:9999})
- const [session]=useState(newSession)
+ const resumeKey='tharis:duel:'+(account?'uid:'+account.id:'guest:'+nickname)
+ const [resume]=useState(()=>{
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(resumeKey)??'null')
+   if(saved&&Date.now()-saved.at<45000&&/^[a-f0-9]{64}$/.test(saved.session))return String(saved.session)
+  }catch{}
+  return null
+ })
+ const [session]=useState(()=>resume??newSession())
+ const connected=useRef(false)
+ const gap=useRef(false)
+ const [epoch,reconnect]=useState(0)
  const [selected,select]=useState(0)
  const [deck,choose]=useState(draft?String(draft.slot??9999):practice?'9000':'')
  const [presets,setPresets]=useState<ReturnType<typeof practiceDecks>>([])
@@ -90,12 +101,19 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    }
    if(!['idle','queue','room','offer','confirmed'].includes(result.phase))throw Error()
    if(result.phase!=='idle')choose(String(result.deck))
+   if(gap.current){gap.current=false;reconnect(n=>n+1)}
+   connected.current=result.phase!=='idle'
+   try{
+    if(result.battle)sessionStorage.setItem(resumeKey,JSON.stringify({session,at:Date.now()}))
+    else if(result.phase==='idle')sessionStorage.removeItem(resumeKey)
+   }catch{}
    update(result)
    if(result.phase!=='idle'||action==='leave'){showCode(false);edit('')}
    if(result.phase!=='idle'||action!=='status')report('')
    else if(active)report('Encontro encerrado ou expirado.')
   }catch{
    if(current.current===controller){
+    gap.current=true
     report('Sem resposta do servidor de duelos. Tente novamente.')
     if(action!=='status'){current.current=null;void send('status')}
    }
@@ -110,17 +128,21 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
   const timer=setInterval(()=>void send('status'),1500)
   return ()=>clearInterval(timer)
  },[active])
- useEffect(()=>()=>{
+ useEffect(()=>{
+  if(resume)void send('status')
+  return ()=>{
   current.current?.abort()
   current.current=null
+  if(!connected.current)return
   void fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
+  }
  },[session])
 
  if(editing)return <Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999||presets.some(p=>p.slot===selectedDeck.slot)?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
   save(d);choose(String(d.slot??9999));report(d.slot!==undefined?'Baralho salvo na conta.':'');prepare(false)
  }}/>
- if(state.battle)return <BattleBoard key={state.match} game={state.battle}
+ if(state.battle)return <BattleBoard key={state.match+'-'+epoch} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
  return <>
