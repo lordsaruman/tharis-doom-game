@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react'
+import {useRef,useLayoutEffect,useState,type ReactNode} from 'react'
 import {fold,type Card} from './catalog'
 import {lockReason} from './forgeRules'
 import './deck.css'
@@ -67,29 +67,64 @@ export function DeckEditor(p:Props){
  const [tab,set]=useState<'list'|'analysis'|'wide'>('list')
  const [details,toggle]=useState(true)
  const [filters,filter]=useState<Partial<Record<Field,string>>>({})
- const [page,go]=useState(0)
+ const grid=useRef<HTMLDivElement>(null)
+ const position=useRef(0)
  const [only,restrict]=useState(false)
  const wide=tab==='wide',list=tab==='list'
  const visible=p.cards.filter(c=>(!only||p.entries[c.id])&&keys.every(k=>!filters[k]||label(c,k)===filters[k])&&fold([c.name,c.faction,c.alignment].join(' ')).includes(fold(p.text.trim())))
- const pages=Math.max(1,Math.ceil(visible.length/8)),index=Math.min(page,pages-1)
- function reset(){filter({});p.search('');restrict(false);go(0)}
+ useLayoutEffect(()=>{
+  const el=grid.current
+  if(!el||wide)return
+  el.scrollLeft=position.current
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  let target=el.scrollLeft,frame=0
+  function tick(){
+   if(!el)return
+   target=Math.min(target,el.scrollWidth-el.clientWidth)
+   const delta=target-el.scrollLeft
+   if(Math.abs(delta)<3){el.scrollLeft=target;frame=0;return}
+   el.scrollLeft+=delta*.24
+   frame=requestAnimationFrame(tick)
+  }
+  function stop(){cancelAnimationFrame(frame);frame=0}
+  function wheel(event:WheelEvent){
+   if(!el||event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY)){stop();return}
+   const limit=el.scrollWidth-el.clientWidth
+   if(!limit)return
+   event.preventDefault()
+   const scale=event.deltaMode===1?32:event.deltaMode===2?el.clientWidth:1
+   target=Math.max(0,Math.min(limit,(frame?target:el.scrollLeft)+event.deltaY*scale))
+   if(motion.matches){stop();el.scrollLeft=target}
+   else if(!frame)frame=requestAnimationFrame(tick)
+  }
+  el.addEventListener('wheel',wheel,{passive:false})
+  el.addEventListener('pointerdown',stop)
+  el.addEventListener('keydown',stop)
+  return ()=>{
+   stop()
+   el.removeEventListener('wheel',wheel)
+   el.removeEventListener('pointerdown',stop)
+   el.removeEventListener('keydown',stop)
+  }
+ },[wide,filters,only,p.text,visible.length])
+ function reset(){filter({});p.search('');restrict(false);position.current=0}
  function reason(c:Card){return lockReason(p.chosen,c)||((p.entries[c.id]||0)>=p.owned(c)?'Sem cópias disponíveis':'')}
  return <div className="dbRoot">{p.hud}<img className="dbLogo" src="/pvp/logo.png" alt="Tharis Doom"/>
  <h1 id="title">{wide?'Análise expandida':'Criação de baralho'}</h1>
  <div className="dbmain">
  <div className="dbFrame dbaside"><h2>Filtros</h2>
- <input aria-label="Pesquisar criaturas" placeholder="Buscar carta" value={p.text} onChange={e=>{p.search(e.target.value);go(0)}}/>
- {keys.map(k=><select key={k} aria-label={fields[k]} value={filters[k]||''} onChange={e=>{filter({...filters,[k]:e.target.value});go(0)}}>
+ <input aria-label="Pesquisar criaturas" placeholder="Buscar carta" value={p.text} onChange={e=>{p.search(e.target.value);position.current=0}}/>
+ {keys.map(k=><select key={k} aria-label={fields[k]} value={filters[k]||''} onChange={e=>{filter({...filters,[k]:e.target.value});position.current=0}}>
  <option value="">{fields[k]}</option>{Array.from(new Set(p.cards.map(c=>label(c,k)))).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})).map(v=><option key={v}>{v}</option>)}</select>)}
- <button aria-pressed={only} onClick={()=>{restrict(!only);go(0)}}>{only?'Ver coleção':'No baralho'}</button>
+ <button aria-pressed={only} onClick={()=>{restrict(!only);position.current=0}}>{only?'Ver coleção':'No baralho'}</button>
  <button onClick={reset}>Limpar filtros</button>
  <small>Apenas criaturas · Nesta sessão</small></div>
  <div className="dbFrame dbCollection" hidden={wide}><h2>Minha coleção</h2>
- <div className="draftGrid">{!visible.length&&<p role="status">{p.status||'Nenhuma carta neste filtro.'}</p>}
- {visible.slice(index*8,index*8+8).map(c=><article key={c.id} data-added={!!p.entries[c.id]}>
+ <div className="draftGrid" ref={grid} tabIndex={0} role="region" aria-label="Minha coleção" onScroll={e=>{if(!wide)position.current=e.currentTarget.scrollLeft}}>{!visible.length&&<p role="status">{p.status||'Nenhuma carta neste filtro.'}</p>}
+ {visible.map(c=><article key={c.id} data-added={!!p.entries[c.id]}>
  <button className="draftArt" aria-label={'Adicionar '+c.name} disabled={!!reason(c)} title={reason(c)||c.name} onClick={()=>p.change(c,1)}>
  <img alt={c.name} src={'/catalog/'+c.asset+'.png'}/></button><b>×{p.owned(c)-(p.entries[c.id]||0)}</b></article>)}</div>
- <div className="dbnav"><button disabled={!index} aria-label="Anterior" onClick={()=>go(index-1)}>❮</button> {index+1} / {pages} <button disabled={index+1>=pages} aria-label="Próxima" onClick={()=>go(index+1)}>❯</button></div></div>
+ </div>
  <div className={'dbFrame dbPanel '+(wide?'dbWide':'')}>
  <div className="dbTitle"><input aria-label="Nome do baralho" maxLength={32} value={p.name} onChange={e=>p.rename(e.target.value)}/><b>{p.total} cartas</b>
  {wide&&<button onClick={()=>set('analysis')}>← Voltar à edição</button>}</div>
