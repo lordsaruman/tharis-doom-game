@@ -5,7 +5,23 @@ test('editor B e análises preservam a seleção',async({page},info)=>{
  await page.getByLabel('Apelido de convidado').fill('Luna')
  await page.getByText('Entrar como convidado').click()
  await page.getByRole('button',{name:'PvP',exact:true}).click()
+ async function fullWidth(name:string,footer:string){
+  for(const width of [1568,1850,2100]){
+   await page.setViewportSize({width,height:882})
+   const panel=await page.locator('dialog.pvpHall').boundingBox()
+   expect(panel!.width).toBeCloseTo(width,0)
+   const bar=await page.locator(footer).boundingBox()
+   expect(bar!.y+bar!.height).toBeLessThanOrEqual(883)
+   if(width===1850){
+    await page.locator('dialog.pvpHall img:visible').evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())))
+    await page.screenshot({path:info.outputPath(name+'.png')})
+   }
+  }
+  await page.setViewportSize({width:1850,height:882})
+ }
+ await fullWidth('pvp','.duelBar')
  await page.getByText('Preparar baralho').click()
+ await fullWidth('editor','.dbfooter')
  await page.getByText('Completar',{exact:true}).click()
  const rows=page.locator('.dbRow'),stats=page.locator('.dbStats')
  await expect(rows.first()).toBeVisible()
