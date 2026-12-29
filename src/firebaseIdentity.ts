@@ -2,6 +2,7 @@ import {initializeApp,type FirebaseOptions} from 'firebase/app'
 import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
 import {getFirestore,doc,getDoc,runTransaction} from 'firebase/firestore/lite'
 import {decks} from './decks'
+import {copies} from './practice'
 import {quantities} from './catalog'
 import type {Identity,PlayerProfile} from './identity'
 
@@ -78,7 +79,7 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
         const expected=revision,index=slot??rows.length
         if(slot!==undefined&&!rows[slot])throw Error('Baralho indisponível.')
         const cards=Object.entries(deck.entries).map(([card_id,quantity])=>{
-         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>(player.inventory?.[card_id]??0))throw Error('Confira as cópias disponíveis.')
+         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>copies(player.inventory?.[card_id]??0))throw Error('Confira as cópias disponíveis.')
          return {card_id,quantity}
         })
         if(!cards.length||!deck.name.trim())throw Error('Informe o nome e escolha cartas.')

@@ -1,5 +1,6 @@
 import {Preparation,type Draft} from './Preparation'
 import {catalog} from './catalog'
+import {practice,practiceDecks,copies} from './practice'
 import {BattleBoard,type Battle,type Play} from './BattleBoard'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import type {Account} from './identity'
@@ -34,10 +35,15 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  if(draft&&draft.slot===undefined)decks.push({...draft,slot:9999})
  const [session]=useState(newSession)
  const [selected,select]=useState(0)
- const [deck,choose]=useState(draft?String(draft.slot??9999):'')
+ const [deck,choose]=useState(draft?String(draft.slot??9999):practice?'9000':'')
+ const [presets,setPresets]=useState<ReturnType<typeof practiceDecks>>([])
+ decks.unshift(...presets)
  const [types,setTypes]=useState<Map<string,string>>()
  useEffect(()=>{let live=true;catalog().then(({cards})=>{
-  if(live)setTypes(new Map(cards.map(c=>[c.id,c.type])))
+  if(live){
+   setTypes(new Map(cards.map(c=>[c.id,c.type])))
+   if(practice)setPresets(practiceDecks(cards))
+  }
  }).catch(()=>{});return ()=>{live=false}},[])
  const selectedDeck=decks.find(d=>String(d.slot)===deck)
  const mixed=types&&Object.entries(selectedDeck?.entries??{}).some(([id,n])=>n>0&&types.get(id)!=='Criatura')
@@ -49,7 +55,8 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  const current=useRef<AbortController|null>(null)
  const active=state.phase!=='idle'
  const unavailable=pending||!selectedDeck||!!mixed
- const hint=mixed?'Baralho selecionado. O duelo de teste ainda aceita apenas criaturas.':
+ const hint=mixed&&practice?'Selecione um baralho de Treino para duelar. O Acervo inclui cartas fora do combate atual.':
+  mixed?'Baralho selecionado. O duelo de teste ainda aceita apenas criaturas.':
   !decks.length?'Nenhum baralho com cartas disponível no perfil.':
   (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
 
@@ -58,7 +65,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
   const starting=['create','queue','join'].includes(action)
   const chosen=decks.find(d=>String(d.slot)===deck)
   const entries=starting&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
-  if(entries&&Object.entries(entries).some(([id,n])=>n>(account?account.profile?.inventory?.[id]??0:1))){
+  if(entries&&Object.entries(entries).some(([id,n])=>n>copies(account?account.profile?.inventory?.[id]??0:1))){
    report('Confira as quantidades na sua coleção.');return
   }
   current.current?.abort()
@@ -110,7 +117,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
  },[session])
 
- if(editing)return <Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
+ if(editing)return <Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999||presets.some(p=>p.slot===selectedDeck.slot)?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
   save(d);choose(String(d.slot??9999));report(d.slot!==undefined?'Baralho salvo na conta.':'');prepare(false)
  }}/>
  if(state.battle)return <BattleBoard key={state.match} game={state.battle}

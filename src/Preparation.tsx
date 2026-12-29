@@ -4,6 +4,7 @@ import {lockReason} from './forgeRules'
 import type {Account} from './identity'
 import './preparation.css'
 import {DeckEditor} from './DeckEditor'
+import {practice,copies} from './practice'
 
 export type Draft={name:string,entries:Record<string,number>,slot?:number}
 
@@ -31,7 +32,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   }).catch(()=>{if(live)fail(true)})
   return ()=>{live=false}
  },[])
- const owned=(c:Card)=>account?account.profile?.inventory?.[c.id]??0:1
+ const owned=(c:Card)=>copies(account?account.profile?.inventory?.[c.id]??0:1)
  const cards=(all??[]).filter(c=>owned(c)>0&&(desktop||c.type==='Criatura'))
  const chosen=cards.filter(c=>entries[c.id]>0)
  const total=chosen.reduce((n,c)=>n+entries[c.id],0)
@@ -47,7 +48,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   const next={...entries},included=[...chosen]
   for(const c of source){
    if(next[c.id]||lockReason(included,c))continue
-   next[c.id]=1
+   next[c.id]=practice?3:1
    included.push(c)
   }
   edit(next)
@@ -68,7 +69,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   }finally{busy(false)}
  }
  if(desktop)return <DeckEditor {...{hud,cards,chosen,entries,total,owned,change,fill,name,rename,back,text,search,saving,slot,invalid}}
-  notice={missing?'Há cartas indisponíveis. Limpe o baralho para refazer a seleção.':conflict||notice}
+  notice={missing?'Há cartas indisponíveis. Limpe o baralho para refazer a seleção.':conflict||notice||(practice?'Treino · 3 cópias por carta':'')}
   saved={account?.profile?.deckList}
   open={i=>{
    const saved=account?.profile?.deckList?.[i]
