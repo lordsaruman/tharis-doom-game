@@ -133,7 +133,7 @@ export function DeckEditor(p:Props){
  <div className="dbBody">
  {list&&<div className="dbRows">{!p.total&&<p>Selecione cartas na coleção.</p>}
  {p.chosen.map(c=><div className="dbRow" key={c.id} title={c.name}>
- <b>{c.cost}</b><strong>{c.name}</strong><img alt="" src={'/catalog/'+c.asset+'.png'}/>
+ <b>{c.cost}</b><strong>{c.name}</strong><DeckArt card={c}/>
  <button aria-label={'Retirar '+c.name} onClick={()=>p.change(c,-1)}>−</button>{p.entries[c.id]}
  <button aria-label={'Incluir '+c.name} disabled={!!reason(c)} onClick={()=>p.change(c,1)}>+</button></div>)}</div>}
  {(!list||details)&&<Stats {...p} analysis={!list} wide={wide}/>}</div>
@@ -142,4 +142,14 @@ export function DeckEditor(p:Props){
  <div className="dbfooter"><button onClick={p.back}>← Voltar</button><button disabled={!p.total} onClick={p.clear}>Limpar baralho</button>
  <button onClick={p.fill} disabled={!p.cards.length}>Completar</button><button className="dbRed" disabled={!p.total||!p.name.trim()} onClick={p.save}>Usar baralho</button></div>
  </div>
+}
+function DeckArt({card}:{card:Card}){
+ const src='/catalog/'+card.asset+'.png'
+ const {x,y,zoom}=card.deckFocus??{x:0,y:0,zoom:0}
+ if(![x,y,zoom].every(Number.isFinite)||x<0||x>100||y<0||y>100||zoom<100||zoom>400)
+  return <img alt="" src={src}/>
+ return <span className="dbCrop"><img alt="" src={src} style={{
+  width:zoom+'%',left:Math.max(100-zoom,Math.min(0,74-x*zoom/100))+'%',
+  transform:'translateY(clamp(50cqh - 100%, -'+y+'%, -50cqh))'
+ }}/></span>
 }

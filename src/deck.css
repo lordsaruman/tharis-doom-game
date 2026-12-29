@@ -85,6 +85,8 @@
 .dbRoot .dbRow strong{max-width:55%;margin-right:auto}
 .dbRoot .dbRows:only-child strong{max-width:none}
 .dbRow img{object-position:50% 17%}
+.dbRow .dbCrop{position:absolute;right:24%;width:46%;height:100%;overflow:hidden;container-type:size;mask-image:linear-gradient(90deg,transparent,black 60%,transparent)}
+.dbRow .dbCrop img{right:auto;top:50%;height:auto;max-width:none;mask-image:none}
 .dbRow{height:calc(3.21 * var(--du))}
 .dbRoot .dbStats:not(.dbCharts) section+section{margin-top:calc(.8 * var(--du))}
 .dbRoot .dbmain .dbRow button{margin:0}
@@ -112,3 +114,5 @@
 .dbRows>p:only-child:before{content:"";height:5em;background:url('/pvp/cartas.png') center/contain no-repeat;margin-bottom:.7em}
 .dbRoot .dbfooter button:not(.dbRed){background:url('/pvp/voltar.png') center/100% 100% no-repeat;border:none;box-shadow:none;padding:.75em 0}
 .dbRoot .dbmain .draftGrid article b{border-radius:1em;padding:0 .65em;box-shadow:0 2px 4px #000}
+
+.dbRoot .dbRows .dbRow:has(.dbCrop) strong{max-width:43%}

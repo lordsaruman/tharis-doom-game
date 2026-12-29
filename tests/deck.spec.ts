@@ -70,3 +70,28 @@ test('editor B e análises preservam a seleção',async({page},info)=>{
  await page.getByText('Voltar à edição',{exact:false}).click()
  await expect(page.getByLabel('Custo',{exact:true})).toHaveValue('1')
 })
+
+test('ponto focal da Forja acompanha a faixa com e sem detalhes',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ await page.route('**/catalog/index.json',async route=>{
+  const response=await route.fetch(),body=await response.json()
+  const card=body.cards.find((c:{type:string})=>c.type==='Criatura')
+  await route.fulfill({response,json:{...body,cards:[{...card,deckFocus:{x:57.6,y:15.9,zoom:155}}]}})
+ })
+ await page.goto('/')
+ await page.getByText('Explorar demonstração').click()
+ await page.getByRole('button',{name:'PvP',exact:true}).click()
+ await page.getByText('Preparar baralho').click()
+ await page.locator('.draftArt').first().click()
+ const crop=page.locator('.dbCrop')
+ for(const details of [true,false]){
+  await page.getByLabel('Exibir detalhes').setChecked(details)
+  const delta=await crop.evaluate(async el=>{
+   const img=el.querySelector('img')!
+   await img.decode()
+   const box=el.getBoundingClientRect(),art=img.getBoundingClientRect()
+   return Math.max(Math.abs(art.x+.576*art.width-box.x-.74*box.width),Math.abs(art.y+.159*art.height-box.y-box.height/2))
+  })
+  expect(delta).toBeLessThan(1)
+ }
+})
