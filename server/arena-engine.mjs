@@ -9,15 +9,17 @@ function creature(card){
  if(!card||typeof card.id!=="string"||!card.id.trim())throw new TypeError("card.id");
  return Object.freeze({id:card.id,name:String(card.name||card.id),cost:integer(card.cost,"cost",0,10),attack:integer(card.attack,"attack",0,10),defense:integer(card.defense,"defense",0,10),life:integer(card.life,"life",1,10),...(typeof card.completeImage==="string"?{completeImage:card.completeImage}:{}),...(typeof card.fieldImage==="string"?{fieldImage:card.fieldImage}:{}),...(Array.isArray(card.traits)?{traits:Object.freeze(card.traits.slice())}:{})});
 }
-function participant(id,deck,hp){
+import {layout,isSlot} from './board.mjs'
+function participant(id,deck,hp,board){
  if(!Array.isArray(deck))throw new TypeError("deck");
- return {id,castle:{life:hp,max:hp},buildings:[],deck:deck.map((card,i)=>Object.freeze({...card,...(card.effect?{}:creature(card)),instanceId:id+':'+i})),hand:[],field:Array(11).fill(null),graveyard:[],supplies:0};
+ return {id,board,castle:{life:hp,max:hp},buildings:[],deck:deck.map((card,i)=>Object.freeze({...card,...(card.effect?{}:creature(card)),instanceId:id+':'+i})),hand:[],field:Array(11).fill(null),graveyard:[],supplies:0};
 }
 function createState(config){
  if(!config||!Array.isArray(config.playerDeck)||!Array.isArray(config.enemyDeck))throw new TypeError("decks required");
  const first=config.firstPlayer;
  if(first!=="player"&&first!=="enemy")throw new RangeError("firstPlayer");
- return {phase:"setup",round:1,active:first,firstPlayer:first,players:{player:participant("player",config.playerDeck,config.castleLife),enemy:participant("enemy",config.enemyDeck,config.castleLife)},result:null,maxRounds:config.maxRounds===null?null:config.maxRounds===undefined?15:integer(config.maxRounds,"maxRounds",1,1000)};
+ const board=layout(config.boardVersion??"classic")
+ return {phase:"setup",round:1,active:first,firstPlayer:first,players:{player:participant("player",config.playerDeck,config.castleLife,board),enemy:participant("enemy",config.enemyDeck,config.castleLife,board)},result:null,maxRounds:config.maxRounds===null?null:config.maxRounds===undefined?15:integer(config.maxRounds,"maxRounds",1,1000)};
 }
 function createEventBus(){
  const listeners=new Set();
@@ -138,7 +140,7 @@ function summon(s,actor,handIndex,slot){
  integer(handIndex,"handIndex",0,p.hand.length-1);integer(slot,"slot",0,9);
  const card=p.hand[handIndex];
  const cost=effectiveCost(s,actor,card);
- if(card.effect||p.field[slot]||p.supplies<cost)throw new Error("summon unavailable");
+ if(!isSlot(p,slot)||card.effect||p.field[slot]||p.supplies<cost)throw new Error("summon unavailable");
  p.hand.splice(handIndex,1);p.supplies-=cost;if(p.costModifiers)p.costModifiers=p.costModifiers.filter(m=>m.instanceId!==card.instanceId);
  p.field[slot]=enterField(card,actor,slot>=5&&slot<10);
  return [{type:"creature.summoned",player:actor,slot,instanceId:card.instanceId},{type:"supplies.changed",player:actor,supplies:p.supplies}];
@@ -147,7 +149,7 @@ function move(s,actor,from,to){
  const p=ownTurn(s,actor);
  integer(from,"from",0,9);integer(to,"to",0,9);
  const unit=p.field[from];
- if(from===to||!unit||!canAct(unit)||p.field[to])throw new Error("move unavailable");
+ if(!isSlot(p,to)||from===to||!unit||!canAct(unit)||p.field[to])throw new Error("move unavailable");
  p.field[from]=null;p.field[to]=unit;unit.spent=true;unit.ready=false;
  return [{type:"creature.moved",player:actor,from,to,instanceId:unit.card.instanceId}];
 }

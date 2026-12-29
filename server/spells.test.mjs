@@ -172,3 +172,41 @@ test('Demolição envia a construção ao cemitério de seu dono',()=>{
  resolve(0)
  assert.equal(q.graveyard.at(-1),card)
 })
+
+test('V6 sincroniza oito casas livres e preserva o tabuleiro de controle',()=>{
+ const d=startDuel(0,1,'V6')
+ const slots=[0,1,3,4,5,6,8,9]
+ for(const side of ['player','enemy']){
+  const {board}=view(d,side)
+  assert.deepEqual(board.slots,slots)
+  assert.equal(board.quick,2)
+  assert.deepEqual(choices(d.state,side,'dead').map(o=>o.i),slots)
+ }
+ assert.equal(view(startDuel(0,1,'classic'),'player').board.slots.length,10)
+ assert.throws(()=>startDuel(0,1,'V7'))
+})
+test('V6 impede invasão do centro por invocação, movimento, saída, cópia e fichas',()=>{
+ const d=startDuel(0,1,'V6'),s=d.state,p=s.players.player,q=s.players.enemy
+ const {unit}=fixture()
+ p.supplies=10
+ p.hand=[unit().card]
+ p.field[0]=unit()
+ p.field[10]=unit()
+ q.field[0]=unit()
+ for(const to of [2,7])for(const move of ['summon','move','deploy','swap']){
+  assert.throws(()=>command(d,'player',{move,version:0,from:0,to}))
+  assert.equal(d.version,0)
+ }
+ assert.equal(choices(s,'player','copy').length,7)
+ for(const i of p.board.slots)p.field[i]=unit()
+ for(const effect of ['dead','second','copy'])assert.deepEqual(choices(s,'player',effect),[])
+})
+test('V6 mantém a coluna de proteção e a distância através do centro',()=>{
+ const d=startDuel(0,1,'V6'),s=d.state,q=s.players.enemy
+ const {unit}=fixture()
+ for(const i of [1,3,8])q.field[i]=unit()
+ assert.deepEqual(choices(s,'player','blast').map(o=>[o.i,o.j]),[[3,8]])
+ assert.equal(view(d,'player').other.field[8].target,false)
+ q.field[3]=null
+ assert.equal(view(d,'player').other.field[8].target,true)
+})

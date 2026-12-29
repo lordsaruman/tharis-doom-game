@@ -2,8 +2,8 @@ import {useState,useRef} from 'react'
 import './battle.css'
 
 type Card={name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
-type Side={castle:{life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+type Side={castle:{life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
+export type Battle={board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={move:'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
@@ -19,6 +19,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const [numbers,toggle]=useState(true)
  const pick=selection?.version===game.version?selection.pick:null
  const can=game.turn&&!pending&&!game.pending
+ const v6=game.board?.version==='V6'
  const hand=pick?.kind==='hand'?game.hand[pick.index]:null
  const attacker=pick?.kind==='field'&&pick.index!==10
  const [guardMenu,openGuard]=useState<number|null>(null)
@@ -28,10 +29,12 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  function row(side:Side,enemy:boolean,start:number){
   return <div className={"lane "+(enemy?"rival":"ally")+(start?" rear":" front")}>{[0,1,2,3,4].map(offset=>{
    const i=start+(enemy?4-offset:offset),c=side.field[i]
+   if(v6&&offset===2)return <div key="center" className="centerSpace"/>
+   const number=v6?(start?4:0)+game.board!.front.indexOf(i%5)+1:i+1
    const selected=!enemy&&pick?.kind==='field'&&pick.index===i
    const allowed=enemy?attacker&&c?.target:
     hand?hand.kind==='creature'&&!c:pick?!c||pick.index!==10&&c.ready:c?.ready
-   const label=(enemy?'Rival ':'Aliado ')+(i+1)+(c?' · '+c.name+' · '+stats(c):' · Livre')
+   const label=(enemy?'Rival ':'Aliado ')+number+(c?' · '+c.name+' · '+stats(c):' · Livre')
    return <button key={i} aria-label={label} title={label} aria-pressed={selected}
     onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)} disabled={!can||!allowed} onClick={()=>{
      if(!pick||selected)choose('field',i)
@@ -45,16 +48,25 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   const g=p.field[10]
   const target=can&&attacker&&enemy
   return <div className={'fortress '+(enemy?'redKeep':'blueKeep')}>
-   <button disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
-    ♜ {enemy?'Castelo rival':'Seu castelo'} · {p.castle.life}/{p.castle.max}
+   <button className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
+    {v6?<><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M3 5h4v4h4V5h4v10l-2 2v4h4V3h6v18h4v-4l-2-2V5h4v4h4V5h4v10l-2 2v15h3v3H2v-3h3V17l-2-2ZM16 33h8v-6a4 4 0 0 0-8 0ZM8 22h3v-5H8ZM29 22h3v-5h-3Z"/></svg><small>{enemy?'Castelo rival':'Seu castelo'}</small></>:<>♜ {enemy?'Castelo rival':'Seu castelo'} · </>}{p.castle.life}/{p.castle.max}
     <meter min="0" max={p.castle.max} value={p.castle.life}/>
-    {p.castle.dome?'Domo de Platina':!p.castle.target?'Protegido':''}
+    {(p.castle.dome||!p.castle.target)&&<span className="protection">{p.castle.dome?'Domo de Platina':'Protegido'}</span>}
    </button>
-   <button title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
+   <button className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
-    {g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
+    {v6&&g?<><img src={'/catalog/'+g.fieldImage+'.png'} alt={g.name}/><b>{p.guard}<br/>{stats(g)}</b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>
-   {p.buildings.map((b,i)=><span key={i}>{b.active?'◆':'◷'} {b.name}</span>)}
+   {v6?[0,1].map(i=>{
+    const b=p.buildings.find(b=>b.slot===i)
+    const edge=(enemy?1-i:i)?' east':' west'
+    return <div key={i}>
+     <div className={'auxSlot works'+edge} title={b?b.name+(b.active?' · ativa':' · próxima rodada'):'Construção'}>
+      {b?<><img alt="" src={'/catalog/'+b.fieldImage+'.png'}/><b>{b.active?'◆':'◷'} {b.name}</b></>:<><strong>⚒</strong>Construção</>}
+     </div>
+     <div className={'auxSlot quick'+edge} title="Espaço reservado para magia rápida"><strong>ϟ</strong>Rápida</div>
+    </div>
+   }):p.buildings.map((b,i)=><span key={i}>{b.active?'◆':'◷'} {b.name}</span>)}
   </div>
  }
  function supplies(p:Side,owner:string){
@@ -86,7 +98,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  return <section className="battle" aria-label={'Arena PvP contra '+opponent}>
   <span id="title" hidden>PvP</span>
   <div className="arenaCamera" ref={camera}>
-   <div className="arenaScene" style={{width:zoom+'%'}}>
+   <div className={v6?"arenaScene boardV6":"arenaScene"} style={{width:zoom+'%'}}>
     <img className="enemyBanner" src="/arena/baldurs-gate.png" alt={opponent}/>
     <div className="backs" aria-label={'Cartas do adversário: '+game.other.count}>
      {Array.from({length:game.other.count},(_,i)=>

@@ -83,6 +83,12 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await guest.getByLabel('Código da sala').fill(await page.locator('output').innerText())
   await guest.getByText('Entrar na sala').click()
   for(const user of [page,guest])await user.getByText('Confirmar duelo').click()
+  for(const user of [page,guest]){
+   await expect(user.locator('.boardV6 .lane button')).toHaveCount(16)
+   await expect(user.locator('.boardV6 .auxSlot')).toHaveCount(8)
+   await expect(user.locator('.boardV6 .fortress button')).toHaveCount(4)
+   await expect(user.locator('.boardV6 .pile')).toHaveCount(4)
+  }
   await page.getByRole('button',{name:/^Noviça .*Custo/}).click()
   await page.getByText('Guarnecer').click()
   await page.getByText(/Sentinela · impede/).click()
@@ -101,5 +107,6 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await page.getByRole('button',{name:/^Santuário de Helm · Custo/}).click()
   await page.getByText(/Construir · ativa/).click()
   await expect(guest.locator('.redKeep')).toContainText('Santuário de Helm')
+  await page.screenshot({path:info.outputPath('board-v6.png')})
  }finally{await guest.close()}
 })

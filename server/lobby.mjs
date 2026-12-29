@@ -5,7 +5,7 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roomCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
 
 // Single process preview. Transitions are synchronous, including pairing and admission.
-export function createLobby(now=Date.now,demo=false){
+export function createLobby(now=Date.now,demo=false,boardVersion='V6'){
  const players=new Map()
  let sequence=0
 
@@ -59,7 +59,7 @@ export function createLobby(now=Date.now,demo=false){
     if(demo&&!p.duel){
      const first=p.side==='player'?p:other
      const second=first===p?other:p
-     first.duel=second.duel=startDuel(first.cards??first.deck,second.cards??second.deck)
+     first.duel=second.duel=startDuel(first.cards??first.deck,second.cards??second.deck,boardVersion)
     }
     p.phase=other.phase='confirmed'
    }
@@ -89,8 +89,8 @@ export function createLobby(now=Date.now,demo=false){
  }
 }
 
-export function lobbyMiddleware(demo=false){
- const transition=createLobby(Date.now,demo)
+export function lobbyMiddleware(demo=false,boardVersion='V6'){
+ const transition=createLobby(Date.now,demo,boardVersion)
  const attempts=new Map()
  return async function lobby(req,res){
   res.setHeader('Cache-Control','private, no-store')

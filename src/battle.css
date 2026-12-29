@@ -136,3 +136,40 @@ dialog.pvpHall:has(.battle){
  .battle .spellOptions button:enabled:hover{border-color:#ffdf92;filter:brightness(1.35)}
  .battle .spellOptions p{margin:.3em}
 }
+
+/* V6 • retain the arena's painted axes, with the two central spaces reserved. */
+@media(min-width:841px) and (orientation:landscape){
+ .boardV6 .centerSpace,.battle .boardV6 .lane button{height:100%;aspect-ratio:388/772}
+ .battle .boardV6 .fortress{display:contents}
+ .boardV6 .blueKeep{--front:50.5%;--rear:67.7%;--glow:#3dbeff}
+ .boardV6 .redKeep{--front:31%;--rear:13.1%;--glow:#fa5b39}
+ .battle .boardV6 .fortress button,.boardV6 .auxSlot{
+  position:absolute;left:50%;transform:translateX(-50%);top:var(--front);height:15.5%;aspect-ratio:388/772;
+  width:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0;border:1px solid #c09045;border-radius:.32cqw;color:#ffe4a2;font:bold .69cqw Georgia;
+  background:#130f0bd1;box-shadow:inset 0 0 .7cqw #75421c88,0 0 .32cqw #100805;z-index:2;
+  text-shadow:0 1px 2px black;opacity:1
+ }
+ .battle .boardV6 .fortress .castleSlot,.boardV6 .quick{top:var(--rear)}
+ .battle .boardV6 .fortress .castleSlot{
+  font-size:.94cqw;border:2px ridge #d9ac64;gap:.14cqw;
+  box-shadow:inset 0 0 .9cqw #9b5e27,0 0 .45cqw var(--glow)
+ }
+ .boardV6 .castleSlot svg{width:61%;filter:drop-shadow(0 0 .22cqw var(--glow))}
+ .battle .boardV6 .castleSlot small{position:static;transform:none;white-space:nowrap;font-size:.59cqw;line-height:1.1;color:#ffe4a2}
+ .battle .boardV6 .castleSlot meter{width:85%;margin:0}
+ .battle .boardV6 .castleSlot:disabled{filter:none}
+ .battle .boardV6 .castleSlot .protection{font-size:.61cqw}
+ .boardV6 .guardSlot:not(:has(img))::before{content:"♞";font-size:2cqw}
+ .boardV6 .fortress img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+ .boardV6 .fortress :is(b,em){position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:125%;bottom:0;background:#100a05eb;min-width:100%;text-align:center;font-size:.74cqw}
+ .boardV6 .fortress em{bottom:auto;top:0}
+ .boardV6 .auxSlot{background:#130f0b6b;border-color:#d8ab665e;color:#ffe5b5bd;font-size:.64cqw}
+ .boardV6 .auxSlot strong{font-size:1.65cqw}
+ .boardV6 .west{left:25.1%}
+ .boardV6 .east{left:74.9%}
+ .battle .boardV6 .opposing .grave,.battle .boardV6 .personal .deck{left:19.5%}
+ .battle .boardV6 .opposing .deck,.battle .boardV6 .personal .grave{left:80.5%}
+ .battle .boardV6 .fortress button:enabled{box-shadow:0 0 .75cqw #ffce49;border-color:#fff4b5;cursor:pointer}
+ .boardV6 .battleNote{left:8%;top:50%;max-width:14%;white-space:normal;text-align:center}
+}

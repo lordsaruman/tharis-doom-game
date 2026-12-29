@@ -1,10 +1,11 @@
+import {isSlot} from './board.mjs'
 import {enterField,canAct} from './castle.mjs'
 import {effectiveCost} from './arena-engine.mjs'
 export const modes=['Sentinela','Protetor','Vingador']
 export function guard(s,actor,{move,from,to,mode}){
  const p=s.players[actor],g=p.field[10]
  if(move==='deploy'){
-  if(!g||!canAct(g)||!Number.isInteger(to)||to<0||to>9||p.field[to])throw Error()
+  if(!g||!canAct(g)||!Number.isInteger(to)||!isSlot(p,to)||p.field[to])throw Error()
   g.spent=true;g.ready=false;p.field[to]=g;p.field[10]=null;delete p.guard
   return 'Saída da guarnição'
  }

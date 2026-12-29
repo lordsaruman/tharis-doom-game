@@ -42,8 +42,8 @@ function sampleDeck(index){
  return deck
 }
 
-export function startDuel(a,b){
- const state=engine.createState({playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
+export function startDuel(a,b,boardVersion='classic'){
+ const state=engine.createState({boardVersion,playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
  engine.startMatch(state)
  return {state,version:0,last:'Duelo iniciado'}
 }
@@ -82,13 +82,13 @@ export function view({state:s,version,last},side){
   const p=s.players[id]
   return {supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
    castle:{...p.castle,target:castleExposed(p)},guard:p.field[10]?p.guard:null,
-   buildings:p.buildings.map(b=>({name:b.card.name,active:b.activeRound<=s.round})),
+   buildings:p.buildings.map(b=>({name:b.card.name,slot:b.slot,fieldImage:b.card.fieldImage,active:b.activeRound<=s.round})),
    field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:canAct(u),
     states:[u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
  const labels=effect=>choices(s,side,effect).map(o=>o.label)
- return {version,last,turn,round:s.round,
+ return {board:s.players[side].board,version,last,turn,round:s.round,
   pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
   result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
   self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),

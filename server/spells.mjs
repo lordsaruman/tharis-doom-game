@@ -3,8 +3,9 @@ import {enterField,rival,damage,sweep,canAct} from './castle.mjs'
 import {effectiveCost} from './arena-engine.mjs'
 
 const direct=u=>u&&!u.shadows
-const free=p=>p.field.slice(0,10).flatMap((u,i)=>u?[]:[i])
-const label=(u,i)=>u.card.name+' · '+(i===10?'Guarnição':(i<5?'V':'R')+(i%5+1))
+import {position} from './board.mjs'
+const free=p=>p.board.slots.filter(i=>!p.field[i])
+const label=(p,u,i)=>u.card.name+' · '+(i===10?'Guarnição':(i<5?'V':'R')+position(p,i))
 const negative=u=>u.stun||u.sleep||u.captive||u.modifiers?.some(m=>m.attack<0||m.defense<0||m.life<0)
 function cleanse(u){
  const blocked=u.stun||u.sleep
@@ -28,9 +29,9 @@ function pickDeck(p,spellsOnly){
 export function choices(s,side,effect){
  const p=s.players[side],q=s.players[rival(side)],out=[]
  const single=label=>[{label}]
- const units=(owner,filter=direct)=>owner.field.flatMap((u,i)=>u&&filter(u,i)?[{i,label:label(u,i)}]:[])
+ const units=(owner,filter=direct)=>owner.field.flatMap((u,i)=>u&&filter(u,i)?[{i,label:label(owner,u,i)}]:[])
  switch(effect){
-  case 'fort':case 'sanctuary':return p.buildings.length<2?single('Construir · ativa na rodada '+(s.round+1)):[]
+  case 'fort':case 'sanctuary':return p.buildings.length<p.board.construction?single('Construir · ativa na rodada '+(s.round+1)):[]
   case 'blades':case 'pierce':case 'barrier':return units(p)
   case 'judgment':return single('Destruir todas as cartas em campo')
   case 'storm':return single('Causar 3 a todas as unidades inimigas')
@@ -40,10 +41,10 @@ export function choices(s,side,effect){
   case 'rescue':
    for(const a of units(p,u=>direct(u)&&negative(u)))out.push(a)
    for(const a of units(q,u=>direct(u)&&u.owner===side))for(const j of free(p))
-    out.push({...a,j,label:'Recuperar '+a.label+' → '+(j+1)})
+    out.push({...a,j,label:'Recuperar '+a.label+' → '+(j<5?'V':'R')+position(p,j)})
    return out
   case 'dead':case 'second':
-   return free(p).map(i=>({i,label:'Esqueleto 2/1/1 · '+(i<5?'Vanguarda ':'Retaguarda ')+(i%5+1)}))
+   return free(p).map(i=>({i,label:'Esqueleto 2/1/1 · '+(i<5?'Vanguarda ':'Retaguarda ')+position(p,i)}))
   case 'blast':
    for(const a of units(q))for(const b of units(q)){
     if(a.i>=b.i||b.i>=10)continue
@@ -52,7 +53,7 @@ export function choices(s,side,effect){
    return out
   case 'copy':
    for(const a of units(q,u=>direct(u)&&!u.captive&&u.card.cost<=6))for(const j of free(p))
-    out.push({...a,j,label:a.label+' → '+(j<5?'V':'R')+(j%5+1)})
+    out.push({...a,j,label:a.label+' → '+(j<5?'V':'R')+position(p,j)})
    return out
   case 'sleep':return units(q).length?single('Rolar 1d10 · distribuir por Vida atual'):[]
   case 'sleeping':
@@ -91,7 +92,8 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   if(cost>p.supplies)throw Error()
   p.supplies-=cost;p.hand.splice(from,1)
   if(card.kind==='building'){
-   p.buildings.push({card,activeRound:s.round+1})
+   const slot=[0,1].find(i=>!p.buildings.some(b=>b.slot===i))
+   p.buildings.push({card,slot,activeRound:s.round+1})
    return card.name+' · ativa na rodada '+(s.round+1)
   }
   if(card.kind!=='spell')throw Error()
