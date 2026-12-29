@@ -1,6 +1,7 @@
 import {useState,useRef} from 'react'
 import './battle.css'
 import './combatUX.css'
+import './art.css'
 import {useCombatEvents,type CombatEvent,type Speed} from './combatEvents'
 import {unlockSound} from './pe-combat.js'
 import {Chronicles,Opening,Inspection} from './CombatPanels'
@@ -8,7 +9,7 @@ import {Chronicles,Opening,Inspection} from './CombatPanels'
 export type Card={description?:string,traits?:string[],maxLife?:number,base?:{attack:number,defense:number,life:number},modifiers?:{attack?:number,defense?:number,life?:number}[],quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
 type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
 type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+export type Battle={forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
@@ -41,6 +42,10 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const hand=pick?.kind==='hand'?game.hand[pick.index]:null
  const playable=(c:Card)=>!!can&&(c.quickMagic?game.self.quick.includes(null):
   c.cost<=game.self.supplies&&(c.kind==='creature'?game.self.field.some((u,i)=>!u&&(i===10||!v6||i!==2&&i!==7)):!!c.choices?.length))
+ const [hover,aim]=useState<string>()
+ const targetEvents=(enemy:boolean,key:string)=>enemy?{
+  onMouseEnter:()=>aim(key),onMouseLeave:()=>aim(undefined),onFocus:()=>aim(key),onBlur:()=>aim(undefined)
+ }:{}
  const attacker=pick?.kind==='field'&&pick.index!==10
  const [guardMenu,openGuard]=useState<number|null>(null)
  function choose(kind:Pick['kind'],index:number){
@@ -55,7 +60,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    const allowed=enemy?attacker&&c?.target:
     hand?hand.kind==='creature'&&!c:pick?!c||pick.index!==10&&c.ready:c?.ready
    const label=(enemy?'Rival ':'Aliado ')+number+(c?' · '+c.name+' · '+stats(c):' · Livre')
-   return <button key={i} {...inspectAction(c)} data-side={enemy?'other':'self'} data-place={i}
+   return <button key={i} {...targetEvents(enemy,String(i))} {...inspectAction(c)} data-mark={enemy?(c?.states?.includes('Protegido')?'protected':attacker&&c&&!allowed?'invalid':undefined):!c&&pick?.kind==='field'?'move':c&&!c.ready?'spent':undefined} data-side={enemy?'other':'self'} data-place={i}
     className={[c?.states?.includes('Sombras')?'inShadows':'',can&&!enemy&&c?.ready?'td-combat-ready':'',can&&enemy&&allowed?'targetable':''].join(' ')}
     aria-label={label} title={label} aria-pressed={selected}
     onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)} disabled={!can||!allowed} onClick={()=>{
@@ -70,14 +75,15 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   const g=p.field[10]
   const target=can&&attacker&&enemy
   return <div className={'fortress '+(enemy?'redKeep':'blueKeep')}>
-   <button data-side={enemy?'other':'self'} data-place="castle" className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
+   <button {...targetEvents(enemy,'castle')} data-side={enemy?'other':'self'} data-place="castle" className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
     {v6?<><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M3 5h4v4h4V5h4v10l-2 2v4h4V3h6v18h4v-4l-2-2V5h4v4h4V5h4v10l-2 2v15h3v3H2v-3h3V17l-2-2ZM16 33h8v-6a4 4 0 0 0-8 0ZM8 22h3v-5H8ZM29 22h3v-5h-3Z"/></svg><small>{enemy?'Castelo rival':'Seu castelo'}</small></>:<>♜ {enemy?'Castelo rival':'Seu castelo'} · </>}{p.castle.life}/{p.castle.max}
+    <span className="castleGauge" aria-hidden="true"><i style={{width:(100*p.castle.life/p.castle.max)+'%'}}/></span>
     <meter min="0" max={p.castle.max} value={p.castle.life}/>
     {(p.castle.dome||!p.castle.target)&&<span className="protection">{p.castle.dome?'Domo de Platina':'Protegido'}</span>}
    </button>
    {p.castle.runes&&<div className="runestones" aria-label="Runas do castelo">{p.castle.runes.map(r=>
-    <i key={r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
-   <button {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
+    <i key={r.hp} data-rune={(enemy?'other':'self')+r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
+   <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
     {v6&&g?<><img src={'/catalog/'+g.fieldImage+'.png'} alt={g.name}/><b>{p.guard}<br/>{stats(g)}</b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>
@@ -123,6 +129,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  }
  const selected=pick&&(pick.kind==='hand'?game.hand[pick.index]:game.self.field[pick.index])
  const detail=inspect||selected
+ const forecast=attacker&&pick&&hover&&game.forecasts?.[pick.index]?.[hover]
  return <section ref={root} className="battle" data-speed={speed} onKeyDown={e=>{if(e.key==='Escape'){inspectCard(null);showHistory(false);configure(false)}}} aria-label={'Arena PvP contra '+opponent}>
   <span id="title" hidden>PvP</span>
   <div className="td-v6-effects" aria-hidden="true"/>
@@ -154,13 +161,13 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
        <img src={'/catalog/'+c.fieldImage+'.png'} alt=""/><i>{c.cost}</i>
       </button>)}
     </div>
-    {detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}</div>}
-    <div className="battleNote" aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):game.last)}</div>
+    {forecast?<aside className="combatForecast" aria-live="polite"><strong>Previsão do ataque</strong>{forecast.map((line,i)=><p key={i}>{line}</p>)}<small>Antes das respostas</small></aside>:detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}</div>}
+    <div className="battleNote" hidden={!!forecast} aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):game.last)}</div>
     {pick?.kind==='field'&&<div className="fieldOptions">
      {pick.index===10&&<button onClick={()=>openGuard(game.version)}>Trocar modo</button>}
      {game.self.field.map((u,i)=>u?.states?.includes('Sono')&&<button key={i} onClick={()=>send({move:'wake',from:pick.index,to:i})}>Acordar {u.name}</button>)}
     </div>}
-    {game.result&&<div className="arenaResult"><h2>{game.result}</h2>
+    {game.result&&<div className="arenaResult" data-outcome={game.result==='Vitória'?'victory':game.result==='Derrota'?'defeat':'draw'} data-fall={game.reason==='castle'}><h2>{game.result}</h2>
      <p>{game.reason==='exhaustion'?'Esgotamento de recursos':'Queda do castelo'} · Rodada {game.round}</p>
      <p>Vida dos castelos · {game.self.castle.life} × {game.other.castle.life}</p>
      <p>Cemitério · {game.self.fallen} × {game.other.fallen}</p>
@@ -174,6 +181,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   {windowState&&<aside className="responseBox" aria-label="Respostas">
    <strong>{windowState.priority?'Sua resposta':'Resposta do rival'}</strong>
    <p>{windowState.label}</p>
+   {windowState.preview&&<div className="forecastLines">Antes das respostas{windowState.preview.map((x,i)=><p key={i}>{x}</p>)}</div>}
    {windowState.queue.map((x,i)=><p key={i}>{i+1}. {x.own?'Você':'Rival'} · {x.name} · {x.target}</p>)}
    <p>{windowState.passes}/2 passes</p>
    {windowState.priority&&<>{game.self.quick.map((c,i)=>c&&'name' in c&&<button key={i} disabled={pending||c.cost>game.self.supplies||!c.choices.length}

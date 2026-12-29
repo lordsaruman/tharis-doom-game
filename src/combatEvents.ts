@@ -1,9 +1,9 @@
 import {useLayoutEffect,useRef,type RefObject} from 'react'
 import {controller,drawFrames,summonFrames} from './pe-combat.js'
 
-export type CombatEvent={id:number,round:number,type:string,own:boolean,text:string,slot?:number,from?:number,to?:number|'castle',amount?:number,image?:string}
+export type CombatEvent={id:number,round:number,type:string,own:boolean,text:string,hp?:number,slot?:number,from?:number,to?:number|'castle',amount?:number,image?:string}
 export type Speed='normal'|'fast'|'instant'
-const timing:Record<string,number>={CARD_DRAWN:400,MATCH_STARTED:300,SUMMON:450,MOVE:300,ATTACK_RESOLVED:550,RETALIATE:250,DAMAGE:400,CASTLE_DAMAGE_APPLIED:400,HEALED:450,DESTROYED:650,QUICK_RESOLVED:600,RUNE_BROKEN:750,TURN_STARTED:500,BUILD:450,SPELL:300,ATTACK_CANCELLED:300,PREVENTED:250}
+const timing:Record<string,number>={CARD_DRAWN:400,MATCH_STARTED:300,SUMMON:450,MOVE:300,ATTACK_RESOLVED:550,RETALIATE:250,DAMAGE:400,CASTLE_HEALED:450,CASTLE_DAMAGE_APPLIED:400,HEALED:450,DESTROYED:650,QUICK_RESOLVED:600,RUNE_BROKEN:750,TURN_STARTED:500,BUILD:450,SPELL:300,ATTACK_CANCELLED:300,PREVENTED:250}
 
 // Adapted from PE arena-session dispatch and arena-controller visual.
 // React always paints the server snapshot. The queue owns only disposable effects.
@@ -77,13 +77,45 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    }
    const dest=at??(e.type==='TURN_STARTED'?find('.turnPanel'):e.type==='QUICK_RESOLVED'||e.type==='SPELL'?find('.battleNote'):keep)
    if(!dest)return
-   if(e.type==='DESTROYED'||e.amount||e.type==='RUNE_BROKEN'){
-    const dead=e.type==='DESTROYED',rune=e.type==='RUNE_BROKEN'
+   if(e.type==='RUNE_BROKEN'){
+    const rune=find('[data-rune="'+(e.own?'self':'other')+e.hp+'"]')
+    if(!rune)return
+    const layer=make('div',rune.getBoundingClientRect())
+    layer.classList.add('runeBurst')
+    const tasks:Promise<void>[]=[]
+    function part(name:string,frames:Keyframe[]){
+     const img=document.createElement('img')
+     img.src='/uxb/rune_'+name+'.png'
+     layer.append(img)
+     tasks.push(run(img,frames,ms))
+    }
+    part('fracture',[{opacity:1},{filter:'brightness(2.4)',offset:.2},{opacity:0,offset:.38}])
+    part('energy_flash',[{opacity:0},{opacity:1,transform:'scale(3)',offset:.25},{opacity:0}])
+    part('energy_ring',[{transform:'scale(.4)'},{transform:'scale(4)',opacity:0}])
+    for(let i=0;i<6;i++){
+     const x=(i%2?1:-1)*(55+10*i),y=(Math.floor(i/2)-1)*90
+     const fly=[{opacity:0},{opacity:1,offset:.23,transform:'none'},{opacity:0,transform:'translate('+x+'%,'+y+'%) rotate('+x+'deg)'}]
+     part('fragment_0'+(i+1),fly)
+     part('energy_particle',fly.map(k=>({...k,transform:(k.transform==='none'?'':k.transform??'')+' scale(.21)'})))
+    }
+    try{await Promise.all(tasks)}finally{layer.remove()}
+    return
+   }
+   if(e.type==='CASTLE_DAMAGE_APPLIED'||e.type==='CASTLE_HEALED'){
+    const bar=dest.querySelector('.castleGauge')
+    const flash=e.type==='CASTLE_HEALED'?'heal':'hit'
+    bar?.classList.add(flash)
+    const remove=()=>bar?.classList.remove(flash)
+    setTimeout(remove,ms)
+   }
+   if(e.type==='CASTLE_DAMAGE_APPLIED')void run(dest,[{filter:'brightness(2.2)'},{filter:'brightness(1)'}],ms).catch(()=>{})
+   if(e.type==='DESTROYED'||e.amount){
+    const dead=e.type==='DESTROYED'
     const ghost=make(dead?'img':'strong',dest.getBoundingClientRect())
     if(dead)(ghost as HTMLImageElement).src='/catalog/'+e.image+'.png'
     else{
-     ghost.textContent=rune?'◆':(e.type==='HEALED'?'+':'−')+e.amount
-     ghost.style.color=rune?'#ffc969':e.type==='HEALED'?'#62ffb6':'#ff795b'
+     ghost.textContent=(e.type==='HEALED'?'+':'−')+e.amount
+     ghost.style.color=e.type==='HEALED'?'#62ffb6':'#ff795b'
     }
     try{await run(ghost,[{opacity:1},{transform:dead?'scale(.65) rotate(9deg)':'translateY(-60%) scale(1.35)',opacity:0}],ms)}finally{ghost.remove()}
    }else{

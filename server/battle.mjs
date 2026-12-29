@@ -8,6 +8,7 @@ import {guard} from './guard.mjs'
 import {cast,choices,awaken} from './spells.mjs'
 import {prepare,declare,respond,responseView,supported} from './responses.mjs'
 import {UXB,emit,settle,visibleLog} from './uxb.mjs'
+import {attacks,spellLabel} from './forecast.mjs'
 const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
@@ -118,8 +119,8 @@ export function view({state:s,version,last},side){
     states:[u.shadows&&'Sombras',i>=5&&i<10&&p.field[i-5]&&'Protegido',u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
- const labels=effect=>choices(s,side,effect).map(o=>o.label)
- return {rulesVersion:s.rulesVersion,events:visibleLog(s,side),
+ const labels=effect=>choices(s,side,effect).map(o=>spellLabel(s,side,effect,o))
+ return {forecasts:turn&&!s.pending&&!s.response?attacks(s,side):undefined,rulesVersion:s.rulesVersion,events:visibleLog(s,side),
   opening:s.phase==='mulligan'?{confirmed:s.confirmed[side],other:s.confirmed[opposing],limit:Math.min(3,s.players[side].deck.length)}:undefined,
   response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
   pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,

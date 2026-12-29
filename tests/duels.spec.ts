@@ -113,6 +113,7 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
    await expect(user.locator('.boardV6 .fortress button')).toHaveCount(4)
    await expect(user.locator('.boardV6 .pile')).toHaveCount(4)
   }
+  await page.screenshot({path:info.outputPath('abertura.png')})
   const errors:string[]=[]
   for(const user of [page,guest])user.on('pageerror',e=>errors.push(e.message))
   await guest.emulateMedia({reducedMotion:'reduce'})
@@ -152,7 +153,11 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await guest.getByText('Passar o turno').click()
   await page.getByText('Passar o turno').click()
   await guest.getByRole('button',{name:/^Aliado 1 · Noviça/}).click()
+  await guest.locator('.redKeep .guardSlot').hover()
+  await expect(guest.locator('.combatForecast')).toContainText('Após revide')
+  await guest.screenshot({path:info.outputPath('forecast.png')})
   await guest.locator('.redKeep .guardSlot').click()
+  await expect(page.locator('.forecastLines')).toContainText('Após revide')
   await page.getByText('Passar resposta').click()
   await guest.getByText('Passar resposta').click()
   await expect(page.locator('.responseBox')).toHaveCount(0)

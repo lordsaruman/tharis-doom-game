@@ -1,0 +1,59 @@
+@media(min-width:841px) and (orientation:landscape){
+ .battle .openingHall,.battle .arenaResult{
+  background:var(--panel) center/100% 100% no-repeat,linear-gradient(#080504bf,#080403cf) center/90% 84% no-repeat,url('/pvp/marmore.png') center/90% 84% no-repeat;
+  border:none;box-shadow:none;outline:none;box-sizing:border-box
+ }
+ .battle .openingHall{--panel:url('/uxb/mulligan_panel.png');width:66%;padding:4.35cqw 6cqw}
+ .battle .openingCards button{width:11.5cqw;background:url('/uxb/mulligan_card_slot.png') center/contain}
+ .battle .openingCards button[aria-pressed=true]{outline:none}
+ .openingCards [aria-pressed=true]:after{content:"";position:absolute;inset:-5%;background:url('/uxb/mulligan_card_selected.png') center/100% 100%;pointer-events:none}
+ .openingCards span:before{content:"";display:inline-block;vertical-align:middle;width:1.6em;aspect-ratio:1;background:url('/uxb/mulligan_replace_icon.png') center/contain;margin-right:.3em}
+ .battle .openingHall .uxGold{border:0;background:url('/uxb/mulligan_confirm_frame.png') center/100% 100%;padding:.75cqw 2.2cqw}
+ .battle .castleSlot meter{position:absolute;width:1px;height:1px;clip-path:inset(100%)}
+ .battle .fortress .castleGauge{display:block;position:relative;width:94%;aspect-ratio:1024/192;background:url('/uxb/castle_health_background.png') center/100% 100%}
+ .castleGauge i,.castleGauge:before,.castleGauge:after{position:absolute;inset:0;content:"";background:center/100% 100% no-repeat}
+ .castleGauge i{background-image:url('/uxb/castle_health_fill.png')}
+ .castleGauge:before{background-image:url('/uxb/castle_health_frame.png');z-index:1}
+ .castleGauge:after{background-image:url('/uxb/castle_health_damage.png');opacity:0}
+ .castleGauge.heal:after{background-image:url('/uxb/castle_health_heal.png')}
+ .castleGauge.hit:after,.castleGauge.heal:after{opacity:1}
+ .battle .boardV6 .runestones{gap:0;left:52.15%}
+ .battle .runestones i{display:grid;place-items:center;position:relative;height:1.87cqw;width:1.87cqw;background:url('/uxb/castle_rune_socket.png') center/contain;border:none;box-shadow:none;font-size:.59cqw;text-indent:2.02cqw;text-shadow:0 0 3px black}
+ .battle .runestones i:before,.battle .runestones i:after{content:"";position:absolute;inset:0;background:url('/uxb/rune_base.png') center/contain}
+ .battle .runestones i:after{background-image:url('/uxb/rune_emission.png');filter:drop-shadow(0 0 .13cqw #138cff)}
+ .battle .runestones [data-broken=true]{opacity:1;filter:none;color:#928774}
+ .battle .runestones [data-broken=true]:before{background-image:url('/uxb/rune_consumed.png')}
+ .battle .runestones [data-broken=true]:after{display:none}
+ .battle .runeBurst img{position:absolute;inset:0;width:100%;height:100%}
+ .battle .lane button:before{content:"";pointer-events:none;position:absolute;inset:-5%;z-index:2;background:center/100% 100% no-repeat}
+ .battle .lane .td-combat-ready:before{background-image:url('/uxb/combat_ready.png')}
+ .battle .lane button[data-mark=spent]:before,.battle .lane button[data-mark=protected]:before{inset:36% -18% auto auto;width:42%;aspect-ratio:1;background-image:url('/uxb/combat_exhausted.png')}
+ .battle .lane button[data-mark=protected]:before{background-image:url('/uxb/combat_target_protected.png')}
+ .battle .lane button[data-mark=invalid]:before{background-image:url('/uxb/combat_target_invalid.png')}
+ .battle .lane button[data-mark=move]:enabled:before{background:url('/uxb/combat_move_indicator.png') center/66% auto no-repeat}
+ .battle .lane .targetable:before{background-image:url('/uxb/combat_target_valid.png')}
+ .battle .lane button[aria-pressed=true]:before{background-image:url('/uxb/combat_selected.png')}
+ .battle .combatForecast{left:.45%;top:36%;width:15%;padding:.65cqw;background:#100905f5;border:2px ridge #bd9352;font-size:.92cqw;text-align:center;z-index:5}
+ .battle .combatForecast p{margin:.45em 0}
+ .battle .combatForecast small{position:static;display:block;color:#eac08b}
+ .combatForecast strong:before,.responseBox strong:before,.battle .quick:enabled:after{content:"";display:block;width:2.6cqw;aspect-ratio:1;margin:auto;background:url('/uxb/combat_attack_indicator.png') center/contain}
+ .responseBox strong:before{background-image:url('/uxb/combat_response_indicator.png')}
+ .battle .quick:enabled:after{position:absolute;background-image:url('/uxb/combat_quick_spell.png')}
+ .battle .arenaResult{--panel:url('/uxb/result_panel_frame.png');width:47%;padding:5cqw;text-align:center;isolation:isolate}
+ .arenaResult:before,.arenaResult:after{content:"";display:block;pointer-events:none}
+ .arenaResult:before{width:12cqw;height:9cqw;margin:auto;background:url('/uxb/result_draw_emblem.png') center/contain no-repeat}
+ .arenaResult:after{position:absolute;inset:0;z-index:-1;background:center/contain no-repeat}
+ .arenaResult[data-outcome=victory]:before{background-image:url('/uxb/result_victory_emblem.png')}
+ .arenaResult[data-outcome=victory]:after{background-image:url('/uxb/result_victory_glow.png');opacity:.56}
+ .arenaResult[data-outcome=defeat]:before{background-image:url('/uxb/result_defeat_emblem.png')}
+ .arenaResult[data-outcome=defeat]:after{background-image:url('/uxb/result_defeat_ashes.png')}
+ .arenaResult h2{margin:.25em 0}
+}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .battle:not([data-speed=instant]) .runestones i:after{animation:runePulse 1.6s ease-in-out infinite alternate}
+ .battle:not([data-speed=instant]) .arenaResult:after{animation:embers 2s ease-out}
+ .battle:not([data-speed=instant]) .arenaResult[data-fall=true] h2:after{content:"";position:absolute;inset:0;pointer-events:none;background:url('/uxb/castle_destruction_debris.png') center/contain no-repeat;animation:debris 1.1s both}
+ @keyframes runePulse{from{opacity:.45}to{opacity:1;filter:drop-shadow(0 0 .26cqw #0095ff) brightness(1.55)}}
+ @keyframes embers{from{transform:translateY(8%) scale(.8);opacity:0}}
+ @keyframes debris{from{transform:scale(.35)}to{transform:scale(1.5);opacity:0}}
+}

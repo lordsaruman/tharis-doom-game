@@ -117,3 +117,17 @@ test('CBT-002 encerra após a ação e empata condições mistas',()=>{
  assert.equal(d.state.result.winner,null)
  assert.throws(()=>send(d,'player','endTurn'))
 })
+
+test('prévia de ataque e magia preserva o estado e usa dano efetivo',()=>{
+ const d=open(),{player:p,enemy:q}=d.state.players
+ p.field[0]={card:{...p.hand.shift(),attack:5},life:4,ready:true}
+ q.field[0]={card:{...q.hand.shift(),defense:2,traits:[]},life:3,ready:false}
+ p.field[0].card.traits=[]
+ p.hand.push({kind:'spell',effect:'ray',name:'Raio',cost:2})
+ const before=structuredClone(d)
+ const v=view(d,'player')
+ assert.match(v.forecasts[0][0].join(' '),/3 → 0 PV · queda/)
+ assert.match(v.hand.at(-1).choices[0],/3 → 1 PV/)
+ assert.equal(view(d,'enemy').forecasts,undefined)
+ assert.deepEqual(d,before)
+})

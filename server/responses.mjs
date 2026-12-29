@@ -1,5 +1,6 @@
 import {canAct,castleExposed,rival,siege} from './castle.mjs'
 import {choices,resolveEffect} from './spells.mjs'
+import {attacks} from './forecast.mjs'
 import {emit} from './uxb.mjs'
 import {attack,canTargetOfficial,effectiveCost,effectiveStats} from './arena-engine.mjs'
 
@@ -25,7 +26,8 @@ export function declare(s,side,{move,from,to}){
  u.shadows=false
  const label=u.card.name+' → '+(move==='siege'?'Castelo':v.card.name)
  emit(s,'ATTACK_DECLARED',side,'Ataque declarado · '+label,{from,to:move==='siege'?'castle':to})
- s.response={a,label,priority:other,passes:0,queue:[]}
+ const preview=attacks(s,side)[from]?.[move==='siege'?'castle':to]
+ s.response={a,label,preview,priority:other,passes:0,queue:[]}
  return label
 }
 function refs(s,side,effect,option){
@@ -86,6 +88,6 @@ export function respond(s,side,{move,from,to}){
 }
 export function responseView(s,side){
  const w=s.response
- return w&&{label:w.label,priority:w.priority===side,passes:w.passes,
+ return w&&{label:w.label,preview:w.preview,priority:w.priority===side,passes:w.passes,
   queue:w.queue.map(x=>({own:x.side===side,name:x.card.name,target:x.option.label}))}
 }
