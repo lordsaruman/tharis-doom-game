@@ -1,3 +1,4 @@
+import './solo.css'
 import registry from './battleCards.json'
 import {Preparation,type Draft} from './Preparation'
 import {catalog} from './catalog'
@@ -22,19 +23,20 @@ type Encounter={
  remaining?:number
  code?:string
 }
-type Action='play'|'status'|'leave'|'confirm'|'queue'|'join'|'create'
+type Action='solo'|'play'|'status'|'leave'|'confirm'|'queue'|'join'|'create'
 const idle:Encounter={phase:'idle'}
 
 function newSession(){
  return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
 }
 
-export function ArenaLobby({children,account,nickname,draft,save}:{children:ReactNode,account:Account|null,nickname:string,draft?:Draft,save:(d:Draft)=>void}){
+export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{solo?:boolean,children:ReactNode,account:Account|null,nickname:string,draft?:Draft,save:(d:Draft)=>void}){
  const [editing,prepare]=useState(false)
  const decks:{name:string,slot:number,entries?:Record<string,number>}[]=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
   [{name:'Vorrus · Demonstração',slot:0},{name:'Nimui · Demonstração',slot:1}]
  if(draft&&draft.slot===undefined)decks.push({...draft,slot:9999})
- const resumeKey='tharis:duel:'+(account?'uid:'+account.id:'guest:'+nickname)
+ const [bot,setBot]=useState(0)
+ const resumeKey=(solo?'tharis:solo:':'tharis:duel:')+(account?'uid:'+account.id:'guest:'+nickname)
  const [resume]=useState(()=>{
   try{
    const saved=JSON.parse(sessionStorage.getItem(resumeKey)??'null')
@@ -73,7 +75,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
 
  async function send(action:Action,play?:Play){
   if(current.current&&action==='status')return
-  const starting=['create','queue','join'].includes(action)
+  const starting=['create','queue','join','solo'].includes(action)
   const chosen=decks.find(d=>String(d.slot)===deck)
   const entries=starting&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
   if(entries&&Object.entries(entries).some(([id,n])=>n>copies(account?account.profile?.inventory?.[id]??0:1))){
@@ -88,7 +90,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
     headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({session,action,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
+    body:JSON.stringify({session,action,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
    if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
    const result=await response.json()
@@ -125,7 +127,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
 
  useEffect(()=>{
   if(!active)return
-  const timer=setInterval(()=>void send('status'),1500)
+  const timer=setInterval(()=>void send('status'),solo?800:1500)
   return ()=>clearInterval(timer)
  },[active])
  useEffect(()=>{
@@ -145,6 +147,22 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  if(state.battle)return <BattleBoard key={state.match+'-'+epoch} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
+ if(solo)return <section className="soloHall" aria-label="Salão de Aventuras">
+   <h1 id="title" hidden>Salão de Aventuras</h1>
+   <form method="dialog"><button className="soloExit">‹ Menu principal</button></form>
+   <aside><strong>Duelo de IA</strong><span>Treino livre</span><hr/>Escolha seu baralho e enfrente a IA nas regras da Arena.<hr/>As demais modalidades estão em preparação.</aside>
+   <div className="soloRules">Board V6　 ◆　 50 de Vida　 ◆　 Mão inicial de 3 cartas</div>
+   <div className="soloReward">Treino sem recompensas ou classificação</div>
+   <article>
+    <label>Oponente (IA)<select value={bot} onChange={e=>setBot(Number(e.target.value))}><option value="0">Arquimago de Tharis</option><option value="1">Nimui</option></select></label>
+    <div>Estratégia · Criaturas<br/>Dificuldade · Normal</div>
+    <label>Baralho selecionado<select value={deck} onChange={e=>choose(e.target.value)}><option disabled value="">Escolha um baralho</option>{decks.map(d=><option key={d.slot} value={d.slot}>{d.name}</option>)}</select></label>
+    <button onClick={()=>prepare(true)}>Preparar baralho</button>
+    <small role="status">{message||(unavailable&&!pending?hint:'' )}</small>
+   </article>
+   <button className="soloStart" disabled={unavailable} onClick={()=>send('solo')}>Iniciar Batalha</button>
+   <footer>Salão de Aventuras　 ◆　 PvE　 ◆　 Duelo de treinamento</footer>
+  </section>
  return <>
   <span id="title" hidden>PvP</span>
   {children}
