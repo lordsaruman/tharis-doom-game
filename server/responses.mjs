@@ -1,0 +1,84 @@
+import {canAct,castleExposed,rival,siege} from './castle.mjs'
+import {choices,resolveEffect} from './spells.mjs'
+import {attack,canTargetOfficial,effectiveCost,effectiveStats} from './arena-engine.mjs'
+
+// Only resolvers that finish without a second private decision are eligible.
+export const supported=new Set(['barrier','ray','blast','storm','blades','pierce','protect','dome','judgment','rescue','copy'])
+export function prepare(s,side,{from,to}){
+ const p=s.players[side],card=p.hand[from]
+ if(p.board.version!=='V6'||!Number.isInteger(from)||!Number.isInteger(to)||p.quick[to]!==null||
+    card?.kind!=='spell'||!card.quickMagic||!supported.has(card.effect))throw Error()
+ p.quick[to]=p.hand.splice(from,1)[0]
+ return 'Magia preparada'
+}
+function valid(s,a){
+ const p=s.players[a.side],u=p.field[a.from],q=s.players[rival(a.side)]
+ if(!p.board.slots.includes(a.from)||!canAct(u)||u.card.instanceId!==a.source)return false
+ if(a.move==='siege')return castleExposed(q)
+ return Number.isInteger(a.to)&&q.field[a.to]?.card.instanceId===a.target&&canTargetOfficial(s,a.side,a.from,a.to)
+}
+export function declare(s,side,{move,from,to}){
+ const u=s.players[side].field[from],other=rival(side),v=s.players[other].field[to]
+ const a={side,move,from,to,source:u?.card.instanceId,target:v?.card.instanceId}
+ if(!valid(s,a))throw Error()
+ u.shadows=false
+ const label=u.card.name+' → '+(move==='siege'?'Castelo':v.card.name)
+ s.response={a,label,priority:other,passes:0,queue:[]}
+ return label
+}
+function refs(s,side,effect,option){
+ const p=s.players[side],q=s.players[rival(side)]
+ const own=['blades','pierce','barrier'].includes(effect)||effect==='rescue'&&option.j===undefined
+ const ids=[(own?p:q).field[option.i]?.card.instanceId]
+ if(effect==='blast')ids.push(q.field[option.j]?.card.instanceId)
+ return ids
+}
+function activate(s,side,from,to){
+ const w=s.response,p=s.players[side],card=p.quick[from]
+ if(!Number.isInteger(from)||!Number.isInteger(to)||!card?.quickMagic||!supported.has(card.effect))throw Error()
+ const cost=effectiveCost(s,side,card),option=choices(s,side,card.effect)[to]
+ if(!option||p.supplies<cost)throw Error()
+ p.supplies-=cost
+ p.quick[from]=null
+ w.queue.push({side,card,option,ids:refs(s,side,card.effect,option)})
+ w.passes=0
+ w.priority=rival(side)
+ return 'Ativada · '+card.name
+}
+function resolve(s,{side,card,option,ids}){
+ const p=s.players[side],effect=card.effect
+ const legal=choices(s,side,effect).find(o=>o.i===option.i&&o.j===option.j)
+ if(!legal||refs(s,side,effect,legal).some((id,i)=>id!==ids[i])){
+  p.graveyard.push(card)
+  return card.name+' sem alvo'
+ }
+ if(effect!=='copy')p.graveyard.push(card)
+ return resolveEffect(s,side,card,effect,legal)
+}
+export function respond(s,side,{move,from,to}){
+ const w=s.response
+ if(side!==w.priority)throw Error()
+ if(move==='activate')return activate(s,side,from,to)
+ if(move!=='passResponse')throw Error()
+ w.priority=rival(side)
+ if(++w.passes<2)return 'Primeiro passe'
+ delete s.response
+ const {a}=w,results=w.queue.map(item=>resolve(s,item))
+ if(!valid(s,a)){
+  const u=s.players[a.side].field[a.from]
+  if(u&&u.card.instanceId===a.source){u.spent=true;u.ready=false}
+  results.push('Ataque cancelado')
+ }else if(a.move==='siege'){
+  const [{damage,counter}]=siege(s,a.side,a.from,effectiveStats)
+  results.push('Castelo −'+damage+(counter?' · Revide '+counter:''))
+ }else{
+  const events=attack(s,a.side,a.from,a.to)
+  results.push('Ataque · '+events.filter(e=>e.type==='creature.damaged').map(e=>e.damage).join(' / '))
+ }
+ return results.join(' · ')
+}
+export function responseView(s,side){
+ const w=s.response
+ return w&&{label:w.label,priority:w.priority===side,passes:w.passes,
+  queue:w.queue.map(x=>({own:x.side===side,name:x.card.name,target:x.option.label}))}
+}

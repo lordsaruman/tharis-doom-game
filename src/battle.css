@@ -173,3 +173,14 @@ dialog.pvpHall:has(.battle){
  .battle .boardV6 .fortress button:enabled{box-shadow:0 0 .75cqw #ffce49;border-color:#fff4b5;cursor:pointer}
  .boardV6 .battleNote{left:8%;top:50%;max-width:14%;white-space:normal;text-align:center}
 }
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .boardV6 .fortress button.quick{top:var(--rear)}
+ .battle .boardV6 .fortress button.west{left:25.1%}
+ .battle .boardV6 .fortress button.east{left:74.9%}
+ .battle .responseBox{position:absolute;top:50%;transform:translateY(-50%);left:.6%;width:15%;padding:.55vw;background:#170e08f7;color:#ffe5ac;border:2px ridge #ba8841;border-radius:.5vw;text-align:center;z-index:5;font: bold clamp(11px,.92vw,19px) Georgia;max-height:67%;overflow:auto}
+ .responseBox p{margin:.42em 0}
+ .battle .responseBox button{display:block;width:100%;background:#4b1c0a;color:#ffe0a2;border:1px solid #dfa849;padding:.5em .15em;font:inherit;cursor:pointer;margin-top:.32em}
+ .battle .responseBox button:disabled{opacity:.6}
+ .battle .responseBox button:enabled:hover{background:#823010}
+}

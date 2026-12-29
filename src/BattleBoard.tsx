@@ -1,10 +1,11 @@
 import {useState,useRef} from 'react'
 import './battle.css'
 
-type Card={name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
-type Side={castle:{life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
-export type Play={move:'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
+type Card={quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
+type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
+type Side={quick:(Quick|{hidden:true}|null)[],castle:{life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
+export type Battle={response?:{label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+export type Play={move:'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
 
@@ -18,7 +19,11 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const [inspect,preview]=useState<Card|null>(null)
  const [numbers,toggle]=useState(true)
  const pick=selection?.version===game.version?selection.pick:null
- const can=game.turn&&!pending&&!game.pending
+ const windowState=game.response
+ const [activation,activate]=useState<{version:number,index:number}|null>(null)
+ const selectedQuick=activation?.version===game.version?game.self.quick[activation.index]:null
+ const quick=selectedQuick&&'name' in selectedQuick?selectedQuick:null
+ const can=game.turn&&!pending&&!game.pending&&!windowState
  const v6=game.board?.version==='V6'
  const hand=pick?.kind==='hand'?game.hand[pick.index]:null
  const attacker=pick?.kind==='field'&&pick.index!==10
@@ -59,12 +64,16 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    </button>
    {v6?[0,1].map(i=>{
     const b=p.buildings.find(b=>b.slot===i)
+    const prepared=p.quick[i]
     const edge=(enemy?1-i:i)?' east':' west'
     return <div key={i}>
      <div className={'auxSlot works'+edge} title={b?b.name+(b.active?' · ativa':' · próxima rodada'):'Construção'}>
       {b?<><img alt="" src={'/catalog/'+b.fieldImage+'.png'}/><b>{b.active?'◆':'◷'} {b.name}</b></>:<><strong>⚒</strong>Construção</>}
      </div>
-     <div className={'auxSlot quick'+edge} title="Espaço reservado para magia rápida"><strong>ϟ</strong>Rápida</div>
+     {prepared&&'name' in prepared?<button className={'auxSlot quick'+edge} title={prepared.name}
+      disabled={pending||!windowState?.priority||prepared.cost>p.supplies||!prepared.choices.length}
+      onClick={()=>activate({version:game.version,index:i})}><img alt={prepared.name} src={'/catalog/'+prepared.fieldImage+'.png'}/><b>ϟ {prepared.cost}</b></button>
+      :<div className={'auxSlot quick'+edge}>{prepared?<img alt="Magia oculta" src="/arena/arena-verso-carta-v3.webp"/>:<><strong>ϟ</strong>Rápida</>}</div>}
     </div>
    }):p.buildings.map((b,i)=><span key={i}>{b.active?'◆':'◷'} {b.name}</span>)}
   </div>
@@ -111,7 +120,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     {castle(game.self,false)}{castle(game.other,true)}
     <div className="roundPanel">Rodada<strong>{game.round}</strong></div>
     <div role="status" className={'turnPanel '+(game.turn?'blue':'red')}>
-     {game.result||(game.turn?'Seu turno':'Turno do rival')}
+     {game.result||(windowState?(windowState.priority?'Sua resposta':'Aguardando') :game.turn?'Seu turno':'Turno do rival')}
     </div>
     <button className="passFlag" disabled={!can} onClick={()=>send({move:'endTurn'})}>
      <span>Passar o turno</span>
@@ -120,7 +129,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
      {game.hand.map((c,i)=>
       <button key={i} aria-label={c.name+' · Custo '+c.cost} title={c.name+' · '+stats(c)}
        style={fan(i,game.hand.length)} onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)}
-       disabled={!can||c.cost>game.self.supplies} aria-pressed={pick?.kind==='hand'&&pick.index===i}
+       disabled={!can||(!c.quickMagic&&c.cost>game.self.supplies)} aria-pressed={pick?.kind==='hand'&&pick.index===i}
        onClick={()=>choose('hand',i)}>
        <img src={'/catalog/'+c.fieldImage+'.png'} alt=""/><i>{c.cost}</i>
       </button>)}
@@ -135,10 +144,25 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
      <button onClick={leave}>Voltar ao salão</button></div>}
    </div>
   </div>
+  {windowState&&<aside className="responseBox" aria-label="Respostas">
+   <strong>{windowState.priority?'Sua resposta':'Resposta do rival'}</strong>
+   <p>{windowState.label}</p>
+   {windowState.queue.map((x,i)=><p key={i}>{i+1}. {x.own?'Você':'Rival'} · {x.name} · {x.target}</p>)}
+   <p>{windowState.passes}/2 passes</p>
+   {windowState.priority&&<>{game.self.quick.map((c,i)=>c&&'name' in c&&<button key={i} disabled={pending||c.cost>game.self.supplies||!c.choices.length}
+    onClick={()=>activate({version:game.version,index:i})}>{c.name} · {c.cost}{c.cost>game.self.supplies?' · Sem suprimentos':!c.choices.length?' · Sem alvo':''}</button>)}
+    <button disabled={pending||!!quick} onClick={()=>send({move:'passResponse'})}>Passar resposta</button></>}
+   {message&&<p>{message}</p>}
+  </aside>}
+  {quick&&<div className="arenaHelp spellOptions" role="dialog"><strong>{quick.name} · {quick.cost}</strong>
+   {quick.choices.map((label,i)=><button key={i} disabled={pending} onClick={()=>send({move:'activate',from:activation?.index,to:i})}>{label}</button>)}
+   <button onClick={()=>activate(null)}>Cancelar</button></div>}
   {(game.pending||hand?.choices||guardMenu===game.version)&&<div className="arenaHelp spellOptions" role="dialog" aria-label="Escolha de ação">
    <strong>{game.pending?.title||hand?.choices&&hand.name||'Modo da guarnição'}</strong>
    {message&&<p>{message}</p>}
-   {game.pending||hand?.choices?<><p>{game.pending?.points!==undefined?game.pending.points+' PV disponíveis':hand?.choices?.length===0?'Nenhum alvo válido agora.':'Escolha o efeito ou alvo'}</p>
+   {hand?.quickMagic?<><p>Preparar em segredo · custo {hand.cost} na ativação</p>
+    {game.self.quick.map((c,i)=><button key={i} disabled={pending||!!c} onClick={()=>send({move:'prepare',from:pick?.index,to:i})}>{i?'Direita':'Esquerda'}{c?' · Ocupada':''}</button>)}
+   </>:game.pending||hand?.choices?<><p>{game.pending?.points!==undefined?game.pending.points+' PV disponíveis':hand?.choices?.length===0?'Nenhum alvo válido agora.':'Escolha o efeito ou alvo'}</p>
     {(game.pending?.choices??hand?.choices??[]).map((text,i)=><button key={i} disabled={pending} onClick={()=>send({move:game.pending?'resolve':'cast',from:pick?.index,to:i})}>{text}</button>)}
     {game.pending?.points!==undefined&&<button disabled={pending} onClick={()=>send({move:'resolve',to:-1})}>Concluir Sono</button>}
    </>:['Sentinela','Protetor','Vingador'].map((mode,i)=><button key={mode} disabled={pending||game.self.guard===mode}

@@ -6,6 +6,7 @@ import * as engine from './arena-engine.mjs'
 import {castleExposed,siege,canAct} from './castle.mjs'
 import {guard} from './guard.mjs'
 import {cast,choices,awaken} from './spells.mjs'
+import {prepare,declare,respond,responseView,supported} from './responses.mjs'
 const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
@@ -13,7 +14,7 @@ const all=catalog
  .filter(c=>(c.type==='Criatura'||registry[c.id]&&registry[c.id].effect!=='calamity')&&/^[a-f0-9]{64}$/.test(c.asset))
  .map(c=>({id:c.id,name:registry[c.id]?.title??c.name,effect:registry[c.id]?.effect,
   kind:c.type==='Criatura'?'creature':c.type==='Construção'?'building':'spell',
-  traits:(c.trait||'').split(',').map(t=>t.trim().toUpperCase()),alignment:c.alignment,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
+  quickMagic:c.type==='Magias'&&c.quickMagic===true,traits:(c.trait||'').split(',').map(t=>t.trim().toUpperCase()),alignment:c.alignment,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
  .sort((a,b)=>a.cost-b.cost)
 
 const pool=all.filter(c=>c.kind==='creature')
@@ -26,6 +27,7 @@ export function prepareDeck(entries){
   if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Carta indisponível ou quantidade inválida. Calamidade aguarda regras.')
   const reason=lockReason(selected,original)
   if(reason)throw Error(reason)
+  if(card.quickMagic&&!supported.has(card.effect))throw Error('Magia rápida sem resolução implementada.')
   selected.push(original)
   for(let i=0;i<n;i++)cards.push(card)
  }
@@ -51,12 +53,15 @@ export function startDuel(a,b,boardVersion='classic'){
 export function command(duel,side,request){
  const {version,move,from,to}=request
  const s=duel.state
- if(version!==duel.version||s.active!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
+ if(version!==duel.version||(s.response?.priority??s.active)!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
  if(s.pending&&move!=='resolve')throw Error('Conclua a magia antes de continuar.')
  const next=structuredClone(s)
  let last
  try{
-  if(move==='cast'||move==='resolve')last=cast(next,side,request)
+  if(next.response)last=respond(next,side,request)
+  else if(move==='prepare')last=prepare(next,side,request)
+  else if((move==='attack'||move==='siege')&&next.players[side].board.version==='V6')last=declare(next,side,request)
+  else if(move==='cast'||move==='resolve')last=cast(next,side,request)
   else if(move==='wake')last=awaken(next,side,from,to)
   else if(['guardHand','guardField','guardMode','deploy'].includes(move))last=guard(next,side,request)
   else if(move==='siege'){
@@ -80,7 +85,10 @@ export function view({state:s,version,last},side){
  const turn=s.phase==='playing'&&s.active===side
  function publicSide(id){
   const p=s.players[id]
-  return {supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
+  return {quick:p.quick.map(card=>!card?null:id!==side?{hidden:true}:{
+    name:card.name,fieldImage:card.fieldImage,cost:engine.effectiveCost(s,side,card),
+    choices:s.response?.priority===side?labels(card.effect):[]}),
+   supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
    castle:{...p.castle,target:castleExposed(p)},guard:p.field[10]?p.guard:null,
    buildings:p.buildings.map(b=>({name:b.card.name,slot:b.slot,fieldImage:b.card.fieldImage,active:b.activeRound<=s.round})),
    field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:canAct(u),
@@ -88,9 +96,9 @@ export function view({state:s,version,last},side){
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
  const labels=effect=>choices(s,side,effect).map(o=>o.label)
- return {board:s.players[side].board,version,last,turn,round:s.round,
+ return {response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
   pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
   result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
   self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
-   choices:c.effect&&turn&&!s.pending?labels(c.effect):undefined}))}
+   choices:c.effect&&turn&&!s.pending&&!s.response?(c.quickMagic?[]:labels(c.effect)):undefined}))}
 }

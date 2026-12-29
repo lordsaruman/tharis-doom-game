@@ -81,6 +81,10 @@ test('duelo completo com mãos privadas, turno, ataque e versão',()=>{
    play(id,'attack',0,0)
    hit=true
   }
+  if(game(id).response){
+   play(id==='a'?'b':'a','passResponse')
+   play(id,'passResponse')
+  }
   if(!game(id).result)play(id,'endTurn')
  }
  assert.ok(hit)

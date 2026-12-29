@@ -12,7 +12,7 @@ function creature(card){
 import {layout,isSlot} from './board.mjs'
 function participant(id,deck,hp,board){
  if(!Array.isArray(deck))throw new TypeError("deck");
- return {id,board,castle:{life:hp,max:hp},buildings:[],deck:deck.map((card,i)=>Object.freeze({...card,...(card.effect?{}:creature(card)),instanceId:id+':'+i})),hand:[],field:Array(11).fill(null),graveyard:[],supplies:0};
+ return {id,board,quick:Array(board.quick).fill(null),castle:{life:hp,max:hp},buildings:[],deck:deck.map((card,i)=>Object.freeze({...card,...(card.effect?{}:creature(card)),instanceId:id+':'+i})),hand:[],field:Array(11).fill(null),graveyard:[],supplies:0};
 }
 function createState(config){
  if(!config||!Array.isArray(config.playerDeck)||!Array.isArray(config.enemyDeck))throw new TypeError("decks required");

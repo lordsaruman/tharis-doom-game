@@ -88,6 +88,7 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
  if(!Number.isInteger(to)||!options[to])throw Error()
  const {i,j,kill,building}=options[to]
  if(!pending){
+  if(card.quickMagic)throw Error()
   const cost=effectiveCost(s,side,card)
   if(cost>p.supplies)throw Error()
   p.supplies-=cost;p.hand.splice(from,1)
@@ -104,6 +105,12 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   s.pending={effect:next,card,points}
   if(!choices(s,side,next).length)delete s.pending
  }
+ return resolveEffect(s,side,card,effect,{i,j,kill,building},pending,roll,defer)
+}
+
+// Targets and cost have already been validated by the server.
+export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,roll,defer){
+ const p=s.players[side],enemy=rival(side),q=s.players[enemy]
  const target=q.field[i]
  let result=card.name
  switch(effect){
@@ -123,6 +130,7 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   case 'judgment':
    for(const owner of [p,q]){
     for(const u of owner.field)if(u&&!blocked(u))u.life=0
+    owner.graveyard.push(...owner.quick.filter(Boolean));owner.quick.fill(null)
     owner.graveyard.push(...owner.buildings.map(b=>b.card));owner.buildings=[]
    }
    break

@@ -38,6 +38,7 @@ await withRenderer(manager,async render=>{
    const v=c[key]
    card[key]=typeof v==='number'||typeof v==='string'&&v!=='null'?String(v):''
   }
+  if(c.type==='Magias'&&c.quickMagic===true)card.quickMagic=true
   if(c.deckFocus)card.deckFocus=c.deckFocus
   cards.push(card)
  }

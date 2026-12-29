@@ -210,3 +210,54 @@ test('V6 mantém a coluna de proteção e a distância através do centro',()=>{
  q.field[3]=null
  assert.equal(view(d,'player').other.field[8].target,true)
 })
+
+function responseFixture(){
+ const d=startDuel(0,1,'V6'),{unit,spell}=fixture()
+ const {player:p,enemy:q}=d.state.players
+ p.field[0]=unit(2);q.field[0]=unit(7)
+ const quick=effect=>({...spell(effect),quickMagic:true})
+ const play=(side,move,from,to)=>command(d,side,{move,from,to,version:d.version})
+ return {d,p,q,quick,play}
+}
+test('preparação gratuita e secreta, defensor primeiro, sem saldo mantém preparada',()=>{
+ const {d,p,q,quick,play}=responseFixture()
+ p.hand=[quick('barrier')];p.supplies=0
+ assert.throws(()=>play('player','cast',0,0))
+ play('player','prepare',0,1)
+ assert.deepEqual(view(d,'enemy').other.quick,[null,{hidden:true}])
+ play('player','attack',0,0)
+ assert.throws(()=>play('player','passResponse'))
+ play('enemy','passResponse')
+ assert.throws(()=>play('player','activate',1,0))
+ assert.ok(d.state.players.player.quick[1])
+ assert.throws(()=>play('player','endTurn'))
+ play('player','passResponse')
+ assert.equal(d.state.players.enemy.field[0].life,3)
+})
+test('FIFO, novo passe após ativação, alvo invalidado sem reembolso e ataque cancelado',()=>{
+ const {d,p,q,quick,play}=responseFixture()
+ p.quick[1]=quick('barrier');q.quick[0]=quick('ray')
+ p.supplies=q.supplies=5
+ play('player','siege',0)
+ play('enemy','activate',0,0)
+ play('player','activate',1,0)
+ play('enemy','passResponse')
+ assert.equal(d.state.players.player.field[0].life,2)
+ play('player','passResponse')
+ assert.equal(d.state.players.player.field[0],null)
+ assert.equal(d.state.players.player.supplies,2)
+ assert.equal(d.state.players.enemy.castle.life,50)
+ assert.match(d.last,/sem alvo.*cancelado/)
+})
+test('perda do alvo primário consome a ação, sem redirecionar',()=>{
+ const {d,p,q,quick,play}=responseFixture()
+ p.quick[0]=quick('ray');p.supplies=3;q.field[0].life=1
+ play('player','attack',0,0)
+ play('enemy','passResponse')
+ play('player','activate',0,0)
+ assert.equal(d.state.response.passes,0)
+ play('enemy','passResponse');play('player','passResponse')
+ assert.equal(d.state.players.player.field[0].ready,false)
+ assert.equal(d.state.players.enemy.castle.life,50)
+ assert.ok(!d.state.response)
+})

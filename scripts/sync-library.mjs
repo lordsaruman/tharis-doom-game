@@ -44,7 +44,8 @@ export async function project(revision,previous,get,render,save){
    if(c.approvalStatus&&c.approvalStatus!=='approved')continue
    valid(typeof c.name==='string'&&c.name.trim()&&(c.renderVersion==='td-card-v1'||/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset)))
    const card={id,version}
-   if(c.deckFocus){
+   if(c.type==='Magias'&&c.quickMagic===true)card.quickMagic=true
+  if(c.deckFocus){
     const {x,y,zoom}=c.deckFocus
     if([x,y,zoom].every(Number.isFinite)&&x>=0&&x<=100&&y>=0&&y<=100&&zoom>=100&&zoom<=400)
      card.deckFocus={x,y,zoom}
