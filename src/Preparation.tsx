@@ -5,7 +5,7 @@ import type {Account} from './identity'
 import './preparation.css'
 import {DeckEditor} from './DeckEditor'
 
-export type Draft={name:string,entries:Record<string,number>}
+export type Draft={name:string,entries:Record<string,number>,slot?:number}
 
 export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,account:Account|null,draft?:Draft,save:(draft:Draft)=>void,back:()=>void}){
  const [desktop,setDesktop]=useState(()=>matchMedia('(min-width:841px) and (orientation:landscape)').matches)
@@ -21,15 +21,18 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
  const [name,rename]=useState(draft?.name??'Meu baralho')
  const [entries,edit]=useState(draft?.entries??{})
  const [only,filter]=useState(false)
+ const [slot,selectSlot]=useState(draft?.slot)
+ const [saving,busy]=useState(false)
+ const [notice,notify]=useState('')
  useEffect(()=>{
   let live=true
   catalog().then(({cards})=>{
-   if(live)load(cards.filter(c=>c.type==='Criatura').sort((a,b)=>Number(a.cost)-Number(b.cost)))
+   if(live)load(cards.slice().sort((a,b)=>Number(a.cost)-Number(b.cost)))
   }).catch(()=>{if(live)fail(true)})
   return ()=>{live=false}
  },[])
  const owned=(c:Card)=>account?account.profile?.inventory?.[c.id]??0:1
- const cards=(all??[]).filter(c=>owned(c)>0)
+ const cards=(all??[]).filter(c=>owned(c)>0&&(desktop||c.type==='Criatura'))
  const chosen=cards.filter(c=>entries[c.id]>0)
  const total=chosen.reduce((n,c)=>n+entries[c.id],0)
  const visible=cards.filter(c=>(!only||entries[c.id])&&fold([c.name,c.faction,c.alignment].join(' ')).includes(fold(text.trim())))
@@ -40,18 +43,42 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   else delete next[c.id]
   edit(next)
  }
- function fill(){
+ function fill(source=cards){
   const next={...entries},included=[...chosen]
-  for(const c of cards){
+  for(const c of source){
    if(next[c.id]||lockReason(included,c))continue
    next[c.id]=1
    included.push(c)
   }
   edit(next)
  }
- if(desktop)return <DeckEditor {...{hud,cards,chosen,entries,total,owned,change,fill,name,rename,back,text,search}}
-  status={failed?'Catálogo indisponível.':!all?'Carregando criaturas…':!cards.length?'Nenhuma criatura disponível nesta coleção.':''}
-  clear={()=>edit({})} save={()=>save({name:name.trim(),entries:Object.fromEntries(chosen.map(c=>[c.id,entries[c.id]]))})}/>
+ const missing=!!all&&Object.entries(entries).some(([id,n])=>n>0&&!chosen.some(c=>c.id===id&&n<=owned(c)))
+ const conflict=chosen.map((c,i)=>lockReason(chosen.slice(0,i),c)).find(Boolean)
+ const invalid=missing||!!conflict
+ const current=()=>({name:name.trim(),entries:Object.fromEntries(chosen.map(c=>[c.id,entries[c.id]]))})
+ async function persist(){
+  if(!account?.profile?.saveDeck||saving||invalid)return
+  busy(true);notify('')
+  try{
+   const draft=current()
+   const saved=await account.profile.saveDeck(draft,slot)
+   save({...draft,slot:saved})
+  }catch(e){
+   notify(e instanceof Error&&e.name==='Error'?e.message:'Falha ao salvar na conta. Verifique sua conexão e tente novamente.')
+  }finally{busy(false)}
+ }
+ if(desktop)return <DeckEditor {...{hud,cards,chosen,entries,total,owned,change,fill,name,rename,back,text,search,saving,slot,invalid}}
+  notice={missing?'Há cartas indisponíveis. Limpe o baralho para refazer a seleção.':conflict||notice}
+  saved={account?.profile?.deckList}
+  open={i=>{
+   const saved=account?.profile?.deckList?.[i]
+   if(!saved?.entries)return
+   selectSlot(i);edit(saved.entries);rename(saved.name);notify('')
+  }}
+  persist={account?.profile?.saveDeck?persist:undefined}
+  fresh={()=>{selectSlot(undefined);edit({});rename('Meu baralho');notify('')}}
+  status={failed?'Catálogo indisponível.':!all?'Carregando cartas…':!cards.length?'Nenhuma carta disponível nesta coleção.':''}
+  clear={()=>edit({})} save={()=>save(current())}/>
  return <section className="prepare">
   <span id="title" hidden>PvP</span>
   <div className="prepareHead">
@@ -63,7 +90,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   <div className="draftTools">
    <input aria-label="Nome do baralho" value={name} maxLength={32} onChange={e=>rename(e.target.value)}/>
    <input aria-label="Pesquisar criaturas" placeholder="Nome, facção ou alinhamento" value={text} onChange={e=>search(e.target.value)}/>
-   <button onClick={fill} disabled={!cards.length}>Completar</button>
+   <button onClick={()=>fill()} disabled={!cards.length}>Completar</button>
    <button aria-pressed={only} onClick={()=>filter(!only)}>{only?'Ver coleção':'No baralho'} ({total})</button>
    <button onClick={()=>{edit({});filter(false)}}>Limpar</button>
   </div>

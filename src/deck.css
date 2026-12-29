@@ -116,3 +116,9 @@
 .dbRoot .dbmain .draftGrid article b{border-radius:1em;padding:0 .65em;box-shadow:0 2px 4px #000}
 
 .dbRoot .dbRows .dbRow:has(.dbCrop) strong{max-width:43%}
+
+.dbRoot .dbaside small[role=status]{font-size:.84em}
+.dbRoot .dbfooter:has(button:nth-child(5)) button{font-size:calc(1.08 * var(--du));min-height:calc(3.2 * var(--du))}
+.dbRoot .dbaside:has([aria-label="Baralhos da conta"]){gap:calc(.2 * var(--du))}
+.dbRoot .dbmain .dbaside:has([aria-label="Baralhos da conta"]) :is(input,select){height:calc(2.55 * var(--du))}
+.dbRoot .dbmain .dbaside select[aria-label="Baralhos da conta"]{border-top:2px solid #e1b652;color:#ffe69d}

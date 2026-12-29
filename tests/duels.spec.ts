@@ -13,6 +13,7 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
    await user.getByRole('button',{name:'PvP',exact:true}).click()
    if(i){
     await user.getByText('Preparar baralho').click()
+    if(info.project.name==='desktop')await user.getByLabel('Tipo',{exact:true}).selectOption('Criatura')
     await user.getByText('Completar',{exact:true}).click()
     await expect(user.getByText('Usar baralho')).toBeEnabled()
     await user.screenshot({path:info.outputPath('preparar.png')})

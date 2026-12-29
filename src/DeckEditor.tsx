@@ -5,14 +5,16 @@ import './deck.css'
 
 type Props={
  hud:ReactNode,cards:Card[],chosen:Card[],entries:Record<string,number>,total:number,
- owned:(c:Card)=>number,change:(c:Card,n:number)=>void,fill:()=>void,clear:()=>void,
+ owned:(c:Card)=>number,change:(c:Card,n:number)=>void,fill:(cards:Card[])=>void,clear:()=>void,
  name:string,rename:(s:string)=>void,text:string,search:(s:string)=>void,
+ notice:string,slot?:number,saving:boolean,invalid:boolean,persist?:()=>void,fresh:()=>void,
  status:string,back:()=>void,save:()=>void
+ saved?:import('./decks').Deck[],open:(i:number)=>void
 }
-const fields={faction:'Facção',alignment:'Alinhamento',cost:'Custo',rarity:'Raridade'}
+const fields={type:'Tipo',faction:'Facção',alignment:'Alinhamento',cost:'Custo',rarity:'Raridade'}
 type Field=keyof typeof fields
 const keys=Object.keys(fields) as Field[]
-const label=(c:Card,k:Field)=>c[k]?.trim()||(k==='alignment'?'Neutro':k==='faction'?'Sem facção':'Sem dados')
+const label=(c:Card,k:Field)=>k==='type'&&c.type==='Magias'?'Magia':c[k]?.trim()||(k==='alignment'?'Neutro':k==='faction'?'Sem facção':'Sem dados')
 const palette=['#36bc76','#409af4','#ecae35','#db6941','#ab73e5']
 type Counts=Record<string,number>
 function tally(cards:Card[],entries:Counts,key:(c:Card)=>string,initial:string[]=[]){
@@ -52,7 +54,7 @@ function Stats({chosen,entries,total,analysis,wide}:Pick<Props,'chosen'|'entries
  <section><h3>Curva de custo</h3><div className="dbCurve">{costs.map((n,i)=><div key={i}><b>{n}</b>
  <span><i style={{height:100*n/Math.max(1,...costs)+'%'}}/></span>{i===7?'7+':i}</div>)}</div>
  <div className="dbKey">Custo médio <b>{average('cost')}</b></div></section>
- <Chart title="Tipos" ring={analysis} values={tally(chosen,entries,c=>c.type,['Criatura','Magia','Item','Construção'])}/>
+ <Chart title="Tipos" ring={analysis} values={tally(chosen,entries,c=>label(c,'type'),['Criatura','Magia','Item','Construção'])}/>
  {analysis&&<Chart title="Facções" values={tally(chosen,entries,c=>label(c,'faction'))}/>}
  <Chart title="Alinhamento" colors={['#eab642','#cccbd3','#a161e6']} values={tally(chosen,entries,c=>label(c,'alignment'),['Luz','Neutro','Sombra'])}/>
  {analysis&&<><Chart title="Raridades" values={tally(chosen,entries,c=>label(c,'rarity'))}/>
@@ -109,16 +111,21 @@ export function DeckEditor(p:Props){
  },[wide,filters,only,p.text,visible.length])
  function reset(){filter({});p.search('');restrict(false);position.current=0}
  function reason(c:Card){return lockReason(p.chosen,c)||((p.entries[c.id]||0)>=p.owned(c)?'Sem cópias disponíveis':'')}
- return <div className="dbRoot">{p.hud}<img className="dbLogo" src="/pvp/logo.png" alt="Tharis Doom"/>
+ return <div className="dbRoot" inert={p.saving}>{p.hud}<img className="dbLogo" src="/pvp/logo.png" alt="Tharis Doom"/>
  <h1 id="title">{wide?'Análise expandida':'Criação de baralho'}</h1>
  <div className="dbmain">
  <div className="dbFrame dbaside"><h2>Filtros</h2>
- <input aria-label="Pesquisar criaturas" placeholder="Buscar carta" value={p.text} onChange={e=>{p.search(e.target.value);position.current=0}}/>
+ <input aria-label="Pesquisar cartas" placeholder="Buscar carta" value={p.text} onChange={e=>{p.search(e.target.value);position.current=0}}/>
  {keys.map(k=><select key={k} aria-label={fields[k]} value={filters[k]||''} onChange={e=>{filter({...filters,[k]:e.target.value});position.current=0}}>
  <option value="">{fields[k]}</option>{Array.from(new Set(p.cards.map(c=>label(c,k)))).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})).map(v=><option key={v}>{v}</option>)}</select>)}
  <button aria-pressed={only} onClick={()=>{restrict(!only);position.current=0}}>{only?'Ver coleção':'No baralho'}</button>
  <button onClick={reset}>Limpar filtros</button>
- <small>Apenas criaturas · Nesta sessão</small></div>
+ {p.persist&&<>
+ <select aria-label="Baralhos da conta" value={p.slot??''} onChange={e=>{p.open(Number(e.target.value));reset()}}>
+ <option disabled value="">Meus baralhos</option>
+ {p.saved?.map((deck,i)=><option key={i} disabled={!deck.entries} value={i}>{deck.name}</option>)}</select>
+ <button onClick={()=>{p.fresh();reset()}}>Novo baralho</button></>}
+ <small role="status">{p.notice||(p.saving?'Salvando…':p.persist?p.slot===undefined?'Novo baralho · Conta':'Editando baralho salvo':'Somente nesta sessão')}</small></div>
  <div className="dbFrame dbCollection" hidden={wide}><h2>Minha coleção</h2>
  <div className="draftGrid" ref={grid} tabIndex={0} role="region" aria-label="Minha coleção" onScroll={e=>{if(!wide)position.current=e.currentTarget.scrollLeft}}>{!visible.length&&<p role="status">{p.status||'Nenhuma carta neste filtro.'}</p>}
  {visible.map(c=><article key={c.id} data-added={!!p.entries[c.id]}>
@@ -126,7 +133,7 @@ export function DeckEditor(p:Props){
  <img alt={c.name} src={'/catalog/'+c.asset+'.png'}/></button><b>×{p.owned(c)-(p.entries[c.id]||0)}</b></article>)}</div>
  </div>
  <div className={'dbFrame dbPanel '+(wide?'dbWide':'')}>
- <div className="dbTitle"><input aria-label="Nome do baralho" maxLength={32} value={p.name} onChange={e=>p.rename(e.target.value)}/><b>{p.total} cartas</b>
+ <div className="dbTitle"><input aria-label="Nome do baralho" maxLength={60} value={p.name} onChange={e=>p.rename(e.target.value)}/><b>{p.total} cartas</b>
  {wide&&<button onClick={()=>set('analysis')}>← Voltar à edição</button>}</div>
  {!wide&&<div className="dbnav"><button aria-pressed={list} onClick={()=>set('list')}>Lista</button><button aria-pressed={!list} onClick={()=>set('analysis')}>Análise</button></div>}
  {list&&<label><input type="checkbox" checked={details} onChange={()=>toggle(!details)}/> Exibir detalhes</label>}
@@ -140,7 +147,9 @@ export function DeckEditor(p:Props){
  {tab==='analysis'&&<button className="dbRed" onClick={()=>set('wide')}>↗ Expandir análise</button>}
  </div></div>
  <div className="dbfooter"><button onClick={p.back}>← Voltar</button><button disabled={!p.total} onClick={p.clear}>Limpar baralho</button>
- <button onClick={p.fill} disabled={!p.cards.length}>Completar</button><button className="dbRed" disabled={!p.total||!p.name.trim()} onClick={p.save}>Usar baralho</button></div>
+ <button onClick={()=>p.fill(visible)} disabled={!visible.length}>Completar</button>
+ {p.persist&&<button className="dbRed" disabled={p.invalid||!p.total||!p.name.trim()} onClick={p.persist}>{p.slot===undefined?'Salvar na conta':'Salvar alterações'}</button>}
+ <button className="dbRed" disabled={p.invalid||!p.total||!p.name.trim()} onClick={p.save}>Usar baralho</button></div>
  </div>
 }
 function DeckArt({card}:{card:Card}){

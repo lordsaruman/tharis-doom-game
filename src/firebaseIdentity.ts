@@ -1,9 +1,9 @@
 import {initializeApp,type FirebaseOptions} from 'firebase/app'
 import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
-import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
+import {getFirestore,doc,getDoc,runTransaction} from 'firebase/firestore/lite'
 import {decks} from './decks'
 import {quantities} from './catalog'
-import type {Identity} from './identity'
+import type {Identity,PlayerProfile} from './identity'
 
 function avatarUrl(value:unknown){
  if(typeof value!=='string')return
@@ -60,8 +60,44 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
       if(!active()||result.xpEnabled!==false)throw Error()
       return result
      }
-     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',
-      profile:{
+     const ref=doc(db,'identityProfiles',user.uid,'preferences','decks')
+     let rows=profile.decks??[],revision=0
+     try{
+      const data=(await getDoc(ref)).data()
+      if(data){
+       const parsed=JSON.parse(data.payload)
+       if(!Array.isArray(parsed)||!Number.isSafeInteger(data.revision)||data.revision<1)throw Error()
+       rows=parsed
+       revision=data.revision
+      }
+     }catch{revision=-1}
+     if(!active())return
+     const player:PlayerProfile={
+       saveDeck:async(deck,slot)=>{
+        if(!active()||revision<0||!Array.isArray(rows))throw Error('Reabra a sessão para sincronizar os baralhos.')
+        const expected=revision,index=slot??rows.length
+        if(slot!==undefined&&!rows[slot])throw Error('Baralho indisponível.')
+        const cards=Object.entries(deck.entries).map(([card_id,quantity])=>{
+         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>(player.inventory?.[card_id]??0))throw Error('Confira as cópias disponíveis.')
+         return {card_id,quantity}
+        })
+        if(!cards.length||!deck.name.trim())throw Error('Informe o nome e escolha cartas.')
+        const next=rows.slice()
+        next[index]={...rows[index],id:rows[index]?.id??crypto.randomUUID(),name:deck.name.trim(),cards}
+        const payload=JSON.stringify(next)
+        if(new TextEncoder().encode(payload).length>=950000)throw Error('Limite de armazenamento atingido.')
+        await runTransaction(db,async tx=>{
+         const current=(await tx.get(ref)).data()
+         if(!active()||(current?.revision??0)!==expected)throw Error('Baralhos alterados em outra sessão. Recarregue antes de salvar.')
+         tx.set(ref,{payload,revision:expected+1})
+        })
+        if(!active())throw Error('Sessão encerrada.')
+        rows=next
+        revision=expected+1
+        player.deckList=decks(rows)
+        player.decks=rows.length
+        return index
+       },
        loadCreator:progressEnabled?async()=>{
         const {sources}=await request('creator')
         if(!Array.isArray(sources)||!sources.every(s=>typeof s?.id==='string'&&Number.isInteger(s.version)&&s.enabled===false))throw Error()
@@ -81,12 +117,13 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
          achievements:counters(data.achievements),cosmetics:labels(data.cosmetics),history:labels(data.history)}}
        }:undefined,
        inventory:quantities(profile.inventory),
-       deckList:decks(profile.decks),
+       deckList:decks(rows),
        avatar:avatarUrl(user.photoURL||profile.avatarUrl||profile.avatar_url||profile.profile?.avatar_url),
        role:profile.role==='admin'?'Administrador':profile.role==='collaborator'?'Colaborador':'Jogador',
        gold:amount(profile.wallet?.balance),earned:amount(profile.wallet?.total_earned),
-       spent:amount(profile.wallet?.total_spent),decks:Array.isArray(profile.decks)?profile.decks.length:null
-      }})
+       spent:amount(profile.wallet?.total_spent),decks:Array.isArray(rows)?rows.length:null
+      }
+     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',profile:player})
     }catch{
      if(!active())return
      await signOut(auth).catch(()=>{})
