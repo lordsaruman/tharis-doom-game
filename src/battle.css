@@ -20,7 +20,7 @@ dialog.pvpHall:has(.battle){
  height:100%;aspect-ratio:889/1770;border:1px solid #f6c57963;border-radius:.4cqw;
  background:#10080015;box-shadow:inset 0 0 .3cqw #190c0455
 }
-.battle .lane button:not(:disabled){box-shadow:0 0 .7cqw #ffd552;border-color:#ffdf84}
+.battle .lane button:not(:disabled,[aria-disabled=true]){box-shadow:0 0 .7cqw #ffd552;border-color:#ffdf84}
 .battle .lane button[aria-pressed=true]{outline:2px solid #70faff}
 .battle .lane img,.battleHand img{width:100%;height:100%;display:block;border-radius:inherit;object-fit:cover;object-position:center top}
 .battle .lane b{position:absolute;inset:auto -12% 0;background:#110903ec;color:#fff1ba;font-size:.84cqw;border:1px solid #a46d34;white-space:nowrap}
@@ -68,7 +68,9 @@ dialog.pvpHall:has(.battle){
 .backs img{top:-8.6%;width:6%}
 .battle .battleHand button{pointer-events:auto;transition:top .15s;box-shadow:0 0 0 1px #8f6927}
 .battle .battleHand button:disabled{filter:brightness(.88)}
-.battle .battleHand button:is(:hover,:focus-visible){top:74%;z-index:3;transform:translateX(-50%)!important}
+@media(prefers-reduced-motion:no-preference), (max-width:840px), (orientation:portrait){
+ .battle:not([data-speed=instant]) .battleHand button:is(:hover,:focus-visible){top:74%;z-index:3;transform:translateX(-50%)!important}
+}
 .battle .battleHand button[aria-pressed=true]{box-shadow:0 0 1cqw .3cqw gold;z-index:2}
 .battleHand i{position:absolute;right:0;top:0;min-width:1.45em;background:#362008;border:1px solid gold;border-radius:50%;font-size:1.35cqw}
 .cardReadout,.battleNote{pointer-events:none;background:#180d06e8;box-shadow:0 0 .3cqw black;padding:.45cqw;font-size:1cqw;border-radius:.5cqw}
@@ -112,4 +114,127 @@ dialog.pvpHall:has(.battle){
  .battleHand i{font-size:3cqw}
  .battleNote,.cardReadout{font-size:2.6cqw;max-width:95%;white-space:normal}
  .cardReadout{top:0;width:60%;left:12%}
+}
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .fortress{left:1%;width:16%;display:grid;gap:.16cqw;z-index:3}
+ .battle .redKeep{top:14%}
+ .battle .blueKeep{bottom:20%}
+ .battle .fortress button,.battle .fortress span:where(:not(.keepArt,.keepFrame,.keepPortrait,.keepValue,.boardV6 .castleGauge)),.battle .fieldOptions button{
+  font:bold 1cqw Georgia;color:#ffe4a0;text-shadow:0 1px 2px black;
+  background:linear-gradient(#291906ef,#080503f7);border:2px ridge #b68639;border-radius:.38cqw;
+  padding:.28cqw;line-height:1.2;filter:none;opacity:1
+ }
+ .battle .fortress button:enabled,.battle .fieldOptions button{border-color:#ffdd70;box-shadow:0 0 .6cqw #ffac2d;cursor:pointer}
+ .battle .fortress meter{display:block;width:94%;margin:auto;height:.85cqw}
+ .battle .fortress meter::-webkit-meter-optimum-value{background:linear-gradient(#65bef2,#005a99)}
+ .battle .redKeep meter::-webkit-meter-optimum-value{background:linear-gradient(#ff8050,#b5120b)}
+ .battle .fortress span:where(:not(.keepArt,.keepFrame,.keepPortrait,.keepValue,.boardV6 .castleGauge)){font-size:.83cqw}
+ .battle .cardReadout{top:45%;font-size:.93cqw}
+ .battle .lane em{position:absolute;left:-30%;right:-30%;top:0;background:#15102de8;font-size:.79cqw;color:#fff7ae}
+ .battle .fieldOptions{display:grid;right:1%;top:44%;max-width:16%;z-index:4}
+ .battle .spellOptions{display:grid;gap:.45em;z-index:9;overflow:auto;max-height:78%;width:min(36%,480px);box-shadow:0 0 2cqw black}
+ .battle .spellOptions button{display:block;width:100%;cursor:pointer}
+ .battle .spellOptions button:enabled:hover{border-color:#ffdf92;filter:brightness(1.35)}
+ .battle .spellOptions p{margin:.3em}
+}
+
+/* V6 • retain the arena's painted axes, with the two central spaces reserved. */
+@media(min-width:841px) and (orientation:landscape){
+ .boardV6 .centerSpace,.battle .boardV6 .lane button{height:100%;aspect-ratio:388/772}
+ .battle .boardV6 .fortress{display:contents}
+ .boardV6 .blueKeep{--front:50.5%;--rear:67.7%;--glow:#3dbeff}
+ .boardV6 .redKeep{--front:31%;--rear:13.1%;--glow:#fa5b39}
+ .battle .boardV6 .fortress button,.boardV6 .auxSlot{
+  position:absolute;left:50%;transform:translateX(-50%);top:var(--front);height:15.5%;aspect-ratio:388/772;
+  width:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0;border:1px solid #c09045;border-radius:.32cqw;color:#ffe4a2;font:bold .69cqw Georgia;
+  background:#130f0bd1;box-shadow:inset 0 0 .7cqw #75421c88,0 0 .32cqw #100805;z-index:2;
+  text-shadow:0 1px 2px black;opacity:1
+ }
+ .battle .boardV6 .fortress .castleSlot,.boardV6 .quick{top:var(--rear)}
+ .battle .boardV6 .fortress .castleSlot{
+  font-size:.94cqw;border:2px ridge #d9ac64;gap:.14cqw;
+  box-shadow:inset 0 0 .9cqw #9b5e27,0 0 .45cqw var(--glow)
+ }
+ .boardV6 .castleSlot svg{width:61%;filter:drop-shadow(0 0 .22cqw var(--glow))}
+ .battle .boardV6 .castleSlot small{position:static;transform:none;white-space:nowrap;font-size:.59cqw;line-height:1.1;color:#ffe4a2}
+ .battle .boardV6 .castleSlot meter{width:85%;margin:0}
+ .battle .boardV6 .castleSlot:disabled{filter:none}
+ .battle .boardV6 .castleSlot .protection{font-size:.61cqw}
+ .boardV6 .guardSlot:not(:has(img))::before{content:"♞";font-size:2cqw}
+ .boardV6 .fortress img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+ .boardV6 .fortress :is(b,em){position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:125%;bottom:0;background:#100a05eb;min-width:100%;text-align:center;font-size:.74cqw}
+ .boardV6 .fortress em{bottom:auto;top:0}
+ .boardV6 .auxSlot{background:#130f0b6b;border-color:#d8ab665e;color:#ffe5b5bd;font-size:.64cqw}
+ .boardV6 .auxSlot strong{font-size:1.65cqw}
+ .boardV6 .west{left:25.1%}
+ .boardV6 .east{left:74.9%}
+ .battle .boardV6 .opposing .grave,.battle .boardV6 .personal .deck{left:19.5%}
+ .battle .boardV6 .opposing .deck,.battle .boardV6 .personal .grave{left:80.5%}
+ .battle .boardV6 .fortress button:enabled{box-shadow:0 0 .75cqw #ffce49;border-color:#fff4b5;cursor:pointer}
+ .boardV6 .battleNote{left:8%;top:50%;max-width:14%;white-space:normal;text-align:center}
+}
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .boardV6 .fortress button.quick{top:var(--rear)}
+ .battle .boardV6 .fortress button.west{left:25.1%}
+ .battle .boardV6 .fortress button.east{left:74.9%}
+ .battle .responseBox{position:absolute;top:50%;transform:translateY(-50%);left:.6%;width:15%;padding:.55vw;background:#170e08f7;color:#ffe5ac;border:2px ridge #ba8841;border-radius:.5vw;text-align:center;z-index:5;font: bold clamp(11px,.92vw,19px) Georgia;max-height:67%;overflow:auto}
+ .responseBox p{margin:.42em 0}
+ .battle .responseBox button{display:block;width:100%;background:#4b1c0a;color:#ffe0a2;border:1px solid #dfa849;padding:.5em .15em;font:inherit;cursor:pointer;margin-top:.32em}
+ .battle .responseBox button:disabled{opacity:.6}
+ .battle .responseBox button:enabled:hover{background:#823010}
+}
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .battleHand button[aria-disabled=true]{filter:brightness(.74)}
+ .battle .battleHand button.canPlay[aria-pressed=false]{box-shadow:0 0 .16cqw .15cqw #bafff3,0 0 .88cqw .36cqw #00bddb}
+ .battle .arenaScene .battleHand button:is(:hover,:focus-visible){
+  top:68%;aspect-ratio:1/2;transform:translateX(-50%)!important;z-index:9
+ }
+ .battle .battleHand button:is(:hover,:focus-visible) img{object-fit:contain;object-position:center}
+ .battle .battleHand button:hover:after{content:"";position:absolute;inset:98% 0 -18%}
+ .battle .battleHand button,.battle .lane button,.battle .guardSlot{user-select:none}
+ .battle .battleHand img,.battle .lane img,.battle .guardSlot img{-webkit-user-drag:none;pointer-events:none}
+ .battle .arenaScene .lane button:has(img),.battle .boardV6 .fortress .guardSlot:has(img){
+  overflow:hidden;background:#170f09;border:2px ridge #ce9d55
+ }
+ .battle .arenaScene .lane button img,.battle .boardV6 .fortress .guardSlot img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;object-fit:contain
+ }
+ .battle .arenaScene .lane button b{bottom:0;left:0;width:100%;padding:.16cqw 0;background:#140c05ed;color:#ffebae;font-size:.78cqw;text-align:center}
+ .arenaScene.boardV6{overflow:clip;background:url('/arena/board-v6.png') center/100% 100%}
+ .battle .boardV6 .lane{left:30%;width:40%}
+ .battle .boardV6 .pile{width:5.1%;height:17.4%}
+ .battle .boardV6 .opposing .pile{top:32.7%}
+ .battle .boardV6 .personal .pile{top:66.2%}
+ .battle .boardV6 .opposing .grave,.battle .boardV6 .personal .deck{left:22.15%}
+ .battle .boardV6 .opposing .deck,.battle .boardV6 .personal .grave{left:77.85%}
+ .boardV6 .west{left:27.95%}
+ .boardV6 .east{left:72.05%}
+ .battle .boardV6 .fortress .auxSlot{
+  width:3.68%;height:13%;border:0;background:none;box-shadow:none;overflow:hidden
+ }
+ .battle .boardV6 .redKeep .auxSlot.works{top:34%}
+ .battle .boardV6 .redKeep .auxSlot.quick{top:18.4%;height:14%}
+ .battle .boardV6 .blueKeep .auxSlot.works{top:52.7%}
+ .battle .boardV6 .blueKeep .auxSlot.quick{top:67.5%;height:13.4%}
+ .boardV6 .auxSlot:has(strong){opacity:0}
+ .boardV6 .auxSlot img{width:100%;height:100%;object-fit:cover}
+ .boardV6 .auxSlot b{position:absolute;bottom:0;background:#130c05de;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .battle .boardV6 .fortress button.quick:enabled{box-shadow:0 0 .7cqw #ffda75}
+}
+.arenaLight{display:none}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .battle:not([data-speed=instant]) .arenaLight{display:block;inset:0;pointer-events:none;mix-blend-mode:screen}
+ .arenaLight i{position:absolute;width:5%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(#ffdf88,#ff83036b 30%,transparent 70%);animation:v6Fire ease-in-out infinite alternate}
+ .arenaLight i:before{content:"";position:absolute;inset:34% 46%;border-radius:90% 15% 70% 40%;background:#fff3b3;filter:blur(.09cqw)}
+ .arenaLight i:nth-child(13){width:11%}
+ .arenaLight:before,.arenaLight:after{content:"";position:absolute;top:49.25%;translate:0 -50%}
+ .arenaLight:before{left:17%;width:66%;height:3%;background:linear-gradient(transparent,#468cff88 44%,#cafaff 50%,#468cff88 56%,transparent);animation:v6Pulse 11.33s ease-in-out infinite alternate}
+ .arenaLight:after{left:17%;width:10%;height:5%;background:radial-gradient(ellipse,#dffaff,#587eff77 30%,transparent 70%);animation:v6Sweep 23.33s ease-in-out infinite alternate}
+ @keyframes v6Fire{0%,65%{opacity:.28;transform:scale(.8)}36%,100%{opacity:.76;transform:skew(-6deg) scale(1,1.15)}82%{opacity:.45;transform:skew(5deg)}}
+ @keyframes v6Pulse{from{opacity:.16}to{opacity:.85}}
+ @keyframes v6Sweep{from{transform:translateX(0)}to{transform:translateX(560%)}}
 }

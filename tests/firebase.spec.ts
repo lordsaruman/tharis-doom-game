@@ -1,13 +1,15 @@
 import {test,expect} from '@playwright/test'
 
 for(const scenario of ['activated','creation-denied','player','deck','unverified','missing','wrong-id','invalid-role','denied']){
- test('Firebase '+scenario,async({page},info)=>{
+ test('Firebase '+scenario,async({page,browser},info)=>{
+  const practice=process.env.VITE_HOME_PRACTICE==='1'&&scenario==='deck'&&info.project.name==='desktop'
   const uid='fixtureplayer',email='fixture@example.invalid'
   const activate=['activated','creation-denied'].includes(scenario)
   const config={mode:'firebase',playerRegistration:activate,playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
    apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
   const user={localId:uid,email,emailVerified:scenario!=='unverified',providerUserInfo:[{providerId:'password',email}]}
   let reads=0,created=false
+  let saved:{payload:{stringValue:string},revision:{integerValue:string}}|undefined
   await page.route('https://avatar.example/**',r=>r.fulfill({path:'public/menu/06-simbolo-oficial.png',contentType:'image/png'}))
   await page.route('**/identity.json',r=>r.fulfill({json:config}))
   await page.route('https://identitytoolkit.googleapis.com/**',r=>{
@@ -20,13 +22,24 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
   await page.route('https://securetoken.googleapis.com/**',r=>r.fulfill({json:{access_token:'fixture',expires_in:'3600',refresh_token:'fixture'}}))
   await page.route('https://firestore.googleapis.com/**',r=>{
    const name='projects/testfixture/databases/(default)/documents/identityProfiles/'+uid
-   if(r.request().url().includes(':commit')){
+   if(activate&&r.request().url().includes(':commit')){
     const {writes}=r.request().postDataJSON()
     expect(writes).toEqual([{update:{name,fields:{legacyId:{stringValue:uid},role:{stringValue:'player'}}},currentDocument:{exists:false}}])
     if(scenario==='creation-denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
     created=true
     const now=new Date().toISOString()
     return r.fulfill({json:{commitTime:now,writeResults:[{updateTime:now}]}})
+   }
+   const path=name+'/preferences/decks',body=r.request().postDataJSON()
+   const time=new Date().toISOString()
+   if(body.documents?.[0]===path){
+    return r.fulfill({json:[saved?{found:{name:path,fields:saved,createTime:time,updateTime:time}}:{missing:path,readTime:time}]})
+   }
+   if(body.writes){
+    expect(body.writes).toHaveLength(1)
+    expect(body.writes[0].update.name).toBe(path)
+    saved=body.writes[0].update.fields
+    return r.fulfill({json:{commitTime:time,writeResults:[{updateTime:time}]}})
    }
    expect(r.request().postDataJSON().documents).toEqual([name])
    reads++
@@ -38,6 +51,12 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
    if(scenario==='deck')fields.decks.arrayValue.values.push({mapValue:{fields:{
     name:{stringValue:"Baralho pessoal"},cards:fields.inventory
    }}})
+   if(scenario==='deck'&&info.project.name==='desktop'){
+    fields.decks.arrayValue.values=structuredClone(fields.decks.arrayValue.values)
+    for(const id of ['0554255e-1462-42ff-94a1-221dc1363088','796b661b-64a3-4804-bc10-b328319f8ff3'])
+     fields.inventory.arrayValue.values.push({mapValue:{fields:{card_id:{stringValue:id},quantity:{integerValue:'1'}}}})
+   }
+   if(practice){fields.inventory.arrayValue.values=[];fields.decks.arrayValue.values=[]}
    return r.fulfill({json:[scenario==='missing'||(activate&&!created)?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
@@ -78,7 +97,64 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
   await expect(profile).toBeVisible()
   if(scenario==='deck'){
    await page.getByRole('button',{name:'PvP',exact:true}).click()
+   if(practice){
+    const guest=await browser.newPage({viewport:page.viewportSize()!})
+    try{
+     await guest.goto(info.project.use.baseURL!)
+     await guest.getByLabel('Apelido de convidado').fill('Luna')
+     await guest.getByText('Entrar como convidado').click()
+     await guest.getByRole('button',{name:'PvP',exact:true}).click()
+     for(const user of [page,guest]){
+      await expect(user.getByLabel('Selecionar baralho')).toHaveValue('9000')
+      await user.getByText('Preparar baralho').click()
+      await expect(user.locator('.dbTitle b')).toHaveText(/[4-9]\d cartas/)
+      await expect(user.locator('.draftGrid article')).toHaveCount(72)
+      await user.getByText('Limpar baralho',{exact:true}).click()
+      await expect(user.locator('.draftGrid article b',{hasText:'×3'})).toHaveCount(72)
+      await user.locator('.dbfooter button').first().click()
+     }
+     await page.getByText('Criar sala').click()
+     const code=await page.locator('output').innerText()
+     await guest.getByText('Entrar com código').click()
+     await guest.getByLabel('Código da sala').fill(code)
+     await guest.getByText('Entrar na sala').click()
+     for(const user of [page,guest])await user.getByText('Confirmar duelo').click()
+     for(const user of [page,guest])await user.getByText('Manter e confirmar').click()
+     for(const user of [page,guest])await expect(user.getByText('Sair da Arena')).toBeVisible()
+     expect(saved).toBeUndefined()
+    }finally{await guest.close()}
+    return
+   }
    await page.getByText('Preparar baralho').click()
+   if(info.project.name==='desktop'){
+    await expect(page.locator('.draftGrid article')).toHaveCount(3)
+    await page.getByLabel('Nome do baralho').fill('Bastião')
+    await page.getByLabel('Adicionar Sono',{exact:true}).click()
+    await page.getByLabel('Adicionar Forte Radiante').click()
+    await page.getByText('Salvar na conta').click()
+    await expect(page.getByLabel('Selecionar baralho')).toHaveValue('1')
+    expect(JSON.parse(saved!.payload.stringValue)[1].cards).toHaveLength(2)
+    await page.reload()
+    await page.getByRole('button',{name:'PvP',exact:true}).click()
+    await page.getByLabel('Selecionar baralho').selectOption({label:'Bastião'})
+    await expect(page.getByText('Buscar duelo')).toBeEnabled()
+    await page.getByText('Preparar baralho').click()
+    await expect(page.locator('.dbRow')).toHaveCount(2)
+    await page.getByLabel('Baralhos da conta').selectOption('0')
+    await expect(page.locator('.dbRow')).toHaveCount(1)
+    await page.getByLabel('Baralhos da conta').selectOption('1')
+    await page.screenshot({path:info.outputPath('account-editor.png')})
+    await page.getByLabel('Nome do baralho').fill('Bastião II')
+    await page.getByText('Salvar alterações').click()
+    await expect(page.getByLabel('Selecionar baralho')).toHaveValue('1')
+    expect(JSON.parse(saved!.payload.stringValue).map((d:{name:string})=>d.name)).toEqual(['Baralho pessoal','Bastião II'])
+    await page.getByText('Preparar baralho').click()
+    saved!.revision.integerValue='3'
+    await page.getByText('Salvar alterações').click()
+    await expect(page.getByText(/outra sessão/)).toBeVisible()
+    await page.getByText('Novo baralho').click()
+    await page.getByLabel('Tipo',{exact:true}).selectOption('Criatura')
+   }
    await expect(page.locator('.draftGrid article')).toHaveCount(1)
    await page.locator('.draftArt').first().click()
    await page.getByText('Usar baralho').click()

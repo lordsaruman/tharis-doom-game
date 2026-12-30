@@ -1,5 +1,6 @@
 export type Source={id:string,version:number,enabled:boolean}
 export type PlayerProfile={
+ saveDeck?:(deck:import('./Preparation').Draft,slot?:number)=>Promise<number>
  loadProgress?:()=>Promise<{progress:Progress|null,creatorAvailable:boolean}>
  loadCreator?:()=>Promise<Source[]>
  avatar?:string

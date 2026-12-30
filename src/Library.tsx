@@ -1,5 +1,6 @@
 import {type PointerEvent,useEffect,useRef,useState} from 'react'
 import type {Account} from './identity'
+import {practice,copies} from './practice'
 import {check,type Deck} from './decks'
 import {catalog,fold,type Card} from './catalog'
 import './library.css'
@@ -42,7 +43,7 @@ export function Library({account}:{account:Account|null}){
  const [preview,showPreview]=useState('')
  const [filter,apply]=useState(initial),[sort,order]=useState('Custo crescente')
  const [refresh,again]=useState(0),[list,toggle]=useState(false)
- const profile=account?.profile,owned=profile?.inventory
+ const profile=account?.profile,owned=practice?Object.fromEntries(all.map(c=>[c.id,copies(profile?.inventory?.[c.id]??0)])):profile?.inventory
  const [index,choose]=useState(0),[drafts,revise]=useState<Deck[]>(profile?.deckList??[])
  const deck=drafts[index]
  const storage=account?'tharis:favorites:'+account.id:''
@@ -206,7 +207,7 @@ export function Library({account}:{account:Account|null}){
     <div className="actions"><button disabled={!!reason||!!status} onClick={include}>Incluir em rascunho</button>
     <button disabled={!account} aria-pressed={stars.includes(card.id)} onClick={()=>favorite(card.id)}>★ {stars.includes(card.id)?'Remover favorita':'Favoritar'}</button></div>
     {deck&&<p>Rascunho · {deck.name} · × {deck.entries?.[card.id]??0} {reason}</p>}
-    <p className="notice">{account?'Rascunhos locais expiram ao sair.':'Entre para ver sua coleção.'}</p>
+    <p className="notice">{practice?'Coleção de treino · inclui cópias emprestadas.':account?'Rascunhos locais expiram ao sair.':'Entre para ver sua coleção.'}</p>
     </div></div>
    </div>:<p>Selecione uma carta no acervo.</p>}</div>
   </div>

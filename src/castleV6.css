@@ -1,0 +1,38 @@
+.keepArt,.keepValue{display:none}
+@media(min-width:841px) and (orientation:landscape){
+ .battle .boardV6 .fortress .castleSlot,.battle .boardV6 .fortress .runestones{
+  width:5.75%;height:16.3%;left:50%;transform:translateX(-50%);top:calc(var(--rear) - .4%);
+  background:none;border:none;box-shadow:none;font-size:0;overflow:visible
+ }
+ .battle .boardV6 .castleSlot :is(svg,small){display:none}
+ .boardV6 .keepArt,.keepArt span{display:block;position:absolute;inset:0;pointer-events:none}
+ .boardV6 .keepArt{--base:url('/uxb/castle-v1.png');filter:drop-shadow(0 1px 2px #050200)}
+ /* Set --castle-skin on the individual fortress to replace just the arched portrait. */
+ .keepArt .keepPortrait{background:var(--castle-skin,var(--base)) center/cover;clip-path:polygon(21% 84%,21% 37%,23% 30%,30% 23%,38% 18%,50% 13%,62% 18%,70% 23%,77% 30%,79% 37%,79% 84%)}
+ .keepArt .keepFrame{background:var(--base) center/100% 100%;
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,22% 83%,22% 37%,24% 30%,31% 23%,39% 18%,49% 14%,50% 16%,51% 14%,61% 18%,69% 23%,76% 30%,78% 37%,78% 83%,22% 83%,0 0)}
+ .battle .boardV6 .castleSlot .castleGauge,.battle .boardV6 .castleSlot .keepValue{
+  position:absolute;display:grid;place-items:center;left:10%;width:80%;top:85.6%;height:9.3%;
+  background:#260503;overflow:hidden;border-radius:.4cqw
+ }
+ .battle .boardV6 .castleGauge i{background:linear-gradient(#ff786a,#d80715 30%,#78000a 72%,#de1421)}
+ .battle .boardV6 .castleGauge:before{display:none}
+ .battle .boardV6 .castleSlot .keepValue{background:none;overflow:visible;color:#fff8e2;font:bold .78cqw/1 Georgia;text-shadow:0 1px 2px #000,0 0 2px #000}
+ .battle .boardV6 .castleSlot .protection{position:absolute;bottom:18%;background:#130c05dc;white-space:nowrap;border-radius:.2cqw}
+ .battle .boardV6 .fortress .runestones{pointer-events:none}
+ .battle .boardV6 .fortress .runestones i{
+  position:absolute;min-width:0;min-height:0;text-indent:0;padding:0;box-sizing:border-box;top:29.5%;left:6.7%;width:20%;height:19.3%;font-size:0;pointer-events:auto;
+  background:#20140a url('/uxb/castle_rune_socket.png') center/auto 100% no-repeat;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)
+ }
+ .battle .boardV6 .fortress .runestones i:nth-child(even){left:73.2%}
+ .battle .boardV6 .fortress .runestones i:nth-child(n+3){top:50.9%}
+ .battle .boardV6 .fortress .runestones i:before,.battle .boardV6 .fortress .runestones i:after{background-size:auto 100%;background-repeat:no-repeat}
+ .battle .boardV6 .fortress .castleSlot:enabled{box-shadow:none;filter:drop-shadow(0 0 .35cqw gold)}
+}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .battle:not([data-speed=instant]) .boardV6 .castleGauge i{transition:width 1.333s ease-out}
+}
+@media(min-width:841px) and (orientation:landscape){
+ .battle .boardV6 .fortress .runestones i[data-broken=false]:before{filter:brightness(1.8) saturate(1.35) drop-shadow(0 0 .07cqw #ffae3a)}
+}

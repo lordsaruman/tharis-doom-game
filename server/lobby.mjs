@@ -1,3 +1,4 @@
+import {practiceAction} from './practice-ai.mjs'
 import {prepareDeck,startDuel,command,view} from './battle.mjs'
 import {randomInt,randomUUID} from 'node:crypto'
 
@@ -5,7 +6,7 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roomCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
 
 // Single process preview. Transitions are synchronous, including pairing and admission.
-export function createLobby(now=Date.now,demo=false){
+export function createLobby(now=Date.now,demo=false,boardVersion='V6'){
  const players=new Map()
  let sequence=0
 
@@ -59,11 +60,11 @@ export function createLobby(now=Date.now,demo=false){
     if(demo&&!p.duel){
      const first=p.side==='player'?p:other
      const second=first===p?other:p
-     first.duel=second.duel=startDuel(first.cards??first.deck,second.cards??second.deck)
+     first.duel=second.duel=startDuel(first.cards??first.deck,second.cards??second.deck,boardVersion)
     }
     p.phase=other.phase='confirmed'
    }
-  }else if(['queue','create','join'].includes(action)){
+  }else if(['queue','create','join','solo'].includes(action)){
    if(p)throw Error('Você já está em um encontro.')
    if(players.size>=500)throw Error('Salão lotado.')
    if(!Number.isSafeInteger(deck)||deck<0||deck>(demo&&!request.entries?1:9999))throw Error('Selecione um baralho.')
@@ -76,21 +77,33 @@ export function createLobby(now=Date.now,demo=false){
    if(action==='create'){
     do{p.code=roomCode()}while([...players.values()].some(x=>x.code===p.code))
    }
+   if(action==='solo'){
+    if(!demo||![0,1].includes(request.bot))throw Error('Treino indisponível.')
+    Object.assign(p,{kind:'solo',side:'player',phase:'confirmed',match:randomUUID(),
+     duel:startDuel(cards??deck,request.bot,boardVersion),bot:request.bot,next:time})
+   }
    players.set(id,p)
    if(host)pair(host,p,time)
    advance(time)
   }else if(action!=='status')throw Error('Ação inválida.')
   if(!p)return {phase:'idle'}
   p.seen=time
+  if(p.kind==='solo'&&time>=p.next&&(action==='status'||action==='solo')){
+   const move=practiceAction(view(p.duel,'enemy'))
+   if(move){
+    command(p.duel,'enemy',move)
+    p.next=time+550
+   }
+  }
   const peer=players.get(p.peer)
   return {battle:p.duel?view(p.duel,p.side):undefined,phase:p.phase,kind:p.kind,deck:p.deck,alias:p.alias,
-   code:p.phase==='room'?p.code:undefined,opponent:peer?.alias,match:p.match,
+   code:p.phase==='room'?p.code:undefined,opponent:p.kind==='solo'?['Arquimago de Tharis','Nimui'][p.bot]:peer?.alias,match:p.match,
    ready:p.ready,remaining:p.phase==='offer'?Math.ceil((p.until-time)/1000):undefined}
  }
 }
 
-export function lobbyMiddleware(demo=false){
- const transition=createLobby(Date.now,demo)
+export function lobbyMiddleware(demo=false,boardVersion='V6'){
+ const transition=createLobby(Date.now,demo,boardVersion)
  const attempts=new Map()
  return async function lobby(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -109,7 +122,7 @@ export function lobbyMiddleware(demo=false){
    }
    const body=JSON.parse(raw)
    if(typeof body?.session!=='string'||!/^[a-f0-9]{64}$/.test(body.session))throw Error()
-   if(['queue','create','join'].includes(body.action)){
+   if(['queue','create','join','solo'].includes(body.action)){
     const ip=req.socket.remoteAddress,time=Date.now()
     for(const [key,value] of attempts)if(value.until<=time)attempts.delete(key)
     const counter=attempts.get(ip)??{count:0,until:time+60000}

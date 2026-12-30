@@ -7,7 +7,7 @@ const repo='lordsaruman/tharis-doom-library'
 const ref='https://api.github.com/repos/'+repo+'/git/ref/heads/preview/library-v1'
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const valid=ok=>{if(!ok)throw Error('Publicação inválida')}
-const fields='name type rarity faction cost effect flavor alignment life power defense'.split(' ')
+const fields='name type trait rarity faction cost effect flavor alignment life power defense'.split(' ')
 async function read(url){
  const r=await fetch(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!r.ok)throw Error('Library HTTP '+r.status)
@@ -44,6 +44,12 @@ export async function project(revision,previous,get,render,save){
    if(c.approvalStatus&&c.approvalStatus!=='approved')continue
    valid(typeof c.name==='string'&&c.name.trim()&&(c.renderVersion==='td-card-v1'||/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset)))
    const card={id,version}
+   if(c.type==='Magias'&&c.quickMagic===true)card.quickMagic=true
+  if(c.deckFocus){
+    const {x,y,zoom}=c.deckFocus
+    if([x,y,zoom].every(Number.isFinite)&&x>=0&&x<=100&&y>=0&&y<=100&&zoom>=100&&zoom<=400)
+     card.deckFocus={x,y,zoom}
+   }
    for(const key of fields)card[key]=['string','number'].includes(typeof c[key])&&c[key]!=='null'?String(c[key]):''
    const collection=c.collectionName??draft.data?.['Coleção']
    if(typeof collection==='string'&&collection.trim())card.collectionName=collection.trim().normalize('NFC')

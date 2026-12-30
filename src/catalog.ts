@@ -1,5 +1,6 @@
-export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{collectionName?:string}
-export const revision='074ca18d389751c74b87a2ada202710c1e616940'
+import registry from './battleCards.json'
+export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
+export const revision='8193fd2d9826737f0a4f31dfc5d71b71f8b9f5ff'
 export function decode(input:{revision:string,cards:Card[]}){
  if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()
@@ -8,6 +9,8 @@ export function decode(input:{revision:string,cards:Card[]}){
    ![c.asset,c.version].every(v=>/^[a-f0-9]{64}$/.test(v))||
    !'id name type rarity faction cost effect flavor alignment power defense life'.split(' ').every(k=>typeof c[k as keyof Card]==='string'))throw Error()
   seen.add(c.id)
+  const title=registry[c.id as keyof typeof registry]?.title
+  if(title)return {...c,name:title}
   return c
  })
 }

@@ -1,0 +1,97 @@
+import {test,expect} from '@playwright/test'
+test('editor B e análises preservam a seleção',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ await page.goto('/')
+ await page.getByLabel('Apelido de convidado').fill('Luna')
+ await page.getByText('Entrar como convidado').click()
+ await page.getByRole('button',{name:'PvP',exact:true}).click()
+ async function fullWidth(name:string,footer:string){
+  for(const width of [1568,1850,2100]){
+   await page.setViewportSize({width,height:882})
+   const panel=await page.locator('dialog.pvpHall').boundingBox()
+   expect(panel!.width).toBeCloseTo(width,0)
+   const bar=await page.locator(footer).boundingBox()
+   expect(bar!.y+bar!.height).toBeLessThanOrEqual(883)
+   if(width===1850){
+    await page.locator('dialog.pvpHall img:visible').evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())))
+    await page.screenshot({path:info.outputPath(name+'.png')})
+   }
+  }
+  await page.setViewportSize({width:1850,height:882})
+ }
+ await fullWidth('pvp','.duelBar')
+ await page.getByText('Preparar baralho').click()
+ await fullWidth('editor','.dbfooter')
+ await page.getByText('Completar',{exact:true}).click()
+ const rows=page.locator('.dbRow'),stats=page.locator('.dbStats')
+ await expect(rows.first()).toBeVisible()
+ const n=await rows.count()
+ await expect(page.locator('.dbTitle b')).toHaveText(n+' cartas')
+ const width=(await rows.first().boundingBox())!.width
+ async function capture(name:string){
+  await page.locator('.dbRoot img:visible').evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())))
+  await page.screenshot({path:info.outputPath(name+'.png')})
+  expect(await page.locator('.dbRoot').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThan(3)
+ }
+ await capture('lista')
+ await page.getByLabel('Exibir detalhes').uncheck()
+ await expect(stats).toHaveCount(0)
+ expect((await rows.first().boundingBox())!.width).toBeGreaterThan(width*1.4)
+ await capture('aberta')
+ const grid=page.locator('.draftGrid')
+ const offset=()=>grid.evaluate(el=>el.scrollLeft)
+ await grid.hover()
+ await page.mouse.wheel(0,420)
+ await expect.poll(offset).toBe(420)
+ await grid.focus()
+ await page.keyboard.press('ArrowRight')
+ await expect.poll(offset).toBeGreaterThan(420)
+ await page.mouse.wheel(0,10000)
+ const end=await grid.evaluate(el=>el.scrollWidth-el.clientWidth)
+ await expect.poll(offset).toBe(end)
+ await page.mouse.wheel(0,-350)
+ await expect.poll(offset).toBe(end-350)
+ await page.getByText('Análise',{exact:true}).click()
+ await capture('analise')
+ await page.getByText('Expandir análise',{exact:false}).click()
+ await expect(page.locator('.dbCollection')).toBeHidden()
+ await expect(stats).toContainText(n+' cartas distintas')
+ await capture('expandida')
+ await page.getByText('Voltar à edição',{exact:false}).click()
+ await expect.poll(offset).toBe(end-350)
+ await page.getByText('Lista',{exact:true}).click()
+ await expect(rows).toHaveCount(n)
+ await rows.first().getByLabel(/^Retirar/).click()
+ await expect(rows).toHaveCount(n-1)
+ await page.getByLabel('Custo',{exact:true}).selectOption('1')
+ await expect.poll(offset).toBe(0)
+ await page.getByText('Análise',{exact:true}).click()
+ await page.getByText('Expandir análise',{exact:false}).click()
+ await page.getByText('Voltar à edição',{exact:false}).click()
+ await expect(page.getByLabel('Custo',{exact:true})).toHaveValue('1')
+})
+
+test('ponto focal da Forja acompanha a faixa com e sem detalhes',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ await page.route('**/catalog/index.json',async route=>{
+  const response=await route.fetch(),body=await response.json()
+  const card=body.cards.find((c:{type:string})=>c.type==='Criatura')
+  await route.fulfill({response,json:{...body,cards:[{...card,deckFocus:{x:57.6,y:15.9,zoom:155}}]}})
+ })
+ await page.goto('/')
+ await page.getByText('Explorar demonstração').click()
+ await page.getByRole('button',{name:'PvP',exact:true}).click()
+ await page.getByText('Preparar baralho').click()
+ await page.locator('.draftArt').first().click()
+ const crop=page.locator('.dbCrop')
+ for(const details of [true,false]){
+  await page.getByLabel('Exibir detalhes').setChecked(details)
+  const delta=await crop.evaluate(async el=>{
+   const img=el.querySelector('img')!
+   await img.decode()
+   const box=el.getBoundingClientRect(),art=img.getBoundingClientRect()
+   return Math.max(Math.abs(art.x+.576*art.width-box.x-.74*box.width),Math.abs(art.y+.159*art.height-box.y-box.height/2))
+  })
+  expect(delta).toBeLessThan(1)
+ }
+})

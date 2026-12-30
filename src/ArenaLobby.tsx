@@ -1,4 +1,8 @@
+import './solo.css'
+import registry from './battleCards.json'
 import {Preparation,type Draft} from './Preparation'
+import {catalog} from './catalog'
+import {practice,practiceDecks,copies} from './practice'
 import {BattleBoard,type Battle,type Play} from './BattleBoard'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import type {Account} from './identity'
@@ -19,21 +23,44 @@ type Encounter={
  remaining?:number
  code?:string
 }
-type Action='play'|'status'|'leave'|'confirm'|'queue'|'join'|'create'
+type Action='solo'|'play'|'status'|'leave'|'confirm'|'queue'|'join'|'create'
 const idle:Encounter={phase:'idle'}
 
 function newSession(){
  return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
 }
 
-export function ArenaLobby({children,account,nickname,draft,save}:{children:ReactNode,account:Account|null,nickname:string,draft?:Draft,save:(d:Draft)=>void}){
+export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{solo?:boolean,children:ReactNode,account:Account|null,nickname:string,draft?:Draft,save:(d:Draft)=>void}){
  const [editing,prepare]=useState(false)
  const decks:{name:string,slot:number,entries?:Record<string,number>}[]=account?(account.profile?.deckList??[]).map((d,slot)=>({...d,slot})).filter(d=>d.entries&&Object.values(d.entries).some(n=>n>0)):
   [{name:'Vorrus · Demonstração',slot:0},{name:'Nimui · Demonstração',slot:1}]
- if(draft)decks.push({...draft,slot:9999})
- const [session]=useState(newSession)
+ if(draft&&draft.slot===undefined)decks.push({...draft,slot:9999})
+ const [bot,setBot]=useState(0)
+ const resumeKey=(solo?'tharis:solo:':'tharis:duel:')+(account?'uid:'+account.id:'guest:'+nickname)
+ const [resume]=useState(()=>{
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(resumeKey)??'null')
+   if(saved&&Date.now()-saved.at<45000&&/^[a-f0-9]{64}$/.test(saved.session))return String(saved.session)
+  }catch{}
+  return null
+ })
+ const [session]=useState(()=>resume??newSession())
+ const connected=useRef(false)
+ const gap=useRef(false)
+ const [epoch,reconnect]=useState(0)
  const [selected,select]=useState(0)
- const [deck,choose]=useState(draft?'9999':'')
+ const [deck,choose]=useState(draft?String(draft.slot??9999):practice?'9000':'')
+ const [presets,setPresets]=useState<ReturnType<typeof practiceDecks>>([])
+ decks.unshift(...presets)
+ const [types,setTypes]=useState<Map<string,string>>()
+ useEffect(()=>{let live=true;catalog().then(({cards})=>{
+  if(live){
+   setTypes(new Map(cards.map(c=>[c.id,c.type])))
+   if(practice)setPresets(practiceDecks(cards))
+  }
+ }).catch(()=>{});return ()=>{live=false}},[])
+ const selectedDeck=decks.find(d=>String(d.slot)===deck)
+ const unavailableCard=types&&Object.entries(selectedDeck?.entries??{}).find(([id,n])=>n>0&&types.get(id)!=='Criatura'&&(!Object.hasOwn(registry,id)||registry[id as keyof typeof registry]?.effect==='calamity'))
  const [code,edit]=useState('')
  const [joining,showCode]=useState(false)
  const [state,update]=useState<Encounter>(idle)
@@ -41,16 +68,17 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
  const [pending,wait]=useState(false)
  const current=useRef<AbortController|null>(null)
  const active=state.phase!=='idle'
- const unavailable=pending||!deck
- const hint=!decks.length?'Nenhum baralho com cartas disponível no perfil.':
+ const unavailable=pending||!selectedDeck||!!unavailableCard
+ const hint=unavailableCard?'Carta sem regra disponível. Retire Calamidade ou escolha outro baralho.':
+  !decks.length?'Nenhum baralho com cartas disponível no perfil.':
   (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
 
  async function send(action:Action,play?:Play){
   if(current.current&&action==='status')return
-  const starting=['create','queue','join'].includes(action)
+  const starting=['create','queue','join','solo'].includes(action)
   const chosen=decks.find(d=>String(d.slot)===deck)
   const entries=starting&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
-  if(entries&&Object.entries(entries).some(([id,n])=>n>(account?account.profile?.inventory?.[id]??0:1))){
+  if(entries&&Object.entries(entries).some(([id,n])=>n>copies(account?account.profile?.inventory?.[id]??0:1))){
    report('Confira as quantidades na sua coleção.');return
   }
   current.current?.abort()
@@ -62,7 +90,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
     headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({session,action,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
+    body:JSON.stringify({session,action,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
    if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
    const result=await response.json()
@@ -75,12 +103,19 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
    }
    if(!['idle','queue','room','offer','confirmed'].includes(result.phase))throw Error()
    if(result.phase!=='idle')choose(String(result.deck))
+   if(gap.current){gap.current=false;reconnect(n=>n+1)}
+   connected.current=result.phase!=='idle'
+   try{
+    if(result.battle)sessionStorage.setItem(resumeKey,JSON.stringify({session,at:Date.now()}))
+    else if(result.phase==='idle')sessionStorage.removeItem(resumeKey)
+   }catch{}
    update(result)
    if(result.phase!=='idle'||action==='leave'){showCode(false);edit('')}
    if(result.phase!=='idle'||action!=='status')report('')
    else if(active)report('Encontro encerrado ou expirado.')
   }catch{
    if(current.current===controller){
+    gap.current=true
     report('Sem resposta do servidor de duelos. Tente novamente.')
     if(action!=='status'){current.current=null;void send('status')}
    }
@@ -92,22 +127,42 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
 
  useEffect(()=>{
   if(!active)return
-  const timer=setInterval(()=>void send('status'),1500)
+  const timer=setInterval(()=>void send('status'),solo?800:1500)
   return ()=>clearInterval(timer)
  },[active])
- useEffect(()=>()=>{
+ useEffect(()=>{
+  if(resume)void send('status')
+  return ()=>{
   current.current?.abort()
   current.current=null
+  if(!connected.current)return
   void fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
+  }
  },[session])
 
- if(editing)return <Preparation account={account} draft={draft} back={()=>prepare(false)} save={d=>{
-  save(d);choose('9999');report('');prepare(false)
+ if(editing)return <Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999||presets.some(p=>p.slot===selectedDeck.slot)?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
+  save(d);choose(String(d.slot??9999));report(d.slot!==undefined?'Baralho salvo na conta.':'');prepare(false)
  }}/>
- if(state.battle)return <BattleBoard key={state.match} game={state.battle}
+ if(state.battle)return <BattleBoard key={state.match+'-'+epoch} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
+ if(solo)return <section className="soloHall" aria-label="Salão de Aventuras">
+   <h1 id="title" hidden>Salão de Aventuras</h1>
+   <form method="dialog"><button className="soloExit">‹ Menu principal</button></form>
+   <aside><strong>Duelo de IA</strong><span>Treino livre</span><hr/>Escolha seu baralho e enfrente a IA nas regras da Arena.<hr/>As demais modalidades estão em preparação.</aside>
+   <div className="soloRules">Board V6　 ◆　 50 de Vida　 ◆　 Mão inicial de 3 cartas</div>
+   <div className="soloReward">Treino sem recompensas ou classificação</div>
+   <article>
+    <label>Oponente (IA)<select value={bot} onChange={e=>setBot(Number(e.target.value))}><option value="0">Arquimago de Tharis</option><option value="1">Nimui</option></select></label>
+    <div>Estratégia · Criaturas<br/>Dificuldade · Normal</div>
+    <label>Baralho selecionado<select value={deck} onChange={e=>choose(e.target.value)}><option disabled value="">Escolha um baralho</option>{decks.map(d=><option key={d.slot} value={d.slot}>{d.name}</option>)}</select></label>
+    <button onClick={()=>prepare(true)}>Preparar baralho</button>
+    <small role="status">{message||(unavailable&&!pending?hint:'' )}</small>
+   </article>
+   <button className="soloStart" disabled={unavailable} onClick={()=>send('solo')}>Iniciar Batalha</button>
+   <footer>Salão de Aventuras　 ◆　 PvE　 ◆　 Duelo de treinamento</footer>
+  </section>
  return <>
   <span id="title" hidden>PvP</span>
   {children}
@@ -143,7 +198,7 @@ export function ArenaLobby({children,account,nickname,draft,save}:{children:Reac
      {state.phase==='offer'?'Recusar':state.phase==='confirmed'?'Sair do encontro':'Cancelar'}
     </button>
    </section>}
-   <div role="status">{message||(active?state.alias+' · Encontro de teste':joining?'Digite os seis caracteres do convite':hint)}</div>
+   <div role="status">{message&&unavailableCard?message+' '+hint:message||(active?state.alias+' · Encontro de teste':joining?'Digite os seis caracteres do convite':hint)}</div>
   </section>
   <form method="dialog" className="duelBar">
    <button aria-label="Voltar ao menu" autoFocus>Voltar</button>

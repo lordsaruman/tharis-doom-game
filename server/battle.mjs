@@ -3,26 +3,38 @@ import {randomInt} from 'node:crypto'
 import {lockReason} from '../src/forgeRules.js'
 import * as engine from './arena-engine.mjs'
 
+import {castleExposed,siege,canAct,healCastle,hurtCastle,rival,checkCastles} from './castle.mjs'
+import {guard} from './guard.mjs'
+import {cast,choices,awaken} from './spells.mjs'
+import {prepare,declare,respond,responseView,supported} from './responses.mjs'
+import {UXB,emit,settle,visibleLog} from './uxb.mjs'
+import {attacks,spellLabel} from './forecast.mjs'
+const ELYNDRA='8b87769d-9a09-49fc-b2f6-2e94e318a827'
+const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
-const pool=catalog
- .filter(c=>c.type==='Criatura'&&/^[a-f0-9]{64}$/.test(c.asset))
- .map(c=>({id:c.id,name:c.name,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
+const all=catalog
+ .filter(c=>(c.type==='Criatura'||registry[c.id]&&registry[c.id].effect!=='calamity')&&/^[a-f0-9]{64}$/.test(c.asset))
+ .map(c=>({id:c.id,name:registry[c.id]?.title??c.name,effect:registry[c.id]?.effect,
+  description:c.effect,kind:c.type==='Criatura'?'creature':c.type==='Construção'?'building':'spell',
+  quickMagic:c.type==='Magias'&&c.quickMagic===true,traits:(c.trait||'').split(',').map(t=>t.trim().toUpperCase()),alignment:c.alignment,fieldImage:c.asset,attack:+c.power,defense:+c.defense,life:+c.life,cost:+c.cost}))
  .sort((a,b)=>a.cost-b.cost)
 
+const pool=all.filter(c=>c.kind==='creature')
 export function prepareDeck(entries){
  if(!entries||Array.isArray(entries)||typeof entries!=='object')throw Error('Baralho inválido.')
  const selected=[],cards=[]
  for(const [id,n] of Object.entries(entries)){
-  const card=pool.find(c=>c.id===id)
+  const card=all.find(c=>c.id===id)
   const original=catalog.find(c=>c.id===id)
-  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Use apenas criaturas disponíveis no catálogo de teste.')
+  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Carta indisponível ou quantidade inválida. Calamidade aguarda regras.')
   const reason=lockReason(selected,original)
   if(reason)throw Error(reason)
+  if(card.quickMagic&&!supported.has(card.effect))throw Error('Magia rápida sem resolução implementada.')
   selected.push(original)
   for(let i=0;i<n;i++)cards.push(card)
  }
- if(!cards.length)throw Error('Escolha pelo menos uma criatura.')
+ if(!cards.length)throw Error('Escolha pelo menos uma carta.')
  return cards
 }
 
@@ -35,37 +47,91 @@ function sampleDeck(index){
  return deck
 }
 
-export function startDuel(a,b){
- const state=engine.createState({playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:15})
+export function startDuel(a,b,boardVersion='classic',rulesVersion=UXB){
+ const state=engine.createState({rulesVersion,boardVersion,playerDeck:sampleDeck(a),enemyDeck:sampleDeck(b),firstPlayer:'player',maxRounds:null,castleLife:50})
  engine.startMatch(state)
- return {state,version:0,last:'Duelo iniciado'}
+ return {state,version:0,last:state.phase==='mulligan'?'Escolha a mão inicial':'Duelo iniciado'}
 }
 
-export function command(duel,side,{version,move,from,to}){
+export function command(duel,side,request){
+ const {version,move,from,to}=request
  const s=duel.state
- if(version!==duel.version||s.active!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
- const labels=new Map([['summon','Invocação'],['move','Movimento'],['swap','Troca'],['attack','Ataque'],['endTurn','Fim do turno']])
- if(!labels.has(move))throw Error('Comando desconhecido.')
+ if(s.phase==='mulligan'){
+  // Confirmations commute. Only the other side can have advanced the opening version.
+  if(move!=='mulligan'||(version!==0&&version!==duel.version)||!['player','enemy'].includes(side))throw Error('Confirme sua mão inicial.')
+  const next=structuredClone(s)
+  engine.mulligan(next,side,request.indices,randomInt)
+  settle(next)
+  duel.state=next
+  duel.version++
+  duel.last=next.phase==='playing'?'Duelo iniciado':'Mão confirmada'
+  return
+ }
+ if(version!==duel.version||(s.response?.priority??s.active)!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
+ if(s.pending&&move!=='resolve')throw Error('Conclua a magia antes de continuar.')
  const next=structuredClone(s)
- let events
+ let last
  try{
-  events=move==='attack'?engine.attack(next,side,from,to):engine[move](next,side,from,to)
+  if(next.response)last=respond(next,side,request)
+  else if(move==='prepare')last=prepare(next,side,request)
+  else if((move==='attack'||move==='siege')&&next.players[side].board.version==='V6')last=declare(next,side,request)
+  else if(move==='cast'||move==='resolve')last=cast(next,side,request)
+  else if(move==='wake')last=awaken(next,side,from,to)
+  else if(['guardHand','guardField','guardMode','deploy'].includes(move))last=guard(next,side,request)
+  else if(move==='siege'){
+   const [{damage,counter}]=siege(next,side,from,engine.effectiveStats)
+   last='Castelo −'+damage+(counter?' · Revide '+counter:'')
+  }else{
+   const labels=new Map([['summon','Invocação'],['move','Movimento'],['swap','Troca'],['attack','Ataque'],['endTurn','Fim do turno']])
+   if(!labels.has(move))throw Error()
+   const events=engine[move](next,side,from,to)
+   const values=events.filter(e=>e.type==='creature.damaged').map(e=>e.damage)
+   last=labels.get(move)+(values.length?' · Dano e revide '+values.join(' / '):'')
+  }
  }catch{throw Error('Ação indisponível. Confira o alvo, o turno e os suprimentos.')}
+ if(move==='summon'||move==='guardHand'){
+  const card=s.players[side].hand[from]
+  emit(next,'SUMMON',side,last+' · '+card.name,{slot:move==='guardHand'?10:to,image:card.fieldImage})
+  if(card.id===ELYNDRA){
+   const damage=hurtCastle(next,rival(side),10)
+   const restored=healCastle(next,side,10)
+   last='Reescrever o Destino · Dano '+damage+' · Cura '+restored
+   checkCastles(next)
+  }
+ }else if(['move','swap','guardField','deploy'].includes(move)){
+  const origin=move==='deploy'?10:from
+  const card=s.players[side].field[origin].card
+  emit(next,'MOVE',side,last+' · '+card.name,{from:origin,slot:move==='guardField'?10:to,image:card.fieldImage})
+ }else if(['prepare','guardMode','wake','resolve'].includes(move))emit(next,'ACTION',side,last)
+ settle(next)
  duel.state=next
  duel.version++
- const damage=events.filter(e=>e.type==='creature.damaged').map(e=>e.damage)
- duel.last=labels.get(move)+(damage.length?' · Dano e revide '+damage.join(' / '):'')
+ duel.last=last
 }
 
 export function view({state:s,version,last},side){
  const opposing=side==='player'?'enemy':'player'
+ const turn=s.phase==='playing'&&s.active===side
  function publicSide(id){
   const p=s.players[id]
-  return {supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
-   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),life:u.life,ready:u.ready,
+  return {quick:p.quick.map(card=>!card?null:id!==side?{hidden:true}:{
+    name:card.name,fieldImage:card.fieldImage,cost:engine.effectiveCost(s,side,card),
+    choices:s.response?.priority===side?labels(card.effect):[]}),
+   supplies:p.supplies,remaining:p.deck.length,count:p.hand.length,fallen:p.graveyard.length,
+   castle:{...p.castle,target:castleExposed(p)},guard:p.field[10]?p.guard:null,
+   buildings:p.buildings.map(b=>({name:b.card.name,slot:b.slot,fieldImage:b.card.fieldImage,active:b.activeRound<=s.round})),
+   field:p.field.map((u,i)=>u&&({...engine.effectiveStats(s,id,i),
+    base:{attack:u.card.attack,defense:u.card.defense,life:u.card.life},maxLife:engine.effectiveStats(s,id,i).life,
+    modifiers:(u.modifiers??[]).map(({attack,defense,life})=>({attack,defense,life})),life:u.life,ready:canAct(u),
+    states:[u.shadows&&'Sombras',i>=5&&i<10&&p.field[i-5]&&'Protegido',u.magicBarrier&&'Barreira mágica',(u.barrier||u.shieldUntil)&&'Barreira',u.stun&&'Atordoada',u.sleep&&'Sono',u.captive&&'Presa',u.pierce&&'Perfurante',u.original&&'Cópia'].filter(Boolean),
     target:id===opposing&&engine.canTargetOfficial(s,side,0,i)}))}
  }
- return {version,last,turn:s.phase==='playing'&&s.active===side,round:s.round,
-  result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
-  self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c)}))}
+ const labels=effect=>choices(s,side,effect).map(o=>spellLabel(s,side,effect,o))
+ return {forecasts:turn&&!s.pending&&!s.response?attacks(s,side):undefined,rulesVersion:s.rulesVersion,events:visibleLog(s,side),
+  opening:s.phase==='mulligan'?{confirmed:s.confirmed[side],other:s.confirmed[opposing],limit:Math.min(3,s.players[side].deck.length)}:undefined,
+  response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
+  pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
+  reason:s.result?.reason,result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
+  self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
+   choices:c.effect&&turn&&!s.pending&&!s.response?(c.quickMagic?[]:labels(c.effect)):undefined}))}
 }
