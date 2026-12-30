@@ -46,6 +46,15 @@ export function checkCastles(s){
  s.result={reason:'castle',winner:a&&b?null:a?'enemy':'player',round:s.round}
 }
 import {castleLoss,emit} from './uxb.mjs'
+export function healCastle(s,side,amount){
+ const c=s.players[side].castle
+ if(!Number.isSafeInteger(amount)||amount<=0||c.life<=0||s.phase==='finished')return 0
+ const restored=Math.min(amount,c.max-c.life)
+ if(restored<=0)return 0
+ c.life+=restored
+ emit(s,'CASTLE_HEALED',side,'Castelo +'+restored+' · '+c.life+' PV',{amount:restored})
+ return restored
+}
 export function hurtCastle(s,side,amount){
  const castle=s.players[side].castle
  if(castle.dome||amount<=0)return 0

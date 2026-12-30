@@ -136,7 +136,13 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    for(const e of events){
     if(stopped)return
     if(e.id<=prev.id)continue
-    try{await animate(e)}catch{fx.cancelFlight()}
+    try{
+     // A paired heal belongs to the same impact, before the rune and draw sequence.
+     if(e.type==='CASTLE_HEALED'&&events.some(x=>x.id>prev.id&&x.type==='CASTLE_DAMAGE_APPLIED'))continue
+     const heal=e.type==='CASTLE_DAMAGE_APPLIED'&&events.find(x=>x.id>prev.id&&x.type==='CASTLE_HEALED')
+     if(heal)await Promise.all([animate(e),animate(heal)])
+     else await animate(e)
+    }catch{fx.cancelFlight()}
    }
   })().finally(()=>{active.current.delete(stop);media.removeEventListener('change',cancel)})
  },[ref,version,speed,sound])

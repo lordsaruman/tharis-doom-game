@@ -121,7 +121,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    </button>
    {p.castle.runes&&<div className="runestones" aria-label="Runas do castelo">{p.castle.runes.map(r=>
     <i key={r.hp} data-rune={(enemy?'other':'self')+r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
-   <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} aria-disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
+   <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className={'guardSlot'+(target&&g?.target?' targetable':'')} onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} aria-disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
     {v6&&g?<><FieldFace card={g} numbers={numbers}/><b>{p.guard}<span className="legacyStats"><br/>{stats(g)}</span></b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>

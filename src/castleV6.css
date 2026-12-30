@@ -17,11 +17,11 @@
  }
  .battle .boardV6 .castleGauge i{background:linear-gradient(#ff786a,#d80715 30%,#78000a 72%,#de1421)}
  .battle .boardV6 .castleGauge:before{display:none}
- .battle .boardV6 .castleSlot .keepValue{background:none;color:#fff8e2;font:bold .83cqw/1 Georgia;text-shadow:0 1px 2px #000,0 0 2px #000}
+ .battle .boardV6 .castleSlot .keepValue{background:none;overflow:visible;color:#fff8e2;font:bold .78cqw/1 Georgia;text-shadow:0 1px 2px #000,0 0 2px #000}
  .battle .boardV6 .castleSlot .protection{position:absolute;bottom:18%;background:#130c05dc;white-space:nowrap;border-radius:.2cqw}
  .battle .boardV6 .fortress .runestones{pointer-events:none}
  .battle .boardV6 .fortress .runestones i{
-  position:absolute;top:29.5%;left:6.7%;width:20%;height:19.3%;font-size:0;pointer-events:auto;
+  position:absolute;min-width:0;min-height:0;text-indent:0;padding:0;box-sizing:border-box;top:29.5%;left:6.7%;width:20%;height:19.3%;font-size:0;pointer-events:auto;
   background:#20140a url('/uxb/castle_rune_socket.png') center/auto 100% no-repeat;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)
  }

@@ -3,12 +3,13 @@ import {randomInt} from 'node:crypto'
 import {lockReason} from '../src/forgeRules.js'
 import * as engine from './arena-engine.mjs'
 
-import {castleExposed,siege,canAct} from './castle.mjs'
+import {castleExposed,siege,canAct,healCastle,hurtCastle,rival,checkCastles} from './castle.mjs'
 import {guard} from './guard.mjs'
 import {cast,choices,awaken} from './spells.mjs'
 import {prepare,declare,respond,responseView,supported} from './responses.mjs'
 import {UXB,emit,settle,visibleLog} from './uxb.mjs'
 import {attacks,spellLabel} from './forecast.mjs'
+const ELYNDRA='8b87769d-9a09-49fc-b2f6-2e94e318a827'
 const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
 const catalog=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards
@@ -91,6 +92,12 @@ export function command(duel,side,request){
  if(move==='summon'||move==='guardHand'){
   const card=s.players[side].hand[from]
   emit(next,'SUMMON',side,last+' · '+card.name,{slot:move==='guardHand'?10:to,image:card.fieldImage})
+  if(card.id===ELYNDRA){
+   const damage=hurtCastle(next,rival(side),10)
+   const restored=healCastle(next,side,10)
+   last='Reescrever o Destino · Dano '+damage+' · Cura '+restored
+   checkCastles(next)
+  }
  }else if(['move','swap','guardField','deploy'].includes(move)){
   const origin=move==='deploy'?10:from
   const card=s.players[side].field[origin].card
