@@ -61,8 +61,9 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
   await page.route('https://broken.example/**',r=>r.abort())
-  let owner=false
+  let owner=false,profileRequests=0
   await page.route('**/api/profile',r=>{
+   profileRequests++
    expect(r.request().headers().authorization).toBe('Bearer fixture')
    const body=r.request().postDataJSON()
    if(body.action==='creator'){
@@ -174,10 +175,127 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
   await profile.click()
   await expect(page.locator('.account-detail dd')).toHaveText(['2.400','2.400','0','0'])
   await expect(page.locator('.phero')).toContainText('Nível 3')
+  // PROFILE-V01: vector rails only, never cropped screenshot fragments.
+  const frames=page.locator('.player .profileMetal')
+  expect(await frames.count()).toBeGreaterThan(6)
+  const frameStyles=await frames.evaluateAll(nodes=>nodes.map(node=>{
+   const style=getComputedStyle(node)
+   return {kind:node.getAttribute('data-frame'),source:style.borderImageSource,slice:style.borderImageSlice,children:node.childElementCount,events:style.pointerEvents}
+  }))
+  for(const frame of frameStyles){
+   expect(frame.source).toContain('/profile/frame-'+frame.kind+'.svg')
+   expect(frame.slice).toBe('30')
+   expect(frame.children).toBe(0)
+   expect(frame.events).toBe('none')
+  }
+  expect(await page.locator('.playerDialog').evaluate(e=>getComputedStyle(e).colorScheme)).toContain('light')
+  expect(await page.locator('.profileProgressGlyph').evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('/profile/progress-glyph.svg')
+  await page.evaluate(async()=>{
+   await Promise.all(['panel','tile','tab','active'].map(async kind=>{
+    const image=new Image();image.src='/profile/frame-'+kind+'.svg';await image.decode()
+   }))
+  })
   expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   const creator=page.getByRole('button',{name:'Painel do Criador'})
   await expect(creator).toHaveCount(0)
   await page.screenshot({path:'captures/profile-'+info.project.name+'.png'})
+  if(info.project.name==='desktop'){
+   const cdp=await page.context().newCDPSession(page)
+   try{
+    await cdp.send('Emulation.setAutoDarkModeOverride',{enabled:true})
+    // A genuine before/after regression: the old sprite fragments turned into
+    // white rectangles under Chromium's forced dark-mode image heuristic.
+    for(const selector of ['.ptabs','.metrics','.pbody>div>article']){
+     const shot=await page.locator(selector).first().screenshot()
+     const fraction=await page.evaluate(async encoded=>{
+      const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode()
+      const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
+      const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0)
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
+      let white=0
+      for(let i=0;i<pixels.length;i+=4)if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>=245)white++
+      return white/(canvas.width*canvas.height)
+     },shot.toString('base64'))
+     expect(fraction,selector+' white artifact fraction').toBeLessThan(.005)
+    }
+    await page.screenshot({path:'captures/profile-forced-dark.png'})
+   }finally{
+    await cdp.send('Emulation.setAutoDarkModeOverride',{enabled:false});await cdp.detach()
+   }
+  }
+  const before=profileRequests
+  const action=(name:string)=>page.getByRole('button',{name,exact:true})
+  const body=page.locator('.trialBody')
+  await action('Simular progressão').click()
+  await expect(page.locator('.phero')).toContainText('Nível 1')
+  await expect(body).toContainText('Recompensas · 0 / 3')
+  for(let n=1;n<=4;n++){
+   await action(n%2?'Simular PvE':'Simular PvP').click()
+   await expect(page.locator('.phero')).toContainText(n*100+' XP')
+   await expect(body.locator('[data-earned=true]')).toHaveCount([0,0,1,3,3][n])
+   await expect(body).toContainText(Math.min(n,2)+' / 2')
+   await expect(body).toContainText(Math.min(n,3)+' / 3')
+  }
+  await expect(action('Simular PvE')).toBeDisabled()
+  await expect(page.locator('.phero')).toContainText('Nível 3')
+  await expect(page.locator('.trialBar')).toContainText('XP real desativado')
+  expect(await page.locator('.playerDialog').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+  await page.evaluate(async()=>{const art=new Image();art.src='/profile-v01.png';await art.decode()})
+  await page.screenshot({path:'captures/trial-'+info.project.name+'.png'})
+  for(const [name,label] of Object.entries({'Missões':'2 / 2 · Concluída','Conquistas':'3 / 3 · Concluída','Histórico':'Partida 4','Estatísticas':'6 pontos de ranking · 8 pontos de conquista','Facções':'20 XP','Temporadas':'16 XP','Recompensas':'Moldura'})){
+   await page.locator('.ptabs').getByText(name,{exact:true}).click()
+   await expect(body).toContainText(label)
+  }
+  await action('Reiniciar').click()
+  await expect(body).toContainText('Recompensas · 0 / 3')
+  const arenaOrigin='https://tharis-doom-player-beta-git-codex-player-beta-thilord10-1225.vercel.app'
+  await page.context().route(arenaOrigin+'/**',r=>r.fulfill({contentType:'text/html',body:'<body>Simulação</body>'}))
+  const popup=page.waitForEvent('popup')
+  await action('Abrir Arena Beta').click()
+  const arena=await popup
+  await arena.waitForURL(arenaOrigin+'/**')
+  await arena.evaluate(()=>{
+   window.addEventListener('message',e=>{
+    if(e.data.type==='profile.receipt'){
+     document.body.append(e.data.accepted?'aceito ':'ignorado ')
+     return
+    }
+    if(e.data.type!=='profile.connect')return
+    const key=e.data.key
+    opener.postMessage({type:'arena.connected',key},e.origin)
+    const row={id:'duel',finishedAt:new Date().toISOString(),mode:'pvp',summary:{reason:'round_limit',rounds:15,winner:'player'}}
+    for(const msg of [{key:'bad',row:{...row,id:'bad'}},{key,row},{key,row}])
+     opener.postMessage({type:'arena.finished',...msg},e.origin)
+   })
+   opener.postMessage({type:'arena.ready'},document.referrer?new URL(document.referrer).origin:'http://127.0.0.1:4496')
+  })
+  await expect(page.locator('.trialBar')).toContainText('Arena conectada')
+  await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await expect(arena.locator('body')).toContainText('aceito ignorado')
+  await arena.close()
+  await action('Reiniciar').click()
+  const row={id:'arena-1',mode:'free',finishedAt:new Date().toISOString(),summary:{reason:'elimination',winner:null,rounds:6}}
+  const name='histórico-da-arena-'+'x'.repeat(80)+'.json'
+  const picker=page.getByLabel('Importar histórico (.json)')
+  await picker.setInputFiles({name:'erro.json',mimeType:'application/json',buffer:Buffer.from('{')})
+  await expect(page.locator('#importResult')).toContainText('Histórico inválido')
+  await picker.setInputFiles({name,mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify([{...row,id:'tutorial',mode:'tutorial'},{...row,id:'open',phase:'playing'},row,row]))})
+  await expect(page.locator('.trialBar')).toContainText('1 / 4')
+  await expect(page.locator('#importResult')).toHaveText(name+' · 1 partida importada')
+  for(const width of [320,375,401,info.project.use.viewport!.width]){
+   await page.setViewportSize({width,height:844})
+   for(const sel of ['.playerDialog','.arenaImport','#importResult'])
+    expect(await page.locator(sel).evaluate(e=>e.scrollWidth-e.clientWidth),sel+' '+width).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize(info.project.use.viewport!)
+  await page.locator('.trialBar').screenshot({path:'captures/import-'+info.project.name+'.png'})
+  await page.locator('.ptabs').getByText('Histórico',{exact:true}).click()
+  await expect(body).toContainText('PvE · Empate · 6 rodadas · +100 XP')
+  await action('Sair da simulação').click()
+  await expect(page.locator('.phero')).toContainText('250 XP')
+  await expect(body).toHaveCount(0)
+  expect(profileRequests).toBe(before)
   for(const tab of ['Estatísticas','Conquistas','Missões','Histórico','Facções','Temporadas','Personalização','Visão Geral']){
    const button=page.locator('.ptabs').getByText(tab,{exact:true})
    await button.click()

@@ -2,7 +2,17 @@ import {readFileSync} from 'node:fs'
 import {lobbyMiddleware} from './server/lobby.mjs'
 import {defineConfig} from 'vite'
 const demo=JSON.parse(readFileSync('public/identity.json','utf8')).mode==='demo'
-export default defineConfig({
+export default defineConfig(async ({command})=>{
+ const preview=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='codex/profile-003'&&process.env.PROFILE_N3==='1'
+ const local=command==='serve'&&!process.env.VERCEL_ENV
+ let frames=null
+ if(preview||local){
+  const {simulate,memory,matchFrames}=await import('./scripts/progression-fixture.mjs')
+  await simulate(memory())
+  frames=await matchFrames()
+ }
+ return {
+ define:{__PROFILE_TRIAL__:JSON.stringify(frames)},
  plugins:[{
   name:'tharis-native-lobby',
   configureServer(server){server.middlewares.use('/api/duels',lobbyMiddleware(demo))},
@@ -14,4 +24,5 @@ export default defineConfig({
    server.middlewares.use(liveCatalog(server.config.root))
   }
  }]
+ }
 })

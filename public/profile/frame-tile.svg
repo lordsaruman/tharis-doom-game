@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<defs>
+ <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#2e2017"/><stop offset=".18" stop-color="#e2bd79"/><stop offset=".32" stop-color="#a47b4c"/><stop offset=".56" stop-color="#24160f"/><stop offset=".78" stop-color="#83623b"/><stop offset="1" stop-color="#59402b"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2e2017"/><stop offset=".35" stop-color="#a47b4c"/><stop offset=".49" stop-color="#e2bd79"/><stop offset=".63" stop-color="#83623b"/><stop offset="1" stop-color="#59402b"/></linearGradient>
+ <g id="edge"><path d="M28 1 H92 V9 H28 Z" fill="#24160f"/><path d="M28 2 H92 V6 H28 Z" fill="url(#rail)"/><path d="M28 8 H92" stroke="#83623b" stroke-width="1.2"/><path d="M28 10 H92" stroke="#2e2017" stroke-width=".7"/></g>
+ <g id="corner"><path d="M3 30 V21 L21 3 H30 M8 30 V23 L23 8 H30" fill="none" stroke="#24160f" stroke-width="5" stroke-linejoin="round"/><path d="M3 30 V21 L21 3 H30 M8 30 V23 L23 8 H30" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linejoin="round"/><path d="M3 30 V21 L21 3 H30 M8 30 V23 L23 8 H30" fill="none" stroke="#e2bd79" stroke-width=".55" stroke-linejoin="round"/><path d="M10 22 L22 10" stroke="#e2bd79" stroke-width="1.2" stroke-linecap="round"/></g>
+</defs>
+<use href="#edge"/><use href="#edge" transform="rotate(90 60 60)"/><use href="#edge" transform="rotate(180 60 60)"/><use href="#edge" transform="rotate(270 60 60)"/>
+<use href="#corner"/><use href="#corner" transform="rotate(90 60 60)"/><use href="#corner" transform="rotate(180 60 60)"/><use href="#corner" transform="rotate(270 60 60)"/>
+</svg>
