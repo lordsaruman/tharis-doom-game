@@ -1,9 +1,10 @@
 import {test,expect} from '@playwright/test'
 
-for(const scenario of ['player','deck','unverified','missing','wrong-id','invalid-role','denied']){
+for(const scenario of ['activated','escalation','player','deck','unverified','missing','wrong-id','invalid-role','denied']){
  test('Firebase '+scenario,async({page},info)=>{
   const uid='fixtureplayer',email='fixture@example.invalid'
-  const config={mode:'firebase',playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
+  const activate=['activated','escalation'].includes(scenario)
+  const config={mode:'firebase',playerRegistration:activate,localActivation:activate,playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
    apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
   const user={localId:uid,email,emailVerified:scenario!=='unverified',providerUserInfo:[{providerId:'password',email}]}
   let reads=0
@@ -29,10 +30,15 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
    if(scenario==='deck')fields.decks.arrayValue.values.push({mapValue:{fields:{
     name:{stringValue:"Baralho pessoal"},cards:fields.inventory
    }}})
-   return r.fulfill({json:[scenario==='missing'?{missing:name,readTime:new Date().toISOString()}:
+   return r.fulfill({json:[scenario==='missing'||activate?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
   await page.route('https://broken.example/**',r=>r.abort())
+  await page.route('**/api/activate-player',r=>{
+   expect(r.request().headers().authorization).toBe('Bearer fixture')
+   expect(r.request().postData()).toBeFalsy()
+   return r.fulfill({json:{legacyId:uid,role:scenario==='escalation'?'admin':'player'}})
+  })
   let owner=false
   await page.route('**/api/profile',r=>{
    expect(r.request().headers().authorization).toBe('Bearer fixture')
@@ -50,6 +56,14 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill('test-only')
   await page.getByText('Entrar',{exact:true}).click()
+  if(activate){
+   if(scenario==='escalation')await expect(page.getByRole('alert')).toContainText('consultar')
+   else{
+    await expect(page.getByRole('button',{name:/Perfil de Aventureiro/})).toBeVisible()
+    await expect(page.getByText('Jogador',{exact:true}).first()).toBeVisible()
+   }
+   return
+  }
   if(scenario!=='player'&&scenario!=='deck'){
    await expect(page.getByRole('alert')).toContainText(scenario==='unverified'?'Confirme':scenario==='denied'?'consultar':'vínculo')
    expect(reads).toBe(scenario==='unverified'?0:1)

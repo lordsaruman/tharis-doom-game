@@ -69,8 +69,7 @@ export function betaDatabase(){
 
 // The shared project receives only the signed-in user's own token. No IAM grant there.
 export function sessionIdentity(admin,apiKey,request=fetch){
- return {
-  async verifyIdToken(token){
+ async function verifyAccount(token){
    const claims=await admin.verifyIdToken(token)
    if(!claims.email_verified||!Number.isSafeInteger(claims.auth_time))throw Error()
    const result=await request('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(apiKey),{
@@ -80,8 +79,11 @@ export function sessionIdentity(admin,apiKey,request=fetch){
    const user=(await result.json()).users?.[0]
    if(!user||user.localId!==claims.uid||user.disabled||user.emailVerified!==true||
      !Number.isSafeInteger(Number(user.validSince))||claims.auth_time<Number(user.validSince))throw Error()
-   return claims
-  },
+   return {claims,createdAt:Number(user.createdAt)}
+ }
+ return {
+  verifyAccount,
+  async verifyIdToken(token){return (await verifyAccount(token)).claims},
   async profile(uid,token){
    const url='https://firestore.googleapis.com/v1/projects/'+issuerProject+'/databases/(default)/documents/identityProfiles/'+encodeURIComponent(uid)
    const result=await request(url+'?mask.fieldPaths=legacyId&mask.fieldPaths=role',{
