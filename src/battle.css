@@ -120,7 +120,7 @@ dialog.pvpHall:has(.battle){
  .battle .fortress{left:1%;width:16%;display:grid;gap:.16cqw;z-index:3}
  .battle .redKeep{top:14%}
  .battle .blueKeep{bottom:20%}
- .battle .fortress button,.battle .fortress span,.battle .fieldOptions button{
+ .battle .fortress button,.battle .fortress span:where(:not(.keepArt,.keepFrame,.keepPortrait,.keepValue,.boardV6 .castleGauge)),.battle .fieldOptions button{
   font:bold 1cqw Georgia;color:#ffe4a0;text-shadow:0 1px 2px black;
   background:linear-gradient(#291906ef,#080503f7);border:2px ridge #b68639;border-radius:.38cqw;
   padding:.28cqw;line-height:1.2;filter:none;opacity:1
@@ -129,7 +129,7 @@ dialog.pvpHall:has(.battle){
  .battle .fortress meter{display:block;width:94%;margin:auto;height:.85cqw}
  .battle .fortress meter::-webkit-meter-optimum-value{background:linear-gradient(#65bef2,#005a99)}
  .battle .redKeep meter::-webkit-meter-optimum-value{background:linear-gradient(#ff8050,#b5120b)}
- .battle .fortress span{font-size:.83cqw}
+ .battle .fortress span:where(:not(.keepArt,.keepFrame,.keepPortrait,.keepValue,.boardV6 .castleGauge)){font-size:.83cqw}
  .battle .cardReadout{top:45%;font-size:.93cqw}
  .battle .lane em{position:absolute;left:-30%;right:-30%;top:0;background:#15102de8;font-size:.79cqw;color:#fff7ae}
  .battle .fieldOptions{display:grid;right:1%;top:44%;max-width:16%;z-index:4}

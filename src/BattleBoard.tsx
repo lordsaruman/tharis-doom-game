@@ -2,6 +2,7 @@ import {useEffect,useState,useRef} from 'react'
 import './battle.css'
 import './combatUX.css'
 import './art.css'
+import './castleV6.css'
 import {useCombatEvents,type CombatEvent,type Speed} from './combatEvents'
 import {unlockSound} from './pe-combat.js'
 import {Chronicles,Opening,Inspection} from './CombatPanels'
@@ -91,9 +92,11 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   const g=p.field[10]
   const target=can&&attacker&&enemy
   return <div className={'fortress '+(enemy?'redKeep':'blueKeep')}>
-   <button {...targetEvents(enemy,'castle')} data-side={enemy?'other':'self'} data-place="castle" className="castleSlot" disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
+   <button {...targetEvents(enemy,'castle')} data-side={enemy?'other':'self'} data-place="castle" className="castleSlot" aria-label={(enemy?"Castelo rival":"Seu castelo")+" · "+p.castle.life+"/"+p.castle.max} disabled={!target||!p.castle.target} onClick={()=>send({move:'siege',from:pick?.index})}>
+    {v6&&<span aria-hidden="true" className="keepArt"><span className="keepPortrait"/><span className="keepFrame"/></span>}
     {v6?<><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M3 5h4v4h4V5h4v10l-2 2v4h4V3h6v18h4v-4l-2-2V5h4v4h4V5h4v10l-2 2v15h3v3H2v-3h3V17l-2-2ZM16 33h8v-6a4 4 0 0 0-8 0ZM8 22h3v-5H8ZM29 22h3v-5h-3Z"/></svg><small>{enemy?'Castelo rival':'Seu castelo'}</small></>:<>♜ {enemy?'Castelo rival':'Seu castelo'} · </>}{p.castle.life}/{p.castle.max}
     <span className="castleGauge" aria-hidden="true"><i style={{width:(100*p.castle.life/p.castle.max)+'%'}}/></span>
+    {v6&&<span className="keepValue" aria-hidden="true">{p.castle.life}/{p.castle.max}</span>}
     <meter min="0" max={p.castle.max} value={p.castle.life}/>
     {(p.castle.dome||!p.castle.target)&&<span className="protection">{p.castle.dome?'Domo de Platina':'Protegido'}</span>}
    </button>
