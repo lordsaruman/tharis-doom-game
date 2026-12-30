@@ -1,13 +1,13 @@
 import {test,expect} from '@playwright/test'
 
-for(const scenario of ['activated','escalation','player','deck','unverified','missing','wrong-id','invalid-role','denied']){
+for(const scenario of ['activated','creation-denied','player','deck','unverified','missing','wrong-id','invalid-role','denied']){
  test('Firebase '+scenario,async({page},info)=>{
   const uid='fixtureplayer',email='fixture@example.invalid'
-  const activate=['activated','escalation'].includes(scenario)
-  const config={mode:'firebase',playerRegistration:activate,localActivation:activate,playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
+  const activate=['activated','creation-denied'].includes(scenario)
+  const config={mode:'firebase',playerRegistration:activate,playerProgressionV1:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',
    apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
   const user={localId:uid,email,emailVerified:scenario!=='unverified',providerUserInfo:[{providerId:'password',email}]}
-  let reads=0
+  let reads=0,created=false
   await page.route('https://avatar.example/**',r=>r.fulfill({path:'public/menu/06-simbolo-oficial.png',contentType:'image/png'}))
   await page.route('**/identity.json',r=>r.fulfill({json:config}))
   await page.route('https://identitytoolkit.googleapis.com/**',r=>{
@@ -20,6 +20,14 @@ for(const scenario of ['activated','escalation','player','deck','unverified','mi
   await page.route('https://securetoken.googleapis.com/**',r=>r.fulfill({json:{access_token:'fixture',expires_in:'3600',refresh_token:'fixture'}}))
   await page.route('https://firestore.googleapis.com/**',r=>{
    const name='projects/testfixture/databases/(default)/documents/identityProfiles/'+uid
+   if(r.request().url().includes(':commit')){
+    const {writes}=r.request().postDataJSON()
+    expect(writes).toEqual([{update:{name,fields:{legacyId:{stringValue:uid},role:{stringValue:'player'}}},currentDocument:{exists:false}}])
+    if(scenario==='creation-denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
+    created=true
+    const now=new Date().toISOString()
+    return r.fulfill({json:{commitTime:now,writeResults:[{updateTime:now}]}})
+   }
    expect(r.request().postDataJSON().documents).toEqual([name])
    reads++
    if(scenario==='denied')return r.fulfill({status:403,json:{error:{code:403,status:'PERMISSION_DENIED',message:'Denied'}}})
@@ -30,15 +38,10 @@ for(const scenario of ['activated','escalation','player','deck','unverified','mi
    if(scenario==='deck')fields.decks.arrayValue.values.push({mapValue:{fields:{
     name:{stringValue:"Baralho pessoal"},cards:fields.inventory
    }}})
-   return r.fulfill({json:[scenario==='missing'||activate?{missing:name,readTime:new Date().toISOString()}:
+   return r.fulfill({json:[scenario==='missing'||(activate&&!created)?{missing:name,readTime:new Date().toISOString()}:
     {found:{name,fields,updateTime:new Date().toISOString(),createTime:new Date().toISOString()}}]})
   })
   await page.route('https://broken.example/**',r=>r.abort())
-  await page.route('**/api/activate-player',r=>{
-   expect(r.request().headers().authorization).toBe('Bearer fixture')
-   expect(r.request().postData()).toBeFalsy()
-   return r.fulfill({json:{legacyId:uid,role:scenario==='escalation'?'admin':'player'}})
-  })
   let owner=false
   await page.route('**/api/profile',r=>{
    expect(r.request().headers().authorization).toBe('Bearer fixture')
@@ -57,9 +60,10 @@ for(const scenario of ['activated','escalation','player','deck','unverified','mi
   await page.getByLabel('Senha').fill('test-only')
   await page.getByText('Entrar',{exact:true}).click()
   if(activate){
-   if(scenario==='escalation')await expect(page.getByRole('alert')).toContainText('consultar')
+   if(scenario==='creation-denied')await expect(page.getByRole('alert')).toContainText('consultar')
    else{
-    await expect(page.getByRole('button',{name:/Perfil de Aventureiro/})).toBeVisible()
+    await expect(page.getByRole('button',{name:/Perfil de Sentinela/})).toBeVisible()
+    expect(created).toBe(true)
     await expect(page.getByText('Jogador',{exact:true}).first()).toBeVisible()
    }
    return

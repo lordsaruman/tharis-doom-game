@@ -1,6 +1,6 @@
 import {initializeApp,type FirebaseOptions} from 'firebase/app'
 import {initializeAuth,inMemoryPersistence,createUserWithEmailAndPassword,updateProfile,sendEmailVerification,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
-import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
+import {getFirestore,doc,getDoc,runTransaction} from 'firebase/firestore/lite'
 import {decks} from './decks'
 import {quantities} from './catalog'
 import type {Identity} from './identity'
@@ -17,14 +17,13 @@ function amount(value:unknown){
  const n=Number(value)
  return Number.isFinite(n)?n.toLocaleString('pt-BR'):'—'
 }
-export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,registration=false,local=false):Identity{
+export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,registration=false):Identity{
  const app=initializeApp(options,'identity-v1')
  const auth=initializeAuth(app,{persistence:browserSessionPersistence})
  const db=getFirestore(app)
  // Keep the automatic sign-in after account creation outside the game session.
  const signup=registration?initializeAuth(initializeApp(options,'player-registration'),{persistence:inMemoryPersistence}):null
  return {
-  localActivation:registration&&local,
   register:signup?async(email,password,name)=>{
    try{
     const {user}=await createUserWithEmailAndPassword(signup,email,password)
@@ -56,27 +55,22 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,r
       report(null,'Confirme seu e-mail antes de entrar.')
       return
      }
-     const verifiedToken=await getIdToken(user,true)
+     await getIdToken(user,true)
      if(!active())return
-     const snap=await getDoc(doc(db,'identityProfiles',user.uid))
+     const ref=doc(db,'identityProfiles',user.uid)
+     let snap=await getDoc(ref)
      if(!active())return
-     let profile=snap.data()
-     if(!snap.exists()&&registration&&local&&matchMedia('(min-width:901px) and (orientation:landscape)').matches){
-      const response=await fetch('/api/activate-player',{method:'POST',redirect:'error',cache:'no-store',
-       headers:{Authorization:'Bearer '+verifiedToken}})
+     if(!snap.exists()&&registration&&matchMedia('(min-width:901px) and (orientation:landscape)').matches){
+      await runTransaction(db,async tx=>{
+       const current=await tx.get(ref)
+       if(!active())throw Error()
+       if(!current.exists())tx.set(ref,{legacyId:user.uid,role:'player'})
+      })
       if(!active())return
-      if(response.ok){
-       const data=await response.json()
-       if(!active())return
-       if(data.legacyId!==user.uid||data.role!=='player')throw Error()
-       profile={legacyId:user.uid,role:'player'}
-      }else if(response.status!==403)throw Error()
+      snap=await getDoc(ref)
+      if(!active())return
      }
-     if(!profile&&registration){
-      await signOut(auth)
-      report(null,'E-mail confirmado. Vínculo de jogador pendente. Solicite a ativação do perfil ao administrador.')
-      return
-     }
+     const profile=snap.data()
      if(!profile||profile.legacyId!==user.uid||!['player','collaborator','admin'].includes(profile.role)){
       await signOut(auth)
       report(null,'Não foi possível validar o vínculo do perfil. Confira sua conta no gerenciador.')

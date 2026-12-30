@@ -25,7 +25,6 @@ export type Progress={
 }
 export type Account={id:string,name:string,profile?:PlayerProfile}
 export interface Identity{
- localActivation?:boolean
  register?:(email:string,password:string,name:string)=>Promise<void>
  resend?:(email:string,password:string)=>Promise<void>
  login:(email:string,password:string)=>Promise<void>
@@ -41,7 +40,7 @@ export async function provider():Promise<Identity|null>{
   const {projectId,apiKey,authDomain,appId}=config
   if(!/^[a-z][a-z0-9-]{4,29}$/.test(projectId)||authDomain!==projectId+'.firebaseapp.com'||
      !/^AIza[\w-]{35}$/.test(apiKey)||!/^1:\d+:web:[a-f0-9]+$/.test(appId))throw Error()
-  return (await import('./firebaseIdentity')).firebaseIdentity({projectId,apiKey,authDomain,appId},config.playerProgressionV1===true,config.playerRegistration===true,config.localActivation===true&&location.hostname==='127.0.0.1')
+  return (await import('./firebaseIdentity')).firebaseIdentity({projectId,apiKey,authDomain,appId},config.playerProgressionV1===true,config.playerRegistration===true)
  }
  if(config.mode!=='supabase'||typeof config.url!=='string'||
     !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)||

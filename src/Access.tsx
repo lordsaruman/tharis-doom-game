@@ -10,7 +10,6 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
  const [account,identify]=useState<Account|null>(null)
  const [error,warn]=useState('')
  const [nickname,rename]=useState('')
- const [automatic,setAutomatic]=useState(false)
  const [canRegister,enableRegistration]=useState(false)
  const [register,changeMode]=useState(false)
  const [notice,notify]=useState('')
@@ -20,7 +19,6 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
   connection.then(client=>{
    if(!active)return
    if(!client){set('demo');return}
-   setAutomatic(!!client.localActivation)
    enableRegistration(!!client.register&&matchMedia('(min-width:901px) and (orientation:landscape)').matches)
    unsubscribe=client.observe((player,message)=>{
     if(!active)return
@@ -55,7 +53,7 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
     if(password.value!==fields.get('confirm')){warn('As senhas não coincidem.');wait(false);return}
     await client.register(email,password.value,name)
     changeMode(false);wait(false)
-    notify(automatic?'Confira seu e-mail. Após confirmar, entre para ativar seu perfil de jogador neste servidor.':'Confira seu e-mail e confirme o cadastro. Para jogar, o administrador precisa ativar seu perfil.')
+    notify('Confira seu e-mail. Após confirmar, entre para ativar seu perfil de jogador no Firebase.')
    }else await client.login(email,password.value)
   }catch(e){
    wait(false)
@@ -88,7 +86,7 @@ export function Access({children}:{children:(account:Account|null,leave:()=>Prom
      <><p role="alert">Não foi possível confirmar sua sessão. Verifique a conexão ou a configuração do cliente.</p>
      <button type="button" onClick={()=>location.reload()}>Tentar novamente</button></>:
      <>
-      <p>{register?automatic?'Confirme o e-mail e entre para ativar seu perfil de jogador automaticamente neste servidor.':'Após confirmar o e-mail, solicite a ativação do perfil ao administrador.':demo?'Teste em rede local. Entre sem senha com uma coleção de demonstração.':'Use o e-mail e a senha do gerenciador de cartas.'}</p>
+      <p>{register?'Confirme o e-mail e entre para ativar seu perfil de jogador em qualquer computador.':demo?'Teste em rede local. Entre sem senha com uma coleção de demonstração.':'Use o e-mail e a senha do gerenciador de cartas.'}</p>
       {notice&&<p role="status">{notice}</p>}
       {register&&<label>Nome de jogador<input name="name" autoComplete="nickname" maxLength={28} required disabled={busy}/></label>}
       <label>E-mail<input name="email" type="email" autoComplete="username" required disabled={demo||busy} placeholder="seu@email.com"/></label>
