@@ -9,12 +9,13 @@ test('oito facções da loja',async({page},info)=>{
  expect(names.size).toBe(8)
  await expect(page.locator('.fpack:visible')).toHaveCount(info.project.name==='mobile'?2:6)
  for(let i=0;i<8;i++){
-  const n=await page.locator('.fpack strong').first().innerText()
+  const n=info.project.name==='desktop'?await page.locator('.tileArt').first().evaluate((img:HTMLImageElement)=>img.alt):await page.locator('.fpack strong').first().innerText()
   expect(names.delete(n)).toBeTruthy()
   if(info.project.name==='desktop'){
    await expect(page.locator('.shopOffer')).toHaveCount(4)
    await expect(page.locator('.sampleList')).toHaveCount(0)
-   await page.locator('.fpack').first().getByText('Ver cartas').click()
+   await page.locator('.tileArt').evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())))
+   await page.getByRole('button',{name:'Ver cartas de '+n,exact:true}).click()
    const modal=page.getByRole('dialog',{name:'Cartas de '+n})
    await expect(modal).toBeVisible()
    await expect(modal.locator('figcaption')).toHaveText(cards.filter((c:any)=>c.faction===n).map((c:any)=>c.name))
@@ -50,8 +51,7 @@ test('perfil único e proporção do catálogo no desktop',async({page},info)=>{
   await page.setViewportSize({width,height})
   await expect(page.locator('dialog.shop')).toHaveCSS('height',height+'px')
   await expect(page.locator('dialog.shop')).toHaveCSS('width',width+'px')
-  const box=await page.locator('.packArt').first().boundingBox()
-  expect(box!.width/box!.height).toBeCloseTo(388/772,2)
+  await expect(page.locator('.tileArt:visible')).toHaveCount(6)
  }
 })
 
@@ -75,9 +75,10 @@ test('recursos compartilhados e molduras da loja desktop',async({page},info)=>{
  for(const [width,height] of [[1366,768],[1440,900],[1920,1080]]){
   await page.setViewportSize({width,height})
   const pack=page.locator('.fpack').first()
-  expect(await pack.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).toContain('frame.svg')
-  const frame=await pack.boundingBox(), art=await pack.locator('.packArt').boundingBox()
-  console.log(width,height,frame,art)
+  const image=pack.locator('.tileArt')
+  await image.evaluate(img=>(img as HTMLImageElement).decode())
+  await expect(image).toHaveCSS('object-fit','contain')
+  expect(await image.evaluate((img:HTMLImageElement)=>img.naturalWidth/img.naturalHeight)).toBeCloseTo(240/410,2)
   if(width===1920)await page.screenshot({path:'captures/shop-1920.png'})
  }
 })

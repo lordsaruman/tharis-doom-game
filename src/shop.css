@@ -81,16 +81,11 @@ dialog.shop{width:min(100vw,177.58dvh);max-width:100vw;max-height:100dvh;contain
  .store .resources img{width:100%;height:100%;display:block}
  .store .shopHeading{line-height:3.5dvh;font-size:min(1.5cqw,2.8dvh)}
  .store .shelf{height:38%;gap:.55cqw;padding:0 .2cqw}
- .store .fpack{border:none;border-radius:.6cqw;box-shadow:inset 0 0 1cqw black;overflow:hidden;background-size:803.36% 290.43%}
- .store .fpack:before{content:'';position:absolute;inset:0;background:linear-gradient(#08060466,#0a0603c9 48%,#0b0704 73%);backdrop-filter:blur(3px)}
- .store .fpack:after{content:"";position:absolute;inset:0;pointer-events:none;background:url(/shop/frame.svg) center/100% 100% no-repeat}
- .store .fpack[aria-pressed=true]:after{filter:brightness(1.4) drop-shadow(0 0 3px #ffac28)}
- .store .fpack .packArt{inset:5% auto auto 50%;transform:translateX(-50%);height:62%;width:auto;aspect-ratio:388/772;border:3px double #e9ad4e;border-radius:5%;box-shadow:0 0 0 2px #291604,0 4px 12px black;background:linear-gradient(120deg,#ffdc8c44,transparent 35%,#0007),var(--art) calc(var(--x) * 100% / 1463) 46.5%/910% 550%}
- .packArt:before{content:'';position:absolute;inset:3%;border:1px solid #f0b754;box-shadow:inset 0 0 1cqw #000;background:linear-gradient(#110b0499,#100c09,#100c09,#110b0488)}
- .store .fpack .packArt img{position:absolute;inset:auto;width:82%;height:auto;aspect-ratio:1;transform:none}
- .store .fpack strong{top:67%;height:10%;font-size:min(1.18cqw,2.4dvh);background:none}
- .store .fpack small{top:76%;height:8%;font-size:min(1cqw,2dvh);background:none}
- .store .fpack span:last-child{top:84%;height:11%;font-size:min(1.1cqw,2.1dvh);border:3px double #ce9846;border-radius:.6cqw}
+ .store .shelf{grid-template-rows:100%}
+ .store .fpack.showcase{background:none;min-width:0;min-height:0}
+ .store .showcase .tileArt{position:static;display:block;width:100%;height:100%;object-fit:contain;transform:none;border:0;border-radius:0;box-shadow:none;background:none}
+ .store .showcase[aria-pressed=true]{filter:drop-shadow(0 0 .28cqw #eeb150)}
+ .store .showcase:hover{filter:brightness(1.12) drop-shadow(0 0 .22cqw #f7bd5e)}
  .store .shopDots{top:75.2%;height:3%;left:15.3%;width:83.4%}
  .store .samples{top:78.2%;width:83.4%;left:15.3%;border-block:1px solid #98662e}
  .store .sampleList{top:81.7%;height:14.3%}

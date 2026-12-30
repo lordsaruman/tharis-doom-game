@@ -43,10 +43,12 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
    {packs.map((_,offset)=>{
     const i=(first+offset)%packs.length
     const [name,icon,x]=packs[i]
-    return <button className="fpack" key={icon} aria-pressed={i===selected} aria-haspopup={profileButton?"dialog":undefined} onClick={()=>{select(i);preview.current?.showModal()}}
+    return <button className={profileButton?'fpack showcase':'fpack'} key={icon} aria-label={profileButton?'Ver cartas de '+name:undefined} aria-pressed={i===selected} aria-haspopup={profileButton?"dialog":undefined} onClick={()=>{select(i);preview.current?.showModal()}}
       style={{'--x':x} as CSSProperties}>
-     {profileButton?<span className="packArt"><img src={'/shop/'+icon+'.jpg'} alt=""/></span>:<img src={'/shop/'+icon+'.jpg'} alt=""/>}
-     <strong>{name}</strong><small>Pacote de Facção</small><span>Ver cartas</span>
+     {profileButton?<img className="tileArt" src={'/shop/vitrines/'+icon+'.png'} alt={name}/>:<>
+      <img src={'/shop/'+icon+'.jpg'} alt=""/>
+      <strong>{name}</strong><small>Pacote de Facção</small><span>Ver cartas</span>
+     </>}
     </button>
    })}
    <button className="nextPack" aria-label="Próximo" onClick={()=>go(first+1)}/>
