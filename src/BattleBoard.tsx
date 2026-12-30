@@ -151,6 +151,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   <div className="td-v6-effects" aria-hidden="true"/>
   <div className="arenaCamera" ref={camera}>
    <div className={v6?"arenaScene boardV6":"arenaScene"} style={{width:zoom+'%'}}>
+    {v6&&<div className="arenaLight" aria-hidden="true">{[[3.6,26],[5.6,23],[8,26],[92,26],[94.5,23],[96.4,26],[3,56],[5.3,55],[7.6,57],[92,57],[94.5,55],[97,56],[9.8,76],[13.6,90],[15.6,90],[83,90],[85,90],[87,91]].map(([x,y],i)=><i key={i} style={{left:x+"%",top:y+"%",animationDelay:-i*.37+"s",animationDuration:(1.1+i%5*.17)+"s"}}/>)}</div>}
     <img className="enemyBanner" src="/arena/baldurs-gate.png" alt={opponent}/>
     <div className="backs" aria-label={'Cartas do adversário: '+game.other.count}>
      {Array.from({length:game.other.count},(_,i)=>
