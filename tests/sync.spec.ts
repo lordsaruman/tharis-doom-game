@@ -10,7 +10,7 @@ function fixture(){
  const id='editor'
  const row={id,path:'cartas/'+id+'.tharis.json',status:'approved'}
  const index={format:'tharis-library-catalog',version:1,cards:[row]}
- const card={id,name:'Inicial',imageAsset:'artes/'+digest(png)+'.png',secret:'private'}
+ const card={id,name:'Inicial',collectionName:' Aurora ',imageAsset:'artes/'+digest(png)+'.png',secret:'private'}
  const envelope={format:'tharis-forge-card',version:1,id,data:{libraryCardId:id},libraryCard:card}
  let paints=0
  const run=(previous=initial)=>project('f'.repeat(40),previous,async(path:string)=>{
@@ -23,12 +23,16 @@ test('Inclusão, edição, reutilização e revogação pela Forja',async()=>{
  const f=fixture()
  const a=await f.run()
  expect(a.cards).toHaveLength(1)
+ expect(a.cards[0].collectionName).toBe('Aurora')
+
  expect(a.cards[0].name).toBe('Inicial')
  expect(JSON.stringify(a)).not.toContain('private')
  await f.run(a)
  expect(f.paints()).toBe(1)
  f.card.name='Atualizada'
+ f.card.collectionName=''
  const b=await f.run(a)
+ expect(b.cards[0].collectionName).toBeUndefined()
  expect(b.cards[0].name).toBe('Atualizada')
  expect(b.cards[0].version).not.toBe(a.cards[0].version)
  f.row.status='revoked'

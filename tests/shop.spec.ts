@@ -134,3 +134,40 @@ test('Cartas Avulsas desktop',async({page},info)=>{
  await page.getByRole('button',{name:'Pacotes Temáticos'}).click()
  await expect(page.locator('.shopOffer')).toHaveCount(4)
 })
+
+test('Coleções desktop, prévia, filtros, rolagem e catálogo publicado',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ const open=async()=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Explorar demonstração'}).evaluate((b:HTMLButtonElement)=>b.click())
+  await page.locator('nav button[aria-label="Loja"]').click()
+  await page.locator('.shopTabs button').nth(2).click()
+ }
+ const data=JSON.parse(readFileSync('public/catalog/index.json','utf8'))
+ await page.route('**/catalog/index.json',route=>route.fulfill({json:data}))
+ await open()
+ await page.locator('.setEmpty button').click()
+ const buttons=page.locator('.setStrip button'),grid=page.locator('.setCards')
+ await expect(buttons).toHaveCount(3)
+ await expect(grid.locator('button')).toHaveCount(5)
+ await grid.hover()
+ await page.mouse.wheel(0,480)
+ await expect.poll(()=>grid.evaluate(el=>el.scrollTop)).toBeGreaterThan(0)
+ await page.locator('.setTools button').nth(1).click()
+ await expect(grid.locator('button')).toHaveCount(3)
+ await page.locator('.setTools button').nth(2).click()
+ await expect(grid.locator('button')).toHaveCount(2)
+ await buttons.nth(1).click()
+ await grid.locator('button').first().click()
+ await expect(page.locator('.singleZoom')).toBeVisible()
+ await page.keyboard.press('Escape')
+ data.cards[0].collectionName=' Aurora '
+ data.cards[1].collectionName='aurora'
+ data.cards[2].collectionName='Outra'
+ await open()
+ await expect(buttons).toHaveCount(2)
+ await expect(grid.locator('button')).toHaveCount(2)
+ await expect(page.locator('.setTools button').nth(1)).toBeDisabled()
+ await buttons.last().click()
+ await expect(grid.locator('button')).toHaveCount(1)
+})

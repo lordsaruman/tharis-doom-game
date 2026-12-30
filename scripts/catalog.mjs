@@ -38,7 +38,9 @@ await withRenderer(manager,async render=>{
    const v=c[key]
    card[key]=typeof v==='number'||typeof v==='string'&&v!=='null'?String(v):''
   }
-  cards.push(card)
+  const collection=c.collectionName??draft.data?.['Coleção']
+   if(typeof collection==='string'&&collection.trim())card.collectionName=collection.trim().normalize('NFC')
+   cards.push(card)
  }
  writeFileSync('public/catalog/index.json',JSON.stringify({revision,cards}))
  console.log(revision,cards.length)

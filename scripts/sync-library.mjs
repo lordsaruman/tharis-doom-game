@@ -45,6 +45,8 @@ export async function project(revision,previous,get,render,save){
    valid(typeof c.name==='string'&&c.name.trim()&&(c.renderVersion==='td-card-v1'||/^artes\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(c.imageAsset)))
    const card={id,version}
    for(const key of fields)card[key]=['string','number'].includes(typeof c[key])&&c[key]!=='null'?String(c[key]):''
+   const collection=c.collectionName??draft.data?.['Coleção']
+   if(typeof collection==='string'&&collection.trim())card.collectionName=collection.trim().normalize('NFC')
    cards.push(card)
    const published=await gallery(c,get)
    if(published){

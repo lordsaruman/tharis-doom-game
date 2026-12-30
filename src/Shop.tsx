@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {catalog,type Card} from './catalog'
 import './shop.css'
+import {Collections} from './Collections'
 import {Singles} from './Singles'
 
 const packs=[
@@ -8,17 +9,21 @@ const packs=[
  ['Caras Galadhon','caras-galadhon',964],['Monte Celéstia','monte-celestia',1182],
  ['Yalugoth','yalugoth',1400],['Kalassiria','kalassiria',310],['Moiras','moiras',746]
 ] as const
-type Props={resourceBar:React.ReactNode,profileButton:React.ReactNode,player:string,gold:string|number,crystals:string|number,open:(page:string)=>void}
-export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props){
+type Props={owned?:Record<string,number>,resourceBar:React.ReactNode,profileButton:React.ReactNode,player:string,gold:string|number,crystals:string|number,open:(page:string)=>void}
+export function Shop({owned,resourceBar,profileButton,player,gold,crystals,open}:Props){
  const [tab,setTab]=useState(0)
+ const collections=!!profileButton&&tab===2
  const singles=!!profileButton&&tab===1
  const [first,move]=useState(0)
  const [selected,select]=useState(0)
  const [cards,setCards]=useState<Card[]>()
  useEffect(()=>{
   let live=true
-  catalog().then(r=>{if(live)setCards(r.cards)}).catch(()=>{if(live)setCards([])})
-  return ()=>{live=false}
+  let timer:number|undefined
+  function refresh(){catalog().then(r=>{if(!live)return;setCards(r.cards);if(r.pending)timer=window.setTimeout(refresh,2500)}).catch(()=>{if(live)setCards([])})
+  }
+  refresh()
+  return ()=>{live=false;clearTimeout(timer)}
  },[])
  const faction=packs[selected][0]
  const factionCards=cards?.filter(c=>c.faction===faction)
@@ -37,11 +42,11 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
   <div className="shopLinks">{['Início','Biblioteca','Baralhos','Forja','PvP','PvE','Loja','Eventos'].map((l,i)=>
    <button key={l} disabled={[3,6,7].includes(i)} aria-current={i===6?'page':undefined}
     onClick={e=>i?open(l):e.currentTarget.closest('dialog')?.close()}>{l}</button>)}</div>
-  <div className="shopBanner"><strong>Loja</strong><span>{singles?'Encontre uma carta pelo nome ou explore o catálogo por facção, raridade e tipo.':'Explore os pacotes das oito facções de Tharis Doom.'}</span></div>
-  <div className={singles?"shopTabs browsing":"shopTabs"}>{['Pacotes Temáticos','Cartas Avulsas','Coleções','Itens e Recursos','Personalização'].map((t,i)=>
-   <button key={t} disabled={!profileButton||i>1} onClick={()=>setTab(i)} aria-current={i===(singles?1:0)?'page':undefined}>{t}</button>)}</div>
+  <div className="shopBanner"><strong>Loja</strong><span>{collections?'Explore cada coleção e descubra quais cartas faltam para completar seu conjunto.':singles?'Encontre uma carta pelo nome ou explore o catálogo por facção, raridade e tipo.':'Explore os pacotes das oito facções de Tharis Doom.'}</span></div>
+  <div className={collections||singles?"shopTabs browsing":"shopTabs"}>{['Pacotes Temáticos','Cartas Avulsas','Coleções','Itens e Recursos','Personalização'].map((t,i)=>
+   <button key={t} disabled={!profileButton||i>2} onClick={()=>setTab(i)} aria-current={i===(collections?2:singles?1:0)?'page':undefined}>{t}</button>)}</div>
   {profileButton&&<div className="shopBrand"><img src="/shop/official.png" alt="Tharis Doom"/></div>}
-  {singles?<Singles cards={cards}/>:<>
+  {collections?<Collections cards={cards} owned={owned}/>:singles?<Singles cards={cards}/>:<>
   <h2 className="shopHeading">Pacotes Temáticos por Facção</h2>
   <div className="shelf" role="group" aria-label="Pacotes por facção">
    <button className="prevPack" aria-label="Anterior" onClick={()=>go(first-1)}/>
