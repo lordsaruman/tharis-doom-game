@@ -74,6 +74,15 @@ test('recursos compartilhados e molduras da loja desktop',async({page},info)=>{
  await expect(page.locator('.shopOffer').first()).toBeVisible()
  for(const [width,height] of [[1366,768],[1440,900],[1920,1080]]){
   await page.setViewportSize({width,height})
+  const offers=page.locator('.shopOffer img')
+  await expect(offers).toHaveCount(4)
+  expect(await offers.evaluateAll(async images=>Promise.all(images.map(async (node,i)=>{
+   const img=node as HTMLImageElement
+   await img.decode()
+   const frame=img.parentElement!.getBoundingClientRect(), sheet=img.getBoundingClientRect()
+   return img.naturalWidth===1024 && img.naturalHeight===1536 && frame.width>0 &&
+    Math.abs(sheet.height/4-frame.height)<1 && Math.abs(sheet.top+i*frame.height-frame.top)<1
+  })))).toEqual([true,true,true,true])
   const pack=page.locator('.fpack').first()
   const image=pack.locator('.tileArt')
   await image.evaluate(img=>(img as HTMLImageElement).decode())

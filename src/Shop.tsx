@@ -61,8 +61,7 @@ export function Shop({resourceBar,profileButton,player,gold,crystals,open}:Props
    <div className="shopOffers">
     {['Básico','Avançado','Épico','Lendário'].map((name,i)=>
      <div className="shopOffer" key={name}>
-      <i style={{'--offset':[276,611,951,1289][i]} as CSSProperties}/>
-      <div>Pacote {name}<small>Em breve</small></div>
+      <img src="/shop/ofertas-v1.png" alt={'Pacote '+name+' — Em breve'} style={{transform:'translateY(-'+i*25+'%)'}}/>
      </div>)}
    </div>
    <dialog ref={preview} className="shopCards" aria-labelledby="factionTitle">

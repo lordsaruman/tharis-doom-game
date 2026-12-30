@@ -98,11 +98,9 @@ dialog.shop{width:min(100vw,177.58dvh);max-width:100vw;max-height:100dvh;contain
  .store .offerHeading{left:15.3%;width:83.4%;top:78%;height:4%;margin:0;display:flex;align-items:center;justify-content:center;gap:1cqw;background:#0b0907;color:#ffe6a6;font:normal min(1.55cqw,3dvh) Georgia}
  .offerHeading:before,.offerHeading:after{content:'';width:29%;height:.55dvh;background:linear-gradient(#432208,#ffdc89,#a86824,#321706);clip-path:polygon(0 50%,94% 16%,98% 0,100% 50%,98% 100%,94% 84%)}
  .offerHeading:after{transform:scaleX(-1)}
- .store .shopOffers{left:15.3%;width:83.4%;top:82%;height:14%;display:grid;gap:.4cqw;grid-template-columns:repeat(4,1fr);background:#080604}
- .shopOffer{position:relative;display:flex;align-items:center;gap:.4cqw;padding:.25cqw .6cqw;background:linear-gradient(135deg,#1d130c,#070606 64%,#201509);box-shadow:inset 0 0 14px #000;font-size:min(1.32cqw,2.4dvh)}
- .shopOffer i{height:100%;aspect-ratio:1;max-width:43%;background:var(--art) calc(var(--offset) * 100% / 1543) 94.5%/1305.47% 735.16%;mask-image:radial-gradient(ellipse,#000 55%,transparent 76%)}
- .shopOffer small{display:block;position:static;margin-top:1.25dvh;padding:.35dvh 0;border:3px double #875321;border-radius:.6cqw;background:linear-gradient(#46110b,#180604);font-size:min(1.05cqw,2dvh);color:#e2c18c}
- .shopOffer:after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/shop/offer-frame.svg) center/100% 100% no-repeat}
+ .store .shopOffers{left:15.3%;width:83.4%;top:82%;height:14%;display:grid;gap:.4cqw;grid-template-columns:repeat(4,1fr);background:#080604;container-type:size;place-items:center;grid-template-rows:100%}
+ .shopOffer{width:min(100%, calc(100cqh * 8 / 3));aspect-ratio:8/3;overflow:hidden}
+ .shopOffer img{display:block;width:100%;height:auto}
  .store dialog.shopCards{position:fixed;inset:0;margin:auto;width:85vw;max-width:1520px;max-height:87dvh;padding:0 1.4vw 1.4vw;background:radial-gradient(ellipse at top,#291b11,#090706 70%);border:5px ridge #b68042;box-shadow:0 0 0 2px #38200d,0 16px 60px black;overscroll-behavior:contain}
  .shopCards::backdrop{background:#030202dc;backdrop-filter:blur(4px)}
  .shopCardsHead{position:sticky;top:0;display:grid;place-items:center;background:#140e09;border-bottom:3px ridge #bd8846;margin-bottom:1.2vw}
