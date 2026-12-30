@@ -117,3 +117,45 @@ for(const scenario of ['player','deck','unverified','missing','wrong-id','invali
   await expect(page.getByLabel('Senha')).toBeEnabled()
  })
 }
+
+test('Cadastro Firebase isolado, confirmação e reenvio',async({page},info)=>{
+ test.skip(info.project.name!=='desktop')
+ const email='fixture@example.invalid',user={localId:'fixtureplayer',email,emailVerified:false,providerUserInfo:[{providerId:'password',email}]}
+ const config={mode:'firebase',playerRegistration:true,projectId:'testfixture',authDomain:'testfixture.firebaseapp.com',apiKey:'AIza'+'a'.repeat(35),appId:'1:123456:web:abcdef'}
+ await page.route('**/identity.json',r=>r.fulfill({json:config}))
+ let sent=0,created=0,reads=0
+ await page.route('https://firestore.googleapis.com/**',r=>{reads++;return r.abort()})
+ await page.route('https://identitytoolkit.googleapis.com/**',r=>{
+  const path=new URL(r.request().url()).pathname
+  if(path.endsWith(':lookup'))return r.fulfill({json:{users:[user]}})
+  if(path.endsWith(':signUp'))created++
+  if(path.endsWith(':update'))expect(r.request().postDataJSON().displayName).toBe('Guardião')
+  if(path.endsWith(':sendOobCode')){
+   expect(r.request().postDataJSON().requestType).toBe('VERIFY_EMAIL')
+   sent++
+   return r.fulfill({json:{email}})
+  }
+  return r.fulfill({json:{...user,idToken:'fixture',refreshToken:'fixture',expiresIn:'3600'}})
+ })
+ await page.goto('/')
+ await page.getByRole('button',{name:'Criar conta'}).click()
+ await page.getByLabel('Nome de jogador').fill('Guardião')
+ await page.getByLabel('E-mail').fill(email)
+ const password=page.getByLabel('Senha',{exact:true})
+ await password.fill('fixture-only')
+ await page.getByLabel('Confirmar senha').fill('different')
+ const submit=page.getByRole('button',{name:'Cadastrar jogador'})
+ await submit.click()
+ await expect(page.getByRole('alert')).toContainText('não coincidem')
+ expect(created).toBe(0)
+ await password.fill('fixture-only')
+ await page.getByLabel('Confirmar senha').fill('fixture-only')
+ await submit.click()
+ await expect(page.getByRole('status')).toContainText('Confira seu e-mail')
+ await page.getByLabel('E-mail').fill(email)
+ await password.fill('fixture-only')
+ await page.getByText('Reenviar confirmação').click()
+ await expect(page.getByRole('status')).toContainText('pendente')
+ expect([created,sent,reads]).toEqual([1,2,0])
+ await expect(page.locator('nav')).toHaveCount(0)
+})

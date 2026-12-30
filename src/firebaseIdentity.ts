@@ -1,5 +1,5 @@
 import {initializeApp,type FirebaseOptions} from 'firebase/app'
-import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
+import {initializeAuth,inMemoryPersistence,createUserWithEmailAndPassword,updateProfile,sendEmailVerification,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,reload,getIdToken} from 'firebase/auth'
 import {getFirestore,doc,getDoc} from 'firebase/firestore/lite'
 import {decks} from './decks'
 import {quantities} from './catalog'
@@ -17,11 +17,28 @@ function amount(value:unknown){
  const n=Number(value)
  return Number.isFinite(n)?n.toLocaleString('pt-BR'):'—'
 }
-export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):Identity{
+export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,registration=false):Identity{
  const app=initializeApp(options,'identity-v1')
  const auth=initializeAuth(app,{persistence:browserSessionPersistence})
  const db=getFirestore(app)
+ // Keep the automatic sign-in after account creation outside the game session.
+ const signup=registration?initializeAuth(initializeApp(options,'player-registration'),{persistence:inMemoryPersistence}):null
  return {
+  register:signup?async(email,password,name)=>{
+   try{
+    const {user}=await createUserWithEmailAndPassword(signup,email,password)
+    try{
+     await updateProfile(user,{displayName:name})
+     await sendEmailVerification(user)
+    }catch{throw Object.assign(new Error(),{code:'verification-pending'})}
+   }finally{await signOut(signup)}
+  }:undefined,
+  resend:signup?async(email,password)=>{
+   try{
+    const {user}=await signInWithEmailAndPassword(signup,email,password)
+    if(!user.emailVerified)await sendEmailVerification(user)
+   }finally{await signOut(signup)}
+  }:undefined,
   async login(email,password){await signInWithEmailAndPassword(auth,email,password)},
   logout:()=>signOut(auth),
   observe(report){
@@ -35,7 +52,7 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
      if(!active())return
      if(!user.emailVerified||user.isAnonymous){
       await signOut(auth)
-      report(null,'Confirme seu e-mail no gerenciador antes de entrar.')
+      report(null,'Confirme seu e-mail antes de entrar.')
       return
      }
      await getIdToken(user,true)
@@ -43,6 +60,11 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false):
      const snap=await getDoc(doc(db,'identityProfiles',user.uid))
      if(!active())return
      const profile=snap.data()
+     if(!profile&&registration){
+      await signOut(auth)
+      report(null,'E-mail confirmado. Vínculo de jogador pendente. Solicite a ativação do perfil ao administrador.')
+      return
+     }
      if(!profile||profile.legacyId!==user.uid||!['player','collaborator','admin'].includes(profile.role)){
       await signOut(auth)
       report(null,'Não foi possível validar o vínculo do perfil. Confira sua conta no gerenciador.')
