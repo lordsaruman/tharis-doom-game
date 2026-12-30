@@ -58,17 +58,17 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,r
      }
      await getIdToken(user,true)
      if(!active())return
-     const ref=doc(db,'identityProfiles',user.uid)
-     let snap=await getDoc(ref)
+     const profileRef=doc(db,'identityProfiles',user.uid)
+     let snap=await getDoc(profileRef)
      if(!active())return
      if(!snap.exists()&&registration&&matchMedia('(min-width:901px) and (orientation:landscape)').matches){
       await runTransaction(db,async tx=>{
-       const current=await tx.get(ref)
+       const current=await tx.get(profileRef)
        if(!active())throw Error()
-       if(!current.exists())tx.set(ref,{legacyId:user.uid,role:'player'})
+       if(!current.exists())tx.set(profileRef,{legacyId:user.uid,role:'player'})
       })
       if(!active())return
-      snap=await getDoc(ref)
+      snap=await getDoc(profileRef)
       if(!active())return
      }
      const profile=snap.data()

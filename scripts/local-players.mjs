@@ -8,9 +8,10 @@ import {lobbyMiddleware} from '../server/lobby.mjs'
 const {default:web}=await import(pathToFileURL(resolve(process.argv[2])).href)
 const {projectId,apiKey,appId,authDomain}=web
 const config={projectId,apiKey,appId,authDomain,mode:'firebase',playerRegistration:true}
-const settings={configFile:false,build:{outDir:'node_modules/.auth-local-004'},logLevel:'error'}
+// Same isolated training engine as server/lan.mjs. No rewards or ranking writes.
+const settings={configFile:false,define:{__HOSTED_CATALOG__:'false',__PROFILE_TRIAL__:'null'},build:{outDir:'node_modules/.beta-local'},logLevel:'error'}
 await build(settings)
-await preview({...settings,preview:{host:'127.0.0.1',port:5191,strictPort:true},plugins:[{
+await preview({...settings,preview:{host:'127.0.0.1',port:5200,strictPort:true},plugins:[{
  name:'local-account',
  configurePreviewServer(server){
   server.middlewares.use('/identity.json',(req,res)=>{
@@ -18,7 +19,7 @@ await preview({...settings,preview:{host:'127.0.0.1',port:5191,strictPort:true},
    res.setHeader('Cache-Control','no-store')
    res.end(JSON.stringify(config))
   })
-  server.middlewares.use('/api/duels',lobbyMiddleware(false))
+  server.middlewares.use('/api/duels',lobbyMiddleware(true,'V6'))
   server.middlewares.use(liveCatalog(server.config.root))
  }
 }]})

@@ -1,3 +1,4 @@
+import {cardArt} from './catalog'
 import {useRef,useLayoutEffect,useState,type ReactNode} from 'react'
 import {fold,type Card} from './catalog'
 import {lockReason} from './forgeRules'
@@ -130,7 +131,7 @@ export function DeckEditor(p:Props){
  <div className="draftGrid" ref={grid} tabIndex={0} role="region" aria-label="Minha coleção" onScroll={e=>{if(!wide)position.current=e.currentTarget.scrollLeft}}>{!visible.length&&<p role="status">{p.status||'Nenhuma carta neste filtro.'}</p>}
  {visible.map(c=><article key={c.id} data-added={!!p.entries[c.id]}>
  <button className="draftArt" aria-label={'Adicionar '+c.name} disabled={!!reason(c)} title={reason(c)||c.name} onClick={()=>p.change(c,1)}>
- <img alt={c.name} src={'/catalog/'+c.asset+'.png'}/></button><b>×{p.owned(c)-(p.entries[c.id]||0)}</b></article>)}</div>
+ <img alt={c.name} src={cardArt(c)}/></button><b>×{p.owned(c)-(p.entries[c.id]||0)}</b></article>)}</div>
  </div>
  <div className={'dbFrame dbPanel '+(wide?'dbWide':'')}>
  <div className="dbTitle"><input aria-label="Nome do baralho" maxLength={60} value={p.name} onChange={e=>p.rename(e.target.value)}/><b>{p.total} cartas</b>
@@ -153,7 +154,7 @@ export function DeckEditor(p:Props){
  </div>
 }
 function DeckArt({card}:{card:Card}){
- const src='/catalog/'+card.asset+'.png'
+ const src=cardArt(card)
  const {x,y,zoom}=card.deckFocus??{x:0,y:0,zoom:0}
  if(![x,y,zoom].every(Number.isFinite)||x<0||x>100||y<0||y>100||zoom<100||zoom>400)
   return <img alt="" src={src}/>

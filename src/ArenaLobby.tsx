@@ -148,7 +148,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
  if(solo)return <section className="soloHall" aria-label="Salão de Aventuras">
-   <h1 id="title" hidden>Salão de Aventuras</h1>
+   <span id="title" hidden>PvE</span><h1 hidden>Salão de Aventuras</h1>
    <form method="dialog"><button className="soloExit">‹ Menu principal</button></form>
    <aside><strong>Duelo de IA</strong><span>Treino livre</span><hr/>Escolha seu baralho e enfrente a IA nas regras da Arena.<hr/>As demais modalidades estão em preparação.</aside>
    <div className="soloRules">Board V6　 ◆　 50 de Vida　 ◆　 Mão inicial de 3 cartas</div>

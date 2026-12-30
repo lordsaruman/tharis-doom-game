@@ -1,3 +1,4 @@
+import {cardArt} from './catalog'
 import {useEffect,useState} from 'react'
 import {catalog,fold,type Card} from './catalog'
 import {lockReason} from './forgeRules'
@@ -101,7 +102,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
     const qty=entries[c.id]??0,reason=lockReason(chosen,c)
     return <article key={c.id} data-added={!!qty}>
      <button className="draftArt" aria-label={'Adicionar '+c.name} title={reason||c.name} disabled={!!reason||qty>=owned(c)} onClick={()=>change(c,1)}>
-      <img loading="lazy" alt="" src={'/catalog/'+c.asset+'.png'}/>
+      <img loading="lazy" alt="" src={cardArt(c)}/>
      </button>
      <strong>{c.name}</strong>
      <div><button aria-label={'Retirar '+c.name} disabled={!qty} onClick={()=>change(c,-1)}>−</button>

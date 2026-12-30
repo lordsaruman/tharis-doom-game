@@ -175,7 +175,7 @@ test('Biblioteca ocupa a janela e mantém controles livres',async({page},info)=>
   expect(result,String(width)).toEqual({width,overflow:0,light:0,blocked:false})
   if(width===1857)await page.screenshot({path:'captures/library-wide.png'})
  }
- const longest=[...data.cards].sort((a,b)=>(b.effect+b.flavor).length-(a.effect+a.flavor).length)[0]
+ const longest=decode(data).sort((a,b)=>(b.effect+b.flavor).length-(a.effect+a.flavor).length)[0]
  await page.getByLabel('Buscar carta').fill(longest.name)
  await expect(page.locator('.facts h2')).toHaveText(longest.name)
  await expect(page.locator('.rules')).toHaveText(longest.effect)

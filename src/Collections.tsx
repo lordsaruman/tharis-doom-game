@@ -1,3 +1,4 @@
+import {cardArt} from './catalog'
 import {useRef,useState} from 'react'
 import type {Card} from './catalog'
 import './collections.css'
@@ -40,12 +41,12 @@ export function Collections({cards,owned}:{cards?:Card[],owned?:Record<string,nu
  const shown=group.cards.filter(c=>!active||active===(inventory?.[c.id]?1:2))
  return <div className="singles sets">
   <div className="setStrip">{groups.map(g=><button key={g.name} title={g.name} aria-pressed={group===g}
-   style={{backgroundImage:'linear-gradient(90deg,#090603fa,#0d0906c9 48%,#11080220),url(/catalog/'+g.cards[0].asset+'.png)'}}
+   style={{backgroundImage:'linear-gradient(90deg,#090603fa,#0d0906c9 48%,#11080220),url('+cardArt(g.cards[0])+')'}}
    onClick={()=>{choose(g.name);apply(0)}}><strong>{g.name}</strong><small>{inventory?count(g)+' / ':''}{g.cards.length} {g.cards.length===1?'carta':'cartas'}</small></button>)}</div>
   <div className="setTools"><strong>{group.name}</strong>{['Todas','Obtidas','Faltantes'].map((name,i)=><button key={name} disabled={!!i&&!inventory} aria-pressed={active===i} onClick={()=>apply(i)}>{name}</button>)}</div>
   <div className="singleGrid setCards" key={group.name+':'+active} tabIndex={0} aria-label="Cartas da coleção">
    {shown.map(c=><button key={c.id} onClick={()=>{select(c);modal.current?.showModal()}}>
-    <img src={'/catalog/'+c.asset+'.png'} alt=""/><strong title={c.name}>{c.name}</strong>
+    <img src={cardArt(c)} alt=""/><strong title={c.name}>{c.name}</strong>
     <b className={inventory?.[c.id]?'held':''}>{!inventory?'Ver carta':inventory[c.id]?'✓ '+inventory[c.id]+(inventory[c.id]===1?' cópia':' cópias'):'Faltante'}</b>
    </button>)}
    {!shown.length&&<p>{active===1?'Você ainda não possui cartas desta coleção.':'Coleção completa!'}</p>}
@@ -54,7 +55,7 @@ export function Collections({cards,owned}:{cards?:Card[],owned?:Record<string,nu
    {sample&&<button onClick={()=>{setPreview(false);apply(0);choose('')}}>Prévia ilustrativa · Sair</button>}
   </div>
   <dialog ref={modal} className="singleZoom" aria-label={zoom?.name} onClick={e=>{if(e.target===e.currentTarget)modal.current?.close()}}>
-   {zoom&&<img src={'/catalog/'+zoom.asset+'.png'} alt={zoom.name}/>}<button aria-label="Fechar carta" onClick={()=>modal.current?.close()}>×</button>
+   {zoom&&<img src={cardArt(zoom)} alt={zoom.name}/>}<button aria-label="Fechar carta" onClick={()=>modal.current?.close()}>×</button>
   </dialog>
  </div>
 }

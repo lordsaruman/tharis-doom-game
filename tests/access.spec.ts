@@ -52,7 +52,7 @@ test('central login rejects errors, verifies, restores and signs out',async({pag
  await page.getByRole('button',{name:'Sessão'}).click()
  await page.getByText('Sair desta conta').click()
  await expect(enter).toBeVisible()
- expect(logout).toBe('local')
+ await expect.poll(()=>logout).toBe('local')
  await page.reload()
  await expect(enter).toBeVisible()
  await expect(page.locator('nav')).toHaveCount(0)

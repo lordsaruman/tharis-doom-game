@@ -1,6 +1,6 @@
 import {betaEnvironment,betaDatabase,productionIdentity} from '../server/beta.mjs'
 import {readFileSync} from 'node:fs'
-if(process.env.VERCEL_ENV==='preview'&&process.env.PROFILE_N3==='1'&&process.env.VERCEL_GIT_COMMIT_REF==='codex/profile-003'){
+if(process.env.VERCEL_ENV==='preview'&&process.env.PROFILE_N3==='1'&&['codex/profile-003','beta/consolidado'].includes(process.env.VERCEL_GIT_COMMIT_REF)){
  if(!betaEnvironment(process.env))throw Error('PROFILE-003 incomplete Preview configuration')
  const config=JSON.parse(readFileSync('public/identity.json','utf8'))
  if(!config.playerProgressionV1)throw Error('PROFILE-003 inactive')

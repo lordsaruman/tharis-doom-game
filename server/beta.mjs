@@ -9,7 +9,7 @@ const projectId='tharis-doom-profile-beta'
 const issuerProject='tharis-doom-identity'
 const audience='//iam.googleapis.com/projects/823907235570/locations/global/workloadIdentityPools/profile-beta/providers/vercel-beta'
 export function betaEnvironment(env){
- return env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='codex/profile-003'&&
+ return env.VERCEL_ENV==='preview'&&['codex/profile-003','beta/consolidado'].includes(env.VERCEL_GIT_COMMIT_REF)&&
   env.PROFILE_IDENTITY_PROJECT===issuerProject&&env.PROFILE_N3==='1'&&
   /^[a-f0-9]{64}$/.test(env.PROFILE_OWNER_SHA256??'')&&
   !env.FIRESTORE_EMULATOR_HOST&&!env.FIREBASE_AUTH_EMULATOR_HOST

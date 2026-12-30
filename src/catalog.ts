@@ -1,31 +1,39 @@
-import registry from './battleCards.json'
-export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
+declare const __HOSTED_CATALOG__:boolean
+import registry from './battleCards.json' with {type:'json'}
+export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{sourceRevision?:string,collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
 export const revision='8193fd2d9826737f0a4f31dfc5d71b71f8b9f5ff'
 export function decode(input:{revision:string,cards:Card[]}){
  if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()
  return input.cards.map(c=>{
+  if(c.sourceRevision!==undefined&&c.sourceRevision!==input.revision)throw Error()
   if(!/^[\w-]+$/.test(c.id)||seen.has(c.id)||!c.name||
    ![c.asset,c.version].every(v=>/^[a-f0-9]{64}$/.test(v))||
    !'id name type rarity faction cost effect flavor alignment power defense life'.split(' ').every(k=>typeof c[k as keyof Card]==='string'))throw Error()
   seen.add(c.id)
   const title=registry[c.id as keyof typeof registry]?.title
-  if(title)return {...c,name:title}
+  if(title&&input.revision===revision)return {...c,name:title}
   return c
  })
 }
 export async function catalog(){
  const key='tharis:catalog:'+revision
  try{
-  const r=await fetch('/catalog/index.json',{cache:'no-store',credentials:'omit'})
+  const r=await fetch(__HOSTED_CATALOG__?'/api/catalog':'/catalog/index.json',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(25000)})
   if(!r.ok)throw Error()
   const input=await r.json()
   const cards=decode(input)
   try{localStorage.setItem(key,JSON.stringify({revision:input.revision,cards}))}catch{}
   return {cards,revision:input.revision,stale:input.stale===true,pending:input.pending===true}
  }catch{
-  const input=JSON.parse(localStorage.getItem(key)??'null')
-  return {cards:decode(input),revision:input.revision,stale:true,pending:false}
+  try{
+   const input=JSON.parse(localStorage.getItem(key)??'null')
+   return {cards:decode(input),revision:input.revision,stale:true,pending:false}
+  }catch{
+   if(!__HOSTED_CATALOG__)throw Error()
+   const input=await (await fetch('/catalog/index.json',{credentials:'same-origin'})).json()
+   return {cards:decode(input),revision:input.revision,stale:true,pending:false}
+  }
  }
 }
 export function quantities(rows:unknown){
@@ -39,3 +47,7 @@ export function quantities(rows:unknown){
 }
 export const fold=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 
+
+export function cardArt(c:Card){
+ return c.sourceRevision?'https://raw.githubusercontent.com/lordsaruman/tharis-doom-library/'+c.sourceRevision+'/artes/'+c.asset+'.png':'/catalog/'+c.asset+'.png'
+}

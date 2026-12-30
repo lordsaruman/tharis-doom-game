@@ -1,3 +1,4 @@
+import {cardArt} from './catalog'
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {catalog,type Card} from './catalog'
 import './shop.css'
@@ -81,7 +82,7 @@ export function Shop({owned,resourceBar,profileButton,player,gold,crystals,open}
     </div>
     <div className="shopCardGrid">
      {factionCards?.length?factionCards.map(c=>
-      <figure key={c.id}><img src={'/catalog/'+c.asset+'.png'} alt={c.name}/><figcaption>{c.name}</figcaption></figure>
+      <figure key={c.id}><img src={cardArt(c)} alt={c.name}/><figcaption>{c.name}</figcaption></figure>
      ):<p>{cards?'Sem cartas disponíveis':'Carregando cartas…'}</p>}
     </div>
    </dialog>
@@ -89,7 +90,7 @@ export function Shop({owned,resourceBar,profileButton,player,gold,crystals,open}
   <h2 className="shopHeading samples" aria-live="polite">Cartas de {faction}</h2>
   <div className="sampleList">
    {examples?.length?examples.map(c=><button key={c.id} onClick={()=>open('Biblioteca')} title="Abrir Biblioteca">
-    <img src={'/catalog/'+c.asset+'.png'} alt=""/><span>{c.name}<small>{c.type}</small></span>
+    <img src={cardArt(c)} alt=""/><span>{c.name}<small>{c.type}</small></span>
    </button>):<span>{cards?'Sem cartas disponíveis':'Carregando cartas…'}</span>}
   </div>
   </>}

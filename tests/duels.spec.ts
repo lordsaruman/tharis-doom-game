@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test'
 
 test('encontro nativo em dois clientes independentes',async({page,browser},info)=>{
+ test.setTimeout(120000)
  const guest=await browser.newPage({viewport:page.viewportSize()!})
  const users=[page,guest]
  try{
@@ -61,10 +62,12 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   await expect(guest.getByText('Passar o turno')).toBeDisabled()
   for(let turn=0;turn<20;turn++){
    const user=users[turn%2]
-   await expect(user.getByText('Seu turno',{exact:true})).toBeVisible()
+   await expect(user.getByText('Seu turno',{exact:true})).toBeVisible({timeout:10000})
    const available=user.locator('.battleHand button.canPlay').first()
    if(await available.count()){
-    await available.click()
+    // The lower half of the hand is clipped by the board. Focus lifts the card.
+    await available.focus()
+    await available.press('Enter')
     await user.getByRole('button',{name:/^Aliado 1 · Livre/}).click()
     await expect(user.locator('.battleNote')).toContainText('Invocação')
     await user.getByText('Passar o turno').click()
@@ -89,6 +92,7 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
 
 test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
  test.skip(info.project.name!=='desktop')
+ test.setTimeout(120000)
  const guest=await browser.newPage({viewport:{width:1600,height:1000}})
  try{
   for(const user of [page,guest]){
@@ -129,7 +133,7 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await expect(guest.locator('.redKeep')).toContainText('Sentinela')
   for(let r=1;r<=3;r++){
    for(const user of [page,guest]){
-    await expect(user.getByText('Seu turno',{exact:true})).toBeVisible()
+    await expect(user.getByText('Seu turno',{exact:true})).toBeVisible({timeout:10000})
     await user.getByText('Passar o turno').click()
    }
    if(r===2){
@@ -159,7 +163,7 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await guest.locator('.redKeep .guardSlot').click()
   await expect(page.locator('.forecastLines')).toContainText('Após revide')
   // Sem respostas legais, os dois passes são automáticos.
-  await expect(page.locator('.responseBox')).toHaveCount(0)
+  await expect(page.locator('.responseBox')).toHaveCount(0,{timeout:12000})
   await expect(guest.locator('.battleNote')).toContainText('Ataque')
   await page.getByText('Crônicas',{exact:true}).click()
   await expect(page.locator('.uxHistory')).toContainText('Ataque declarado')

@@ -163,7 +163,7 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
    await expect(page.getByText('Buscar duelo')).toBeEnabled()
    const request=page.waitForRequest('**/api/duels')
    await page.getByText('Buscar duelo').click()
-   expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['action','code','deck','entries','session'])
+   expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['action','bot','code','deck','entries','session'])
    await page.getByText('Cancelar',{exact:true}).click()
    return
   }

@@ -1,3 +1,4 @@
+import {cardArt} from './catalog'
 import {useRef,useState} from 'react'
 import {fold,type Card} from './catalog'
 import './singles.css'
@@ -48,7 +49,7 @@ export function Singles({cards}:{cards?:Card[]}){
   <div className="singleGrid">
    {result.slice(start,start+perPage).map(c=><button key={c.id} aria-haspopup="dialog" aria-label={'Ver carta '+c.name}
     onClick={()=>{select(c);modal.current?.showModal()}}>
-    <img src={'/catalog/'+c.asset+'.png'} alt=""/>
+    <img src={cardArt(c)} alt=""/>
     <strong title={c.name}>{c.name}</strong><span>{faction(c)} · {c.rarity}</span><b>Ver carta</b>
    </button>)}
    {!result.length&&<p>Nenhuma carta encontrada.</p>}
@@ -62,7 +63,7 @@ export function Singles({cards}:{cards?:Card[]}){
    <button className="clearSingles" onClick={()=>{search('');setGroup('');setTier('');setKind('');sort('');go(1)}}>Limpar filtros</button>
   </div>
   <dialog ref={modal} className="singleZoom" aria-label={selected?.name} onClick={e=>{if(e.target===e.currentTarget)modal.current?.close()}}>
-   {selected&&<img key={selected.id} src={'/catalog/'+selected.asset+'.png'} alt={selected.name}/>}
+   {selected&&<img key={selected.id} src={cardArt(selected)} alt={selected.name}/>}
    <button aria-label="Fechar carta" onClick={()=>modal.current?.close()}>×</button>
   </dialog>
  </section>

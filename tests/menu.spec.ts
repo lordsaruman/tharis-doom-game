@@ -248,6 +248,13 @@ test('salões nativos sem sair do cliente',async({page},info)=>{
  ]){
   await page.getByRole('button',{name:mode,exact:true}).click()
   const d=page.getByRole('dialog',{name:mode})
+  if(mode==='PvE'&&info.project.name==='desktop'){
+   await expect(d.getByLabel('Oponente (IA)')).toBeVisible()
+   await expect(d.getByRole('button',{name:'Iniciar Batalha'})).toBeVisible()
+   await d.getByRole('button',{name:/Menu principal/}).click()
+   await expect(d).not.toBeVisible()
+   continue
+  }
   await expect(d.getByRole('heading',{name:hall})).toBeVisible()
   await expect(d.getByRole('group',{name:'Modalidade'}).locator('[aria-pressed=true]')).toHaveText(mode==='PvP'?'Duelo casual':'Campanhas')
   if(mode==='PvP'){
