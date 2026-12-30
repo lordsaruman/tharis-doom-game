@@ -204,9 +204,9 @@ dialog.pvpHall:has(.battle){
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;scale:1.57;transform-origin:50% 10%
  }
  .battle .arenaScene .lane button b{bottom:0;left:0;width:100%;padding:.16cqw 0;background:#140c05ed;color:#ffebae;font-size:.78cqw;text-align:center}
- .arenaScene.boardV6{background:url('/arena/board-v6.png') center/100% 100%}
+ .arenaScene.boardV6{overflow:clip;background:url('/arena/board-v6.png') center/100% 100%}
  .battle .boardV6 .lane{left:30%;width:40%}
- .battle .boardV6 .pile{width:5.65%;height:19.3%}
+ .battle .boardV6 .pile{width:5.1%;height:17.4%}
  .battle .boardV6 .opposing .pile{top:32.7%}
  .battle .boardV6 .personal .pile{top:66.2%}
  .battle .boardV6 .opposing .grave,.battle .boardV6 .personal .deck{left:22.15%}
