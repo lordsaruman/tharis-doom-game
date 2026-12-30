@@ -1,3 +1,4 @@
+import {fieldArt} from './fieldArt'
 import {useLayoutEffect,useRef,type RefObject} from 'react'
 import {controller,drawFrames,summonFrames} from './pe-combat.js'
 
@@ -8,13 +9,15 @@ const timing:Record<string,number>={CARD_DRAWN:400,MATCH_STARTED:300,SUMMON:450,
 // Adapted from PE arena-session dispatch and arena-controller visual.
 // React always paints the server snapshot. The queue owns only disposable effects.
 export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEvent[],version:number,speed:Speed,sound:boolean){
+ const active=useRef(new Set<()=>void>())
+ useLayoutEffect(()=>()=>{for(const stop of active.current)stop();active.current.clear()},[ref,speed,sound])
  const cursor=useRef<{version:number,id:number}|null>(null)
  useLayoutEffect(()=>{
   const scene=ref.current,prev=cursor.current
   const id=events.at(-1)?.id??0
   cursor.current={version,id}
   const media=matchMedia('(prefers-reduced-motion: reduce)')
-  if(!scene||!prev||prev.version+1!==version||id<=prev.id||speed==='instant'||media.matches||!scene.animate)return
+  if(!scene||!prev||prev.version>=version||id<=prev.id||speed==='instant'||media.matches||!scene.animate)return
   const fx=controller(scene)
   const nodes=new Set<HTMLElement>(),animations=new Set<Animation>()
   let stopped=false,complete:(()=>void)|undefined
@@ -42,7 +45,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    try{await a.finished}finally{animations.delete(a)}
   }
   async function animate(e:CombatEvent){
-   const ms=timing[e.type]*(speed==='fast'?.45:1)
+   const ms=timing[e.type]*(speed==='fast'?.45:1)/(matchMedia('(min-width:841px) and (orientation:landscape)').matches?.3:1)
    if(!ms)return
    const hand=find(e.own?'.battleHand':'.backs')
    const keep=field(e.own,'castle')
@@ -51,7 +54,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     const owner=field(e.own,e.from),target=field(!e.own,e.to)
     if(!owner||!target)return
     const source=owner.querySelector('img')||make('img',owner.getBoundingClientRect()) as HTMLImageElement
-    if(!source.getAttribute('src'))source.src='/catalog/'+e.image+'.png'
+    if(!source.getAttribute('src'))source.src=fieldArt(e.image!)
     try{
      await new Promise<void>(done=>{
       const timer=setTimeout(()=>{fx.cancelFlight();done()},ms+120)
@@ -73,7 +76,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     if(e.own&&e.type==='SUMMON'&&scene)delete scene.dataset.handOrigin
     const dx=b.left+b.width/2-start.left-start.width/2,dy=b.top+b.height/2-start.top-start.height/2
     const ghost=make('img',start) as HTMLImageElement
-    ghost.src=draw?'/arena/arena-verso-carta-v3.webp':'/catalog/'+e.image+'.png'
+    ghost.src=draw?'/arena/arena-verso-carta-v3.webp':fieldArt(e.image!)
     const scale=Math.min(b.width/start.width,b.height/start.height)
     try{await run(ghost,draw?drawFrames(dx,dy):summonFrames(dx,dy,scale),ms)}finally{ghost.remove()}
     return
@@ -115,10 +118,10 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    if(e.type==='DESTROYED'||e.amount){
     const dead=e.type==='DESTROYED'
     const ghost=make(dead?'img':'strong',dest.getBoundingClientRect())
-    if(dead)(ghost as HTMLImageElement).src='/catalog/'+e.image+'.png'
+    if(dead)(ghost as HTMLImageElement).src=fieldArt(e.image!)
     else{
-     ghost.textContent=(e.type==='HEALED'?'+':'−')+e.amount
-     ghost.style.color=e.type==='HEALED'?'#62ffb6':'#ff795b'
+     ghost.textContent=(e.type.endsWith('HEALED')?'+':'−')+e.amount
+     ghost.style.color=e.type.endsWith('HEALED')?'#62ffb6':'#ff795b'
     }
     try{await run(ghost,[{opacity:1},{transform:dead?'scale(.65) rotate(9deg)':'translateY(-60%) scale(1.35)',opacity:0}],ms)}finally{ghost.remove()}
    }else{
@@ -126,6 +129,8 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     await run(dest,[{filter:'brightness(1)'},{filter:'brightness(1.85) drop-shadow(0 0 7px #ffd773)'},{filter:'brightness(1)'}],ms)
    }
   }
+  const stop=()=>{media.removeEventListener('change',cancel);cancel()}
+  active.current.add(stop)
   media.addEventListener('change',cancel)
   void (async()=>{
    for(const e of events){
@@ -133,7 +138,6 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     if(e.id<=prev.id)continue
     try{await animate(e)}catch{fx.cancelFlight()}
    }
-  })()
-  return ()=>{media.removeEventListener('change',cancel);cancel()}
+  })().finally(()=>{active.current.delete(stop);media.removeEventListener('change',cancel)})
  },[ref,version,speed,sound])
 }

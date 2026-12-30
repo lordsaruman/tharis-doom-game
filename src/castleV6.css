@@ -31,7 +31,7 @@
  .battle .boardV6 .fortress .castleSlot:enabled{box-shadow:none;filter:drop-shadow(0 0 .35cqw gold)}
 }
 @media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
- .battle:not([data-speed=instant]) .boardV6 .castleGauge i{transition:width .4s ease-out}
+ .battle:not([data-speed=instant]) .boardV6 .castleGauge i{transition:width 1.333s ease-out}
 }
 @media(min-width:841px) and (orientation:landscape){
  .battle .boardV6 .fortress .runestones i[data-broken=false]:before{filter:brightness(1.8) saturate(1.35) drop-shadow(0 0 .07cqw #ffae3a)}

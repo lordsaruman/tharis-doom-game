@@ -1,3 +1,4 @@
+import {fieldArt} from './fieldArt'
 import {useEffect,useState,useRef} from 'react'
 import './battle.css'
 import './combatUX.css'
@@ -13,12 +14,18 @@ type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:b
 export type Battle={forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
+function FieldFace({card:c,numbers}:{card:Card,numbers:boolean}){
+ const src=fieldArt(c.fieldImage)
+ return <><img src={src} alt="" onError={e=>{e.currentTarget.onerror=null;if(src.startsWith('/field/')&&e.currentTarget.getAttribute('src')===src)e.currentTarget.src='/catalog/'+c.fieldImage+'.png'}}/>
+ {src.startsWith('/field/')&&<span className="unitFrame" aria-hidden="true">{numbers&&[c.life,c.cost,c.attack,c.defense].map((v,i)=><strong key={i}>{v}</strong>)}</span>}</>
+}
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
 
 export function BattleBoard({game,opponent,send,leave,pending,message}:{
  game:Battle,opponent:string,send:(play:Play)=>void,leave:()=>void,pending:boolean,message:string
 }){
  const root=useRef<HTMLElement>(null)
+ const [notices,remember]=useState<{text:string,until:number}[]>([])
  const [history,showHistory]=useState(false)
  const [large,inspectCard]=useState<Card|null>(null)
  const [speed,setSpeed]=useState<Speed>('normal')
@@ -44,11 +51,23 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const [inspect,preview]=useState<Card|null>(null)
  const [numbers,toggle]=useState(true)
  const pick=selection?.version===game.version?selection.pick:null
+ useEffect(()=>{
+  if(game.opening||!game.last||speed!=='normal'||!matchMedia('(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference)').matches){
+   remember([]);return
+  }
+  const entry={text:game.last,until:Date.now()+3333}
+  remember(old=>[...old.filter(x=>x.text!==entry.text&&x.until>Date.now()).slice(-2),entry])
+ },[game.last,game.opening?.confirmed,speed])
+ useEffect(()=>{
+  if(!notices.length)return
+  const timer=setTimeout(()=>remember(old=>old.filter(x=>x.until>Date.now())),Math.max(1,notices[0].until-Date.now()))
+  return ()=>clearTimeout(timer)
+ },[notices])
  const windowState=game.response
  const autoPass=windowState?.priority&&!game.self.quick.some(c=>c&&'name' in c&&c.cost<=game.self.supplies&&c.choices.length)
  useEffect(()=>{
   if(!autoPass||pending||message)return
-  const timer=setTimeout(()=>send({move:'passResponse'}),650)
+  const timer=setTimeout(()=>send({move:'passResponse'}),speed==='normal'?2167:650)
   return ()=>clearTimeout(timer)
  },[autoPass,pending,game.version,message])
  const [activation,activate]=useState<{version:number,index:number}|null>(null)
@@ -84,7 +103,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
      if(!pick||selected)choose('field',i)
      else send({move:enemy?'attack':pick.kind==='hand'?'summon':pick.index===10?'deploy':c?'swap':'move',from:pick.index,to:i})
     }}>
-    {c?<><img src={'/catalog/'+c.fieldImage+'.png'} alt=""/>{numbers&&<b>{stats(c)}</b>}{!!c.states?.length&&<em>{c.states.join(' · ')}</em>}</>:null}
+    {c?<><FieldFace card={c} numbers={numbers}/>{numbers&&<b className="legacyStats">{stats(c)}</b>}{!!c.states?.length&&<em>{c.states.join(' · ')}</em>}</>:null}
    </button>
   })}</div>
  }
@@ -104,7 +123,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     <i key={r.hp} data-rune={(enemy?'other':'self')+r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
    <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className="guardSlot" onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} aria-disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
-    {v6&&g?<><img src={'/catalog/'+g.fieldImage+'.png'} alt={g.name}/><b>{p.guard}<br/>{stats(g)}</b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
+    {v6&&g?<><FieldFace card={g} numbers={numbers}/><b>{p.guard}<span className="legacyStats"><br/>{stats(g)}</span></b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>
    {v6?[0,1].map(i=>{
     const b=p.buildings.find(b=>b.slot===i)
@@ -112,11 +131,11 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     const edge=(enemy?1-i:i)?' east':' west'
     return <div key={i}>
      <div className={'auxSlot works'+edge} title={b?b.name+(b.active?' · ativa':' · próxima rodada'):'Construção'}>
-      {b?<><img alt="" src={'/catalog/'+b.fieldImage+'.png'}/><b>{b.active?'◆':'◷'} {b.name}</b></>:<><strong>⚒</strong>Construção</>}
+      {b?<><img alt="" src={fieldArt(b.fieldImage)}/><b>{b.active?'◆':'◷'} {b.name}</b></>:<><strong>⚒</strong>Construção</>}
      </div>
      {prepared&&'name' in prepared?<button className={'auxSlot quick'+edge} title={prepared.name}
       disabled={pending||!windowState?.priority||prepared.cost>p.supplies||!prepared.choices.length}
-      onClick={()=>activate({version:game.version,index:i})}><img alt={prepared.name} src={'/catalog/'+prepared.fieldImage+'.png'}/><b>ϟ {prepared.cost}</b></button>
+      onClick={()=>activate({version:game.version,index:i})}><img alt={prepared.name} src={fieldArt(prepared.fieldImage)}/><b>ϟ {prepared.cost}</b></button>
       :<div className={'auxSlot quick'+edge}>{prepared?<img alt="Magia oculta" src="/arena/arena-verso-carta-v3.webp"/>:<><strong>ϟ</strong>Rápida</>}</div>}
     </div>
    }):p.buildings.map((b,i)=><span key={i}>{b.active?'◆':'◷'} {b.name}</span>)}
@@ -154,7 +173,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   <div className="td-v6-effects" aria-hidden="true"/>
   <div className="arenaCamera" ref={camera}>
    <div className={v6?"arenaScene boardV6":"arenaScene"} style={{width:zoom+'%'}}>
-    {v6&&<div className="arenaLight" aria-hidden="true">{[[3.6,26],[5.6,23],[8,26],[92,26],[94.5,23],[96.4,26],[3,56],[5.3,55],[7.6,57],[92,57],[94.5,55],[97,56],[9.8,76],[13.6,90],[15.6,90],[83,90],[85,90],[87,91]].map(([x,y],i)=><i key={i} style={{left:x+"%",top:y+"%",animationDelay:-i*.37+"s",animationDuration:(1.1+i%5*.17)+"s"}}/>)}</div>}
+    {v6&&<div className="arenaLight" aria-hidden="true">{[[3.6,26],[5.6,23],[8,26],[92,26],[94.5,23],[96.4,26],[3,56],[5.3,55],[7.6,57],[92,57],[94.5,55],[97,56],[9.8,76],[13.6,90],[15.6,90],[83,90],[85,90],[87,91]].map(([x,y],i)=><i key={i} style={{left:x+"%",top:y+"%",animationDelay:-i*.37+"s",animationDuration:((1.1+i%5*.17)/.3)+"s"}}/>)}</div>}
     <img className="enemyBanner" src="/arena/baldurs-gate.png" alt={opponent}/>
     <div className="backs" aria-label={'Cartas do adversário: '+game.other.count}>
      {Array.from({length:game.other.count},(_,i)=>
@@ -186,7 +205,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
       </button>)}
     </div>
     {forecast?<aside className="combatForecast" aria-live="polite"><strong>Previsão do ataque</strong>{forecast.map((line,i)=><p key={i}>{line}</p>)}<small>Antes das respostas</small></aside>:detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}</div>}
-    <div className="battleNote" hidden={!!forecast} aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):game.last)}</div>
+    <div className="battleNote" hidden={!!forecast} aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):<>{notices.filter(x=>x.text!==game.last).map(x=><small key={x.text} style={{display:'block',opacity:.8}}>{x.text}</small>)}{game.last}</>)}</div>
     {pick?.kind==='field'&&<div className="fieldOptions">
      {pick.index===10&&<button onClick={()=>openGuard(game.version)}>Trocar modo</button>}
      {game.self.field.map((u,i)=>u?.states?.includes('Sono')&&<button key={i} onClick={()=>send({move:'wake',from:pick.index,to:i})}>Acordar {u.name}</button>)}

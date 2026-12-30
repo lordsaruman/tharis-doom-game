@@ -56,10 +56,10 @@
 }
 @media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
  /* arena-controller + tdCombatHover from PE, scaled for the V6 lanes */
- .battle:not([data-speed=instant]) .td-combat-ready img{animation:tdCombatHover 2.8s ease-in-out infinite}
- .battle:not([data-speed=instant]) .inShadows:after{animation:shadowVeil 3s ease-in-out infinite alternate}
- .battle:not([data-speed=instant]) .openingCards img{animation:dealUX .3s ease-out}
- .battle:not([data-speed=instant]) .lane [aria-pressed=true]{animation:dealUX .15s ease-out}
+ .battle:not([data-speed=instant]) .td-combat-ready img{animation:tdCombatHover 9.333s ease-in-out infinite}
+ .battle:not([data-speed=instant]) .inShadows:after{animation:shadowVeil 10s ease-in-out infinite alternate}
+ .battle:not([data-speed=instant]) .openingCards img{animation:dealUX 1s ease-out}
+ .battle:not([data-speed=instant]) .lane [aria-pressed=true]{animation:dealUX .5s ease-out}
  @keyframes tdCombatHover{0%,100%{transform:translateY(-.12cqw)}50%{transform:translateY(-.57cqw)}}
  @keyframes shadowVeil{from{background-position:0% 15%;opacity:.65}to{background-position:100% 95%;opacity:1}}
  @keyframes dealUX{from{transform:translateY(.7cqw);opacity:.5}to{transform:none;opacity:1}}

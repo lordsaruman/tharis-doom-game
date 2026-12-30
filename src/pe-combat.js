@@ -47,7 +47,7 @@ export function controller(dialog) {
         el.setAttribute('aria-hidden', 'true');
         Object.assign(el.style, { position: 'absolute', pointerEvents: 'none', left: ((r.left + r.width / 2 - b.left) / b.width * 100) + '%', top: ((r.top + r.height / 2 - b.top) / b.height * 100) + '%', width: '16%', height: '20%', borderRadius: '50%', background: kind === 'impact' ? 'radial-gradient(ellipse,rgba(255,175,83,.22),transparent 70%)' : 'radial-gradient(ellipse,rgba(157,112,255,.20),transparent 70%)' });
         layer.append(el);
-        const anim = el.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.65)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .2 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.45)' }], { duration: kind === 'impact' ? 420 : 520, easing: 'ease-out' });
+        const anim = el.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.65)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .2 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.45)' }], { duration: (kind === 'impact' ? 420 : 520) * duration / 550, easing: 'ease-out' });
         anim.finished.then(() => el.remove(), () => el.remove());
     }
     catch (e) {
