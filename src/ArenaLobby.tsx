@@ -44,6 +44,13 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   }catch{}
   return null
  })
+ const hosted=import.meta.env.VITE_HOSTED_DUELS==='1'
+ const lastVersion=useRef<number|undefined>(undefined)
+ async function headers():Promise<Record<string,string>>{
+  const h:Record<string,string>={'Content-Type':'application/json'}
+  if(hosted)h.Authorization='Bearer '+await account?.duelToken?.()
+  return h
+ }
  const [session]=useState(()=>resume??newSession())
  const connected=useRef(false)
  const gap=useRef(false)
@@ -89,9 +96,13 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   try{
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
-    headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({session,action,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
+    headers:await headers(),signal:controller.signal,
+    body:JSON.stringify({session,action,known:action==='status'?lastVersion.current:undefined,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
+   if(response.status===204){
+    if(current.current===controller)sessionStorage.setItem(resumeKey,JSON.stringify({session,at:Date.now()}))
+    return
+   }
    if(!response.headers.get('content-type')?.includes('application/json'))throw Error()
    const result=await response.json()
    if(current.current!==controller)return
@@ -109,6 +120,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
     if(result.battle)sessionStorage.setItem(resumeKey,JSON.stringify({session,at:Date.now()}))
     else if(result.phase==='idle')sessionStorage.removeItem(resumeKey)
    }catch{}
+   lastVersion.current=result.battle?.version
    update(result)
    if(result.phase!=='idle'||action==='leave'){showCode(false);edit('')}
    if(result.phase!=='idle'||action!=='status')report('')
@@ -126,18 +138,18 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
  }
 
  useEffect(()=>{
-  if(!active)return
-  const timer=setInterval(()=>void send('status'),solo?800:1500)
+  if(!active||(hosted&&state.battle?.result))return
+  const timer=setInterval(()=>void send('status'),hosted?(solo?2000:3000):solo?800:1500)
   return ()=>clearInterval(timer)
- },[active])
+ },[active,state.battle?.result])
  useEffect(()=>{
   if(resume)void send('status')
   return ()=>{
   current.current?.abort()
   current.current=null
   if(!connected.current)return
-  void fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({session,action:'leave'})}).catch(()=>{})
+  void headers().then(h=>fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
+   headers:h,body:JSON.stringify({session,action:'leave'})})).catch(()=>{})
   }
  },[session])
 

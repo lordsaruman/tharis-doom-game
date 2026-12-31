@@ -152,7 +152,7 @@ export function firebaseIdentity(options:FirebaseOptions,progressEnabled=false,r
        gold:amount(profile.wallet?.balance),earned:amount(profile.wallet?.total_earned),
        spent:amount(profile.wallet?.total_spent),decks:Array.isArray(rows)?rows.length:null
       }
-     report({id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',profile:player})
+     report({duelToken:()=>getIdToken(user),id:user.uid,name:name?.trim().slice(0,28)||'Aventureiro',profile:player})
     }catch{
      if(!active())return
      await signOut(auth).catch(()=>{})

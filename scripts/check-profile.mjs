@@ -7,6 +7,17 @@ if(process.env.VERCEL_ENV==='preview'&&process.env.PROFILE_N3==='1'&&['codex/pro
  productionIdentity(config)
  const db=betaDatabase()
  try{
+  if(process.env.VERCEL_GIT_COMMIT_REF==='beta/consolidado'){
+   const row=await db.readLobby()
+   if(!row.version){
+    const {serialize}=await import('node:v8')
+    const {deflateRawSync}=await import('node:zlib')
+    const initial=deflateRawSync(serialize({players:new Map(),sequence:0})).toString('base64')
+    await db.writeLobby(null,initial)
+    if((await db.readLobby()).value!==initial)throw Error('Lobby verification failed')
+   }
+   console.log('Hosted lobby storage OK')
+  }
   const ref=db.collection('admin_audit_log').doc()
   await ref.create({action:'preview.check',at:new Date(),commit:process.env.VERCEL_GIT_COMMIT_SHA})
   const read=await ref.get()

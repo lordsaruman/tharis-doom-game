@@ -6,9 +6,8 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roomCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('')
 
 // Single process preview. Transitions are synchronous, including pairing and admission.
-export function createLobby(now=Date.now,demo=false,boardVersion='V6'){
- const players=new Map()
- let sequence=0
+export function createLobby(now=Date.now,demo=false,boardVersion='V6',snapshot={players:new Map(),sequence:0}){
+ const {players}=snapshot
 
  function remove(p,reason){
   players.delete(p.id)
@@ -72,7 +71,7 @@ export function createLobby(now=Date.now,demo=false,boardVersion='V6'){
    if(action==='join'&&!host)throw Error('Sala inexistente, encerrada ou cheia.')
    const cards=request.entries===undefined?undefined:prepareDeck(request.entries)
    const alias=typeof request.nickname==='string'?request.nickname.trim().replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,18):''
-   p={id,deck,cards,alias:(alias?'Convidado '+alias+' · ':'Duelista ')+(++sequence),seen:time,kind:action==='queue'?'casual':'private',
+   p={id,deck,cards,alias:(alias?'Convidado '+alias+' · ':'Duelista ')+(++snapshot.sequence),seen:time,kind:action==='queue'?'casual':'private',
     phase:action==='queue'?'queue':'room'}
    if(action==='create'){
     do{p.code=roomCode()}while([...players.values()].some(x=>x.code===p.code))
@@ -87,7 +86,7 @@ export function createLobby(now=Date.now,demo=false,boardVersion='V6'){
    advance(time)
   }else if(action!=='status')throw Error('Ação inválida.')
   if(!p)return {phase:'idle'}
-  p.seen=time
+  if(action!=='status'||time-p.seen>=15000)p.seen=time
   if(p.kind==='solo'&&time>=p.next&&(action==='status'||action==='solo')){
    const move=practiceAction(view(p.duel,'enemy'))
    if(move){

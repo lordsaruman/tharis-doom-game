@@ -64,7 +64,17 @@ export function betaDatabase(){
   const next=()=>doc(name+'/'+randomUUID())
   return {doc:next,add:entry=>next().create(entry)}
  }
- return {doc,collection}
+ // A single conditional write serializes a small, private preview lobby.
+ const lobby='duel_preview/v1'
+ async function readLobby(){
+  const row=await request('GET',lobby)
+  return {version:row?.updateTime,value:row?.fields?.payload?.bytesValue}
+ }
+ async function writeLobby(version,value){
+  const condition=version?'updateTime='+encodeURIComponent(version):'exists=false'
+  await request('PATCH',lobby+'?currentDocument.'+condition,{fields:{payload:{bytesValue:value}}})
+ }
+ return {doc,collection,readLobby,writeLobby}
 }
 
 // The shared project receives only the signed-in user's own token. No IAM grant there.
@@ -84,6 +94,7 @@ export function sessionIdentity(admin,apiKey,request=fetch){
  return {
   verifyAccount,
   async verifyIdToken(token){return (await verifyAccount(token)).claims},
+  verifySession:token=>admin.verifyIdToken(token),
   async profile(uid,token){
    const url='https://firestore.googleapis.com/v1/projects/'+issuerProject+'/databases/(default)/documents/identityProfiles/'+encodeURIComponent(uid)
    const result=await request(url+'?mask.fieldPaths=legacyId&mask.fieldPaths=role',{

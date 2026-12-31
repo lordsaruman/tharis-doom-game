@@ -24,7 +24,7 @@ export type Progress={
  wins?:number
  history?:string[]
 }
-export type Account={id:string,name:string,profile?:PlayerProfile}
+export type Account={duelToken?:()=>Promise<string>,id:string,name:string,profile?:PlayerProfile}
 export interface Identity{
  register?:(email:string,password:string,name:string)=>Promise<void>
  resend?:(email:string,password:string)=>Promise<void>
