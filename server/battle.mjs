@@ -6,7 +6,7 @@ import * as engine from './arena-engine.mjs'
 import {castleExposed,siege,canAct,healCastle,hurtCastle,rival,checkCastles} from './castle.mjs'
 import {guard} from './guard.mjs'
 import {cast,choices,awaken} from './spells.mjs'
-import {prepare,declare,respond,responseView,supported} from './responses.mjs'
+import {prepare,declare,respond,skipUnavailable,responseView,supported} from './responses.mjs'
 import {UXB,emit,settle,visibleLog} from './uxb.mjs'
 import {attacks,spellLabel} from './forecast.mjs'
 const ELYNDRA='8b87769d-9a09-49fc-b2f6-2e94e318a827'
@@ -88,6 +88,7 @@ export function command(duel,side,request){
    const values=events.filter(e=>e.type==='creature.damaged').map(e=>e.damage)
    last=labels.get(move)+(values.length?' · Dano e revide '+values.join(' / '):'')
   }
+  if(next.response)last=skipUnavailable(next,last)
  }catch{throw Error('Ação indisponível. Confira o alvo, o turno e os suprimentos.')}
  if(move==='summon'||move==='guardHand'){
   const card=s.players[side].hand[from]

@@ -62,13 +62,28 @@ function resolve(s,{side,card,option,ids}){
  emit(s,'QUICK_RESOLVED',side,'Resolução · '+card.name)
  return resolveEffect(s,side,card,effect,legal)
 }
+// Skip only priorities with no legal activation. Two passes resolve the queue.
+export function skipUnavailable(s,last){
+ while(s.response){
+  const side=s.response.priority,p=s.players[side]
+  if(p.quick.some(c=>c?.quickMagic&&supported.has(c.effect)&&
+    p.supplies>=effectiveCost(s,side,c)&&choices(s,side,c.effect).length))break
+  const result=pass(s,side,false)
+  if(!s.response)return result
+ }
+ return last
+}
 export function respond(s,side,{move,from,to}){
  const w=s.response
  if(side!==w.priority)throw Error()
  if(move==='activate')return activate(s,side,from,to)
  if(move!=='passResponse')throw Error()
+ return pass(s,side,true)
+}
+function pass(s,side,manual){
+ const w=s.response
  w.priority=rival(side)
- emit(s,'RESPONSE_PASS',side,'Passou a resposta')
+ if(manual)emit(s,'RESPONSE_PASS',side,'Passou a resposta')
  if(++w.passes<2)return 'Primeiro passe'
  delete s.response
  const {a}=w,results=w.queue.map(item=>resolve(s,item))

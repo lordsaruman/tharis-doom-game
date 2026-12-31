@@ -102,8 +102,7 @@ test('CBT-003 revalida alvos e registra cancelamento sem expor as mãos',()=>{
  assert.ok(!JSON.stringify(view(d,'player')).includes('Raio de teste'))
  send(d,'player','attack',{from:0,to:0})
  send(d,'enemy','activate',{from:0,to:0})
- send(d,'player','passResponse')
- send(d,'enemy','passResponse')
+ assert.ok(!d.state.response)
  const log=view(d,'player').events
  assert.ok(log.some(e=>e.type==='ATTACK_CANCELLED'))
  assert.equal(log.filter(e=>e.type==='QUICK_RESOLVED').length,1)

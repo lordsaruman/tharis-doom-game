@@ -221,7 +221,7 @@ function responseFixture(){
  const play=(side,move,from,to)=>command(d,side,{move,from,to,version:d.version})
  return {d,p,q,quick,play}
 }
-test('preparação gratuita e secreta, defensor primeiro, sem saldo mantém preparada',()=>{
+test('preparação gratuita e secreta, sem pausa sem saldo, mantém preparada',()=>{
  const {d,p,q,quick,play}=responseFixture()
  p.hand=[quick('barrier')];p.supplies=0
  assert.throws(()=>play('player','cast',0,0))
@@ -229,23 +229,20 @@ test('preparação gratuita e secreta, defensor primeiro, sem saldo mantém prep
  assert.deepEqual(view(d,'enemy').other.quick,[null,{hidden:true}])
  play('player','attack',0,0)
  assert.throws(()=>play('player','passResponse'))
- play('enemy','passResponse')
+ assert.ok(!d.state.response)
  assert.throws(()=>play('player','activate',1,0))
  assert.ok(d.state.players.player.quick[1])
- assert.throws(()=>play('player','endTurn'))
- play('player','passResponse')
+
  assert.equal(d.state.players.enemy.field[0].life,3)
 })
-test('FIFO, novo passe após ativação, alvo invalidado sem reembolso e ataque cancelado',()=>{
+test('FIFO, resolução automática após última ativação, alvo invalidado sem reembolso e ataque cancelado',()=>{
  const {d,p,q,quick,play}=responseFixture()
  p.quick[1]=quick('barrier');q.quick[0]=quick('ray')
  p.supplies=q.supplies=5
  play('player','siege',0)
  play('enemy','activate',0,0)
  play('player','activate',1,0)
- play('enemy','passResponse')
- assert.equal(d.state.players.player.field[0].life,2)
- play('player','passResponse')
+ assert.ok(!d.state.response)
  assert.equal(d.state.players.player.field[0],null)
  assert.equal(d.state.players.player.supplies,2)
  assert.equal(d.state.players.enemy.castle.life,50)
@@ -255,11 +252,42 @@ test('perda do alvo primário consome a ação, sem redirecionar',()=>{
  const {d,p,q,quick,play}=responseFixture()
  p.quick[0]=quick('ray');p.supplies=3;q.field[0].life=1
  play('player','attack',0,0)
- play('enemy','passResponse')
+ assert.equal(d.state.response.priority,'player')
  play('player','activate',0,0)
- assert.equal(d.state.response.passes,0)
- play('enemy','passResponse');play('player','passResponse')
  assert.equal(d.state.players.player.field[0].ready,false)
  assert.equal(d.state.players.enemy.castle.life,50)
  assert.ok(!d.state.response)
+})
+
+test('sem rápidas, ataque e cerco resolvem no mesmo comando',()=>{
+ for(const move of ['attack','siege']){
+  const {d,play}=responseFixture()
+  play('player',move,0,0)
+  assert.ok(!d.state.response)
+  const enemy=d.state.players.enemy
+  if(move==='attack')assert.equal(enemy.field[0].life,3)
+  else assert.ok(enemy.castle.life<50)
+  assert.ok(!view(d,'player').events.some(e=>e.type==='RESPONSE_PASS'))
+ }
+})
+test('defensor com resposta legal pode passar, atacante ainda pode responder',()=>{
+ const {d,p,q,quick,play}=responseFixture()
+ p.quick[0]=quick('barrier');q.quick[0]=quick('ray')
+ p.supplies=q.supplies=5
+ play('player','attack',0,0)
+ assert.equal(d.state.response.priority,'enemy')
+ play('enemy','passResponse')
+ assert.equal(d.state.response.priority,'player')
+ play('player','passResponse')
+ assert.ok(!d.state.response)
+})
+
+test('rápida sem alvo não interrompe cerco e permanece preparada',()=>{
+ const {d,p,q,quick,play}=responseFixture()
+ q.field[0]=null
+ p.quick[0]=quick('ray');p.supplies=5
+ play('player','siege',0)
+ assert.ok(!d.state.response)
+ assert.ok(d.state.players.player.quick[0])
+ assert.ok(d.state.players.enemy.castle.life<50)
 })
