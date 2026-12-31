@@ -1,3 +1,6 @@
+import {createElement} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Healing} from './Enchantments'
 import {fieldArt} from './fieldArt'
 import {useLayoutEffect,useRef,type RefObject} from 'react'
 import {controller,drawFrames,summonFrames} from './pe-combat.js'
@@ -83,6 +86,37 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    }
    const dest=at??(e.type==='TURN_STARTED'?find('.turnPanel'):e.type==='QUICK_RESOLVED'||e.type==='SPELL'?find('.battleNote'):keep)
    if(!dest)return
+   if(e.type==='HEALED'&&at&&e.amount&&matchMedia('(min-width:841px) and (orientation:landscape)').matches){
+    const rect=at.getBoundingClientRect()
+    const bloom=make('div',rect)
+    bloom.classList.add('healBurst')
+    bloom.style.setProperty('--healTime',ms+'ms')
+    const root=createRoot(bloom)
+    root.render(createElement('svg',{viewBox:'0 0 100 200'},createElement(Healing)))
+    void run(bloom,[{opacity:1},{opacity:1,offset:.75},{opacity:0}],ms).catch(()=>{}).finally(()=>{
+     root.unmount()
+     bloom.remove()
+    })
+  }
+   if(e.type==='PREVENTED'&&at&&matchMedia('(min-width:841px) and (orientation:landscape)').matches){
+    const rect=at.getBoundingClientRect()
+    const burst=make('div',rect)
+    burst.classList.add('wardBurst')
+    const shards=Array.from({length:12},(_,i)=>{
+     const angle=i*Math.PI/6
+     const x=Math.cos(angle),y=Math.sin(angle)
+     const piece=document.createElement('i')
+     Object.assign(piece.style,{position:'absolute',left:45+40*x+'%',top:43+39*y+'%',
+      width:'12%',height:'15%',background:'linear-gradient(120deg,#e4faff,#42bfff 60%,#0953cb)',
+      clipPath:'polygon(0 24%,78% 0,100% 40%,36% 100%)'})
+     burst.append(piece)
+     return run(piece,[{opacity:1,transform:'rotate('+i*30+'deg)'},
+      {opacity:0,transform:'translate('+x*rect.width*.62+'px,'+(y*.32+.13)*rect.height+'px) rotate('+(i*30+145)+'deg) scale(.2)'}],ms)
+    })
+    try{await Promise.all([...shards,run(at,[{filter:'brightness(1.8) drop-shadow(0 0 9px #39afff)'},{filter:'brightness(1)'}],ms*.6)])}
+    finally{burst.remove()}
+    return
+   }
    if(e.type==='RUNE_BROKEN'){
     const rune=find('[data-rune="'+(e.own?'self':'other')+e.hp+'"]')
     if(!rune)return

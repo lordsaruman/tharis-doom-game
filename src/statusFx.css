@@ -1,0 +1,28 @@
+.statusFx{display:none}
+@media(min-width:841px) and (orientation:landscape){
+ .battle svg.statusFx{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:hidden}
+ .shadeMist[data-visible=false]{opacity:0;visibility:hidden}
+ .shadeMist .wisp{fill:none;stroke:#9250e3;stroke-width:13;stroke-dasharray:65 36;filter:blur(6px);opacity:.85}
+ .shadeMist .fine{stroke:#e1bcff;stroke-width:3;stroke-dasharray:38 63;filter:blur(2px)}
+ .wardShell{filter:drop-shadow(0 0 4px #087aff)}
+}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .battle[data-speed=fast]{--veil-time:.28s}
+ .battle:not([data-speed=instant]) .shadeMist{
+  transform-origin:center;
+  transition:opacity var(--veil-time,.72s) ease,transform var(--veil-time,.72s) ease,visibility var(--veil-time,.72s);
+ }
+ .shadeMist[data-visible=false]{transform:translateY(-12%) scale(1.16)}
+ @starting-style{
+  .shadeMist[data-visible=true]{opacity:0;transform:translateY(16%) scale(.84)}
+ }
+ .battle:not([data-speed=instant]) .lane button:has(.statusFx)>img{transition:filter var(--veil-time,.72s) ease}
+ .battle:not([data-speed=instant]) .shadeMist .wisp{animation:mistRise 4s linear infinite}
+ .battle:not([data-speed=instant]) .shadeMist[data-visible=false] .wisp{animation-play-state:paused}
+ .battle:not([data-speed=instant]) .shadeMist .fine{animation-duration:2.7s}
+ .battle:not([data-speed=instant]) .wardGlint{animation:wardOrbit 3s linear infinite}
+ .battle:not([data-speed=instant]) .wardShell{animation:wardForm .4s ease-out}
+ @keyframes mistRise{to{stroke-dashoffset:-101}}
+ @keyframes wardOrbit{to{stroke-dashoffset:-50}}
+ @keyframes wardForm{from{opacity:0;transform:translate(12px,24px) scale(.76)}}
+}

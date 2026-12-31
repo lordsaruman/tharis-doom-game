@@ -129,7 +129,7 @@ test('PvP com guarnição, magia e construção',async({page,browser},info)=>{
   await page.getByText('Fechar inspeção').click()
   await page.getByRole('button',{name:/^Noviça .*Custo/}).click()
   await page.getByText('Guarnecer').click()
-  await page.getByText(/Sentinela · impede/).click()
+  await page.locator('.guardModes button').filter({hasText:'Sentinela'}).click()
   await expect(guest.locator('.redKeep')).toContainText('Sentinela')
   for(let r=1;r<=3;r++){
    for(const user of [page,guest]){

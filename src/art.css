@@ -97,3 +97,20 @@
  .battle:not([data-speed=instant]) :is(.battleHand .canPlay i,.targetable .unitFrame strong:nth-child(4)){animation:statLight 2.2s ease-in-out alternate infinite}
  @keyframes statLight{from{filter:brightness(1)}to{filter:brightness(1.55) drop-shadow(0 0 .18cqw #59eaff)}}
 }
+
+@media(min-width:841px) and (orientation:landscape){
+ .battle .lane button[data-bastion]{overflow:visible}
+ .battle .lane button[data-bastion]::after{
+  content:"";position:absolute;pointer-events:none;z-index:1;
+  background:url('/arena/bastion.png') center/100% 100% no-repeat;
+ }
+ .battle .lane button[data-bastion=ativo]::after{
+  inset:-9% -24% -7%;
+  filter:drop-shadow(0 0 .19cqw #00dfff);
+ }
+ /* Only the central crest of the approved shield remains in the rear row. */
+ .battle .lane button[data-bastion=inativo]::after{
+  inset:-6% -36% auto;height:140%;z-index:3;
+  clip-path:polygon(50% 0,59% 2%,58% 6%,56% 8%,50% 10.6%,44% 8%,42% 6%,41% 2%);
+ }
+}

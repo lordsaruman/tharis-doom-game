@@ -44,7 +44,6 @@
  .battle .lane button.targetable{border-color:#ffbea5;box-shadow:0 0 .6cqw .16cqw #f65024}
  .battle .td-combat-ready img{filter:drop-shadow(0 0 7px #e7b85b) drop-shadow(0 0 11px #d7a44488)}
  .battle .lane .inShadows img{filter:brightness(.68) saturate(.45) drop-shadow(0 0 .55cqw #8b76ec)}
- .battle .lane .inShadows:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 25% 70%,#563a8977,transparent 65%),linear-gradient(115deg,transparent,#342159ab,transparent);background-size:160% 160%}
  .battle .lane :is(b,em){z-index:1;pointer-events:none}
  .battle .runestones{display:flex;justify-content:center;gap:.28cqw}
  .battle .boardV6 .runestones{position:absolute;top:var(--rear);left:52.35%;height:15.5%;flex-direction:column;z-index:3}
@@ -56,12 +55,10 @@
 }
 @media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
  /* arena-controller + tdCombatHover from PE, scaled for the V6 lanes */
- .battle:not([data-speed=instant]) .td-combat-ready img{animation:tdCombatHover 9.333s ease-in-out infinite}
- .battle:not([data-speed=instant]) .inShadows:after{animation:shadowVeil 10s ease-in-out infinite alternate}
+ .battle:not([data-speed=instant]) .td-combat-ready{animation:tdCombatHover 9.333s ease-in-out infinite}
  .battle:not([data-speed=instant]) .openingCards img{animation:dealUX 1s ease-out}
  .battle:not([data-speed=instant]) .lane [aria-pressed=true]{animation:dealUX .5s ease-out}
- @keyframes tdCombatHover{0%,100%{transform:translateY(-.12cqw)}50%{transform:translateY(-.57cqw)}}
- @keyframes shadowVeil{from{background-position:0% 15%;opacity:.65}to{background-position:100% 95%;opacity:1}}
+ @keyframes tdCombatHover{0%,100%{translate:0 -.12cqw}50%{translate:0 -.57cqw}}
  @keyframes dealUX{from{transform:translateY(.7cqw);opacity:.5}to{transform:none;opacity:1}}
 }
 

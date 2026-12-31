@@ -1,0 +1,28 @@
+dialog.guardChoice {
+ --tile:min(25vw,41vh,460px);
+ margin:auto;padding:2vh 2vw;border:0;background:transparent;color:#fff3d9;
+ font:clamp(16px,1.8vw,34px) Georgia,serif;text-align:center;text-shadow:0 2px 5px #000;
+}
+.guardChoice::backdrop {background:rgba(0,0,0,.64)}
+.guardChoice h2 {font:bold min(4vw,7vh) Georgia,serif;margin:0 0 .08em}
+.guardModes {display:flex;gap:1.2vw;margin:1.6vw auto 1vw}
+.guardModes button {
+ width:var(--tile);height:var(--tile);position:relative;border:none;padding:0;
+ background:black url('/arena/guard-modes.png') no-repeat;background-size:300% 100%;
+ color:#fff8e7;text-align:center;cursor:pointer;text-shadow:0 2px 4px black;
+}
+.guardModes b,.guardModes span {position:absolute;left:6%;width:88%}
+.guardModes b {top:69%;color:#ffe0a0;text-transform:uppercase;font:bold calc(var(--tile)*.088) Georgia,serif}
+.guardModes span {top:81%;font:calc(var(--tile)*.052)/1.14 Arial,sans-serif}
+.guardModes button:enabled:is(:hover,:focus-visible) {
+ outline:2px solid #ffde82;outline-offset:-4px;filter:brightness(1.14);
+ box-shadow:0 0 16px #ffa000,inset 0 0 14px #ffad00;
+}
+.guardModes button:enabled:active {filter:brightness(1.32)}
+.guardModes button:disabled {filter:grayscale(.8);opacity:.6;cursor:default}
+.guardChoice .guardCancel {background:none;border:none;color:inherit;font: .7em Georgia,serif;cursor:pointer}
+.guardChoice .guardCancel:hover {color:#ffcb64;text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){
+ .guardModes button {transition:filter .14s,box-shadow .14s}
+}
+.guardModes span {text-wrap:balance;font-size:calc(var(--tile)*.056)}

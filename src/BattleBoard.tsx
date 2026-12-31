@@ -1,3 +1,5 @@
+import {StatusFx} from './StatusFx'
+import {GuardChoice} from './GuardChoice'
 import {fieldArt} from './fieldArt'
 import {useEffect,useState,useRef} from 'react'
 import './battle.css'
@@ -14,9 +16,15 @@ type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:b
 export type Battle={forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
+function StateLabel({states=[]}:{states?:string[]}){
+ if(!states.length)return null
+ return <em data-count={states.length>1?states.length+' efeitos':undefined}>{states.join(' · ')}</em>
+}
+
 function FieldFace({card:c,numbers}:{card:Card,numbers:boolean}){
  const src=fieldArt(c.fieldImage)
  return <><img src={src} alt="" onError={e=>{e.currentTarget.onerror=null;if(src.startsWith('/field/')&&e.currentTarget.getAttribute('src')===src)e.currentTarget.src='/catalog/'+c.fieldImage+'.png'}}/>
+ <StatusFx art={src} key={c.fieldImage} states={c.states} traits={c.traits}/>
  {src.startsWith('/field/')&&<span className="unitFrame" aria-hidden="true">{numbers&&[c.life,c.cost,c.attack,c.defense].map((v,i)=><strong key={i}>{v}</strong>)}</span>}</>
 }
 const stats=(c:Card)=>c.attack+' / '+c.defense+' / '+c.life
@@ -48,7 +56,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const camera=useRef<HTMLDivElement>(null)
  const [zoom,scale]=useState(100)
  const [settings,configure]=useState(false)
- const [inspect,preview]=useState<Card|null>(null)
+ const [inspect,preview]=useState<{zone:'self'|'other'|'hand',index:number}|null>(null)
  const [numbers,toggle]=useState(true)
  const pick=selection?.version===game.version?selection.pick:null
  useEffect(()=>{
@@ -95,15 +103,16 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    const selected=!enemy&&pick?.kind==='field'&&pick.index===i
    const allowed=enemy?attacker&&c?.target:
     hand?hand.kind==='creature'&&!c:pick?!c||pick.index!==10&&c.ready:c?.ready
+   const bastion=c?.traits?.includes('BASTIÃO')?(start?'inativo':'ativo'):undefined
    const label=(enemy?'Rival ':'Aliado ')+number+(c?' · '+c.name+' · '+stats(c):' · Livre')
    return <button key={i} {...targetEvents(enemy,String(i))} {...inspectAction(c)} data-mark={enemy?(c?.states?.includes('Protegido')?'protected':attacker&&c&&!allowed?'invalid':undefined):!c&&pick?.kind==='field'?'move':c&&!c.ready?'spent':undefined} data-side={enemy?'other':'self'} data-place={i}
     className={[c?.states?.includes('Sombras')?'inShadows':'',can&&!enemy&&c?.ready?'td-combat-ready':'',can&&enemy&&allowed?'targetable':''].join(' ')}
-    aria-label={label} title={label} aria-pressed={selected}
-    onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)} aria-disabled={!can||!allowed} onClick={()=>{
+    data-bastion={bastion} aria-label={label} title={bastion?label+' · Bastião '+bastion:label} aria-pressed={selected}
+    onPointerEnter={()=>preview({zone:enemy?'other':'self',index:i})} onPointerLeave={()=>preview(null)} aria-disabled={!can||!allowed} onClick={()=>{
      if(!pick||selected)choose('field',i)
      else send({move:enemy?'attack':pick.kind==='hand'?'summon':pick.index===10?'deploy':c?'swap':'move',from:pick.index,to:i})
     }}>
-    {c?<><FieldFace card={c} numbers={numbers}/>{numbers&&<b className="legacyStats">{stats(c)}</b>}{!!c.states?.length&&<em>{c.states.join(' · ')}</em>}</>:null}
+    {c?<><FieldFace card={c} numbers={numbers}/>{numbers&&<b className="legacyStats">{stats(c)}</b>}<StateLabel states={c.states}/></>:null}
    </button>
   })}</div>
  }
@@ -121,9 +130,9 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    </button>
    {p.castle.runes&&<div className="runestones" aria-label="Runas do castelo">{p.castle.runes.map(r=>
     <i key={r.hp} data-rune={(enemy?'other':'self')+r.hp} data-broken={r.broken} title={r.hp+' PV · '+(r.broken?'Rompida':'Intacta')}>{r.hp}</i>)}</div>}
-   <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className={'guardSlot'+(target&&g?.target?' targetable':'')} onPointerEnter={()=>preview(g)} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} aria-disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
+   <button {...targetEvents(enemy,'10')} {...inspectAction(g)} data-side={enemy?'other':'self'} data-place={10} className={'guardSlot'+(target&&g?.target?' targetable':'')} onPointerEnter={()=>preview({zone:enemy?'other':'self',index:10})} onPointerLeave={()=>preview(null)} title={g?g.name+' · '+stats(g):'Guarnição'} aria-disabled={!can||(enemy?!target||!g?.target:g?!g.ready:!pick||!!hand?.choices)}
     onClick={()=>enemy?send({move:'attack',from:pick?.index,to:10}):g?choose('field',10):openGuard(game.version)}>
-    {v6&&g?<><FieldFace card={g} numbers={numbers}/><b>{p.guard}<span className="legacyStats"><br/>{stats(g)}</span></b><em>{g.states?.join(' ')}</em></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
+    {v6&&g?<><FieldFace card={g} numbers={numbers}/><b>{p.guard}<span className="legacyStats"><br/>{stats(g)}</span></b><StateLabel states={g.states}/></>:g?<>{p.guard} · {stats(g)}<br/>{g.name} {g.states?.join(' ')}</>:enemy?'Sem guardião':'Guarnecer'}
    </button>
    {v6?[0,1].map(i=>{
     const b=p.buildings.find(b=>b.slot===i)
@@ -166,7 +175,8 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   })
  }
  const selected=pick&&(pick.kind==='hand'?game.hand[pick.index]:game.self.field[pick.index])
- const detail=inspect||selected
+ const hovered=inspect&&(inspect.zone==='hand'?game.hand[inspect.index]:game[inspect.zone].field[inspect.index])
+ const detail=hovered||selected
  const forecast=attacker&&pick&&hover&&game.forecasts?.[pick.index]?.[hover]
  return <section ref={root} className="battle" data-speed={speed} onKeyDown={e=>{if(e.key==='Escape'){inspectCard(null);showHistory(false);configure(false)}}} aria-label={'Arena PvP contra '+opponent}>
   <span id="title" hidden>PvP</span>
@@ -194,7 +204,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     <div className="battleHand" aria-label="Sua mão">
      {game.hand.map((c,i)=>
       <button key={i} {...inspectAction(c)} className={playable(c)?'canPlay':''} aria-label={c.name+' · Custo '+c.cost} title={c.name+' · '+stats(c)}
-       style={fan(i,game.hand.length)} onPointerEnter={()=>preview(c)} onPointerLeave={()=>preview(null)}
+       style={fan(i,game.hand.length)} onPointerEnter={()=>preview({zone:'hand',index:i})} onPointerLeave={()=>preview(null)}
        aria-disabled={!playable(c)} aria-pressed={pick?.kind==='hand'&&pick.index===i}
        onClick={e=>{
         const r=e.currentTarget.getBoundingClientRect()
@@ -204,7 +214,9 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
        <img src={'/catalog/'+c.fieldImage+'.png'} alt=""/><i>{c.cost}</i>
       </button>)}
     </div>
-    {forecast?<aside className="combatForecast" aria-live="polite"><strong>Previsão do ataque</strong>{forecast.map((line,i)=><p key={i}>{line}</p>)}<small>Antes das respostas</small></aside>:detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}</div>}
+    {forecast?<aside className="combatForecast" aria-live="polite"><strong>Previsão do ataque</strong>{forecast.map((line,i)=><p key={i}>{line}</p>)}<small>Antes das respostas</small></aside>:detail&&<div className="cardReadout"><b>{detail.name}</b><br/>{detail.kind==='creature'?stats(detail):detail.kind==='building'?'Construção':'Magia'} · Custo {detail.cost}
+     {detail.states&&<span className="fieldDetails">{[...new Set([...(detail.traits??[]),...detail.states].map(s=>s.toLocaleLowerCase('pt-BR')))].join(' · ')}</span>}
+    </div>}
     <div className="battleNote" hidden={!!forecast} aria-live="polite">{game.opening?'':message||(selected?(hand?'Escolha uma casa ou guarneça':'Escolha alvo ou posição'):<>{notices.filter(x=>x.text!==game.last).map(x=><small key={x.text} style={{display:'block',opacity:.8}}>{x.text}</small>)}{game.last}</>)}</div>
     {pick?.kind==='field'&&<div className="fieldOptions">
      {pick.index===10&&<button onClick={()=>openGuard(game.version)}>Trocar modo</button>}
@@ -235,7 +247,11 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   {quick&&<div className="arenaHelp spellOptions" role="dialog"><strong>{quick.name} · {quick.cost}</strong>
    {quick.choices.map((label,i)=><button key={i} disabled={pending} onClick={()=>send({move:'activate',from:activation?.index,to:i})}>{label}</button>)}
    <button onClick={()=>activate(null)}>Cancelar</button></div>}
-  {(game.pending||hand?.choices||guardMenu===game.version)&&<div className="arenaHelp spellOptions" role="dialog" aria-label="Escolha de ação">
+  {guardMenu===game.version&&!game.pending&&!hand?.choices&&!hand?.quickMagic&&matchMedia('(min-width:841px) and (orientation:landscape)').matches?
+   <GuardChoice active={game.self.guard} busy={!!pending} message={message}
+    cancel={()=>{openGuard(null);set(null)}}
+    choose={mode=>send({move:hand?'guardHand':pick?.index===10?'guardMode':'guardField',from:pick?.index,mode})}/>
+   :(game.pending||hand?.choices||guardMenu===game.version)&&<div className="arenaHelp spellOptions" role="dialog" aria-label="Escolha de ação">
    <strong>{game.pending?.title||hand?.choices&&hand.name||'Modo da guarnição'}</strong>
    {message&&<p>{message}</p>}
    {hand?.quickMagic?<><p>Preparar em segredo · custo {hand.cost} na ativação</p>
