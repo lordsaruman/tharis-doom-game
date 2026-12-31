@@ -3,9 +3,9 @@ import registry from './battleCards.json'
 import type {Card} from './catalog'
 import {lockReason} from './forgeRules'
 
-// Only the explicitly built domestic desktop preview has loaned cards.
-export const practice=import.meta.env.VITE_HOME_PRACTICE==='1' &&
- /^(127\.0\.0\.1|localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname) &&
+// Temporary desktop loans. Never written to the player's inventory.
+export const practice=(import.meta.env.VITE_BETA_LOANS==='preview' || import.meta.env.VITE_HOME_PRACTICE==='1' &&
+ /^(127\.0\.0\.1|localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname)) &&
  matchMedia('(min-width:841px) and (orientation:landscape)').matches
 
 export function copies(n:number){

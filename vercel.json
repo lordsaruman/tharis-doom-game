@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "python3 scripts/assets.py && VITE_HOSTED_DUELS=1 npm run build && node scripts/check-profile.mjs",
+  "buildCommand": "python3 scripts/assets.py && VITE_BETA_LOANS=$VERCEL_ENV VITE_HOSTED_DUELS=1 npm run build && node scripts/check-profile.mjs",
   "outputDirectory": "dist",
   "functions": {
     "api/duels.mjs": {"includeFiles":"{public/identity.json,public/catalog/index.json,src/battleCards.json}"},
