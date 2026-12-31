@@ -26,3 +26,24 @@ dialog.guardChoice {
  .guardModes button {transition:filter .14s,box-shadow .14s}
 }
 .guardModes span {text-wrap:balance;font-size:calc(var(--tile)*.056)}
+
+@media (min-width:841px) and (orientation:landscape){
+ dialog.guardChoice{
+  --tile:min(28vw,48vh,460px);
+  width:max-content;max-width:96vw;max-height:96vh;box-sizing:border-box;
+  padding:2vh 2vw;background:rgba(15,10,8,.96);border:2px ridge #bb8b49;
+  font-size:min(2vw,3.4vh,28px)
+ }
+ .guardChoice h2{font-size:min(4vw,6vh,56px)}
+ .guardChoice .guardModes{margin:2vh auto;gap:1.2vw}
+ .guardChoice .guardModes button{flex:none;aspect-ratio:1}
+ .guardChoice .guardModes span{top:79%;font-size:calc(var(--tile)*.049)}
+ .guardChoice .guardDeploy,.guardChoice .guardCancel{
+  padding:.55em 1.1em;font:bold .85em Georgia,serif;color:#ffedc2;cursor:pointer
+ }
+ .guardChoice .guardDeploy:enabled:hover{filter:brightness(1.35)}
+ .guardChoice .guardDeploy:disabled{opacity:.6;cursor:default}
+ .battle .lane button.guardDestination,.battle .guardSlot[aria-pressed=true]{
+  outline:2px solid #ffd06b;outline-offset:-2px;box-shadow:inset 0 0 1cqw #f90a
+ }
+}
