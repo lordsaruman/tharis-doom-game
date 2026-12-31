@@ -95,7 +95,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   if(action!=='status')wait(true)
   try{
    const response=await fetch('/api/duels',{
-    method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
+    method:'POST',redirect:'error',cache:'no-store',credentials:hosted?'same-origin':'omit',
     headers:await headers(),signal:controller.signal,
     body:JSON.stringify({session,action,known:action==='status'?lastVersion.current:undefined,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
@@ -148,7 +148,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   current.current?.abort()
   current.current=null
   if(!connected.current)return
-  void headers().then(h=>fetch('/api/duels',{method:'POST',keepalive:true,credentials:'omit',redirect:'error',
+  void headers().then(h=>fetch('/api/duels',{method:'POST',keepalive:true,credentials:hosted?'same-origin':'omit',redirect:'error',
    headers:h,body:JSON.stringify({session,action:'leave'})})).catch(()=>{})
   }
  },[session])
