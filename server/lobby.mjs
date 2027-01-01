@@ -54,6 +54,11 @@ export function createLobby(now=Date.now,demo=false,boardVersion='V6',snapshot={
   }else if(action==='confirm'){
    if(!p||p.match!==match||!match)throw Error('Encontro encerrado.')
    const other=players.get(p.peer)
+   if(request.changeDeck&&p.kind==='private'&&p.phase==='offer'&&!p.ready){
+    if(!Number.isSafeInteger(deck)||deck<0||deck>(demo&&!request.entries?1:9999))throw Error('Selecione um baralho.')
+    p.cards=request.entries===undefined?undefined:prepareDeck(request.entries)
+    p.deck=deck
+   }
    p.ready=true
    if(other.ready){
     if(demo&&!p.duel){
@@ -96,6 +101,7 @@ export function createLobby(now=Date.now,demo=false,boardVersion='V6',snapshot={
   }
   const peer=players.get(p.peer)
   return {battle:p.duel?view(p.duel,p.side):undefined,phase:p.phase,kind:p.kind,deck:p.deck,alias:p.alias,
+   ...(p.kind==='private'&&!p.duel?{invite:p.code??peer?.code,isHost:!!p.code,peerReady:!!peer?.ready}:{}),
    code:p.phase==='room'?p.code:undefined,opponent:p.kind==='solo'?['Arquimago de Tharis','Nimui'][p.bot]:peer?.alias,match:p.match,
    ready:p.ready,remaining:p.phase==='offer'?Math.ceil((p.until-time)/1000):undefined}
  }

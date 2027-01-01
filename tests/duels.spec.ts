@@ -24,6 +24,12 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   }
   await page.getByText('Criar sala').click()
   const code=await page.locator('output').innerText()
+  if(info.project.name==='desktop'){
+   await expect(page.locator('.prBlue')).toContainText('Vaga livre')
+   await expect(page.locator('.prStart')).toBeDisabled()
+   await page.screenshot({animations:'disabled',path:info.outputPath('sala.png')})
+   await page.getByLabel('Meu baralho').selectOption('1')
+  }
   await guest.getByText('Entrar com código').click()
   const input=guest.getByLabel('Código da sala')
   await input.fill('000000')
@@ -31,6 +37,11 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   await expect(guest.getByText(/Sala inexistente/)).toBeVisible()
   await input.fill(code.toLowerCase())
   await guest.getByText('Entrar na sala').click()
+  if(info.project.name==='desktop'){
+   await expect(guest.locator('.prCode output')).toHaveText(code)
+   await expect(page.locator('.prBlue')).toContainText('Luna')
+   await expect(page.getByLabel('Meu baralho')).toHaveValue('1')
+  }
   for(const user of users)await user.getByText('Confirmar duelo').click()
   for(const user of users)await expect(user.getByRole('button',{name:'Sair da Arena'})).toBeVisible()
   await expect(page.locator('.openingCards button')).toHaveCount(3)
@@ -86,7 +97,7 @@ test('encontro nativo em dois clientes independentes',async({page,browser},info)
   await guest.getByText('Recusar').click()
   await expect(page.getByText('Buscando adversário…')).toBeVisible()
   await page.getByText('Cancelar',{exact:true}).click()
-  await expect(page.getByLabel('Selecionar baralho')).toHaveValue('0')
+  await expect(page.getByLabel('Selecionar baralho')).toHaveValue(info.project.name==='desktop'?'1':'0')
  }finally{await guest.close()}
 })
 

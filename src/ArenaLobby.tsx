@@ -1,3 +1,4 @@
+import './privateRoom.css'
 import './solo.css'
 import registry from './battleCards.json'
 import {Preparation,type Draft} from './Preparation'
@@ -14,6 +15,9 @@ const modes = [
 ]
 
 type Encounter={
+ invite?:string
+ isHost?:boolean
+ peerReady?:boolean
  phase:'idle'|'queue'|'room'|'offer'|'confirmed'
  battle?:Battle
  alias?:string
@@ -74,6 +78,30 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
  const [message,report]=useState('')
  const [pending,wait]=useState(false)
  const current=useRef<AbortController|null>(null)
+ const [copied,copyStatus]=useState('')
+ const desktop=()=>matchMedia('(min-width:841px) and (orientation:landscape)')
+ const [wide,setWide]=useState(()=>desktop().matches)
+ useEffect(()=>{
+  const media=desktop(),sync=()=>setWide(media.matches)
+  media.addEventListener('change',sync)
+  return ()=>media.removeEventListener('change',sync)
+ },[])
+ const privateRoom=wide&&!solo&&!!state.invite
+ async function copyCode(){
+  const value=state.invite!
+  try{
+   if(navigator.clipboard)await navigator.clipboard.writeText(value)
+   else{
+    const range=document.createRange()
+    range.selectNodeContents(document.querySelector('.prCode output')!)
+    const selection=window.getSelection()!
+    selection.removeAllRanges();selection.addRange(range)
+    if(!document.execCommand('copy'))throw Error()
+    selection.removeAllRanges()
+   }
+   copyStatus('Código copiado')
+  }catch{copyStatus('Selecione o código e use Ctrl+C')}
+ }
  const active=state.phase!=='idle'
  const unavailable=pending||!selectedDeck||!!unavailableCard
  const hint=unavailableCard?'Carta sem regra disponível. Retire Calamidade ou escolha outro baralho.':
@@ -84,7 +112,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   if(current.current&&action==='status')return
   const starting=['create','queue','join','solo'].includes(action)
   const chosen=decks.find(d=>String(d.slot)===deck)
-  const entries=starting&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
+  const entries=(starting||(privateRoom&&action==='confirm'))&&chosen?.entries?Object.fromEntries(Object.entries(chosen.entries).filter(([,n])=>n>0)):undefined
   if(entries&&Object.entries(entries).some(([id,n])=>n>copies(account?account.profile?.inventory?.[id]??0:1))){
    report('Confira as quantidades na sua coleção.');return
   }
@@ -97,7 +125,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
    const response=await fetch('/api/duels',{
     method:'POST',redirect:'error',cache:'no-store',credentials:hosted?'same-origin':'omit',
     headers:await headers(),signal:controller.signal,
-    body:JSON.stringify({session,action,known:action==='status'?lastVersion.current:undefined,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
+    body:JSON.stringify({session,action,changeDeck:privateRoom&&action==='confirm'||undefined,known:action==='status'?lastVersion.current:undefined,bot,entries,nickname:starting&&nickname?nickname:undefined,...play,version:state.battle?.version,deck:deck?Number(deck):undefined,code,match:state.match})
    })
    if(response.status===204){
     if(current.current===controller)sessionStorage.setItem(resumeKey,JSON.stringify({session,at:Date.now()}))
@@ -113,7 +141,8 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
     return
    }
    if(!['idle','queue','room','offer','confirmed'].includes(result.phase))throw Error()
-   if(result.phase!=='idle')choose(String(result.deck))
+   if(result.phase!=='idle'&&(!result.invite||!privateRoom||result.ready))choose(String(result.deck))
+   if(!result.invite){copyStatus('');if(state.invite)prepare(false)}
    if(gap.current){gap.current=false;reconnect(n=>n+1)}
    connected.current=result.phase!=='idle'
    try{
@@ -141,7 +170,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   if(!active||(hosted&&state.battle?.result))return
   const timer=setInterval(()=>void send('status'),hosted?(solo?2000:3000):solo?800:1500)
   return ()=>clearInterval(timer)
- },[active,state.battle?.result])
+ },[active,state.battle?.result,privateRoom,state.invite])
  useEffect(()=>{
   if(resume)void send('status')
   return ()=>{
@@ -153,12 +182,47 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   }
  },[session])
 
- if(editing)return <Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999||presets.some(p=>p.slot===selectedDeck.slot)?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
+ if(editing)return <>{privateRoom&&state.phase==='offer'&&<button className="prReturn" onClick={()=>prepare(false)}>Voltar à sala · {state.remaining} s</button>}<Preparation hud={children} account={account} draft={selectedDeck?.entries?{name:selectedDeck.name,entries:selectedDeck.entries,slot:selectedDeck.slot===9999||presets.some(p=>p.slot===selectedDeck.slot)?undefined:selectedDeck.slot}:undefined} back={()=>prepare(false)} save={d=>{
   save(d);choose(String(d.slot??9999));report(d.slot!==undefined?'Baralho salvo na conta.':'');prepare(false)
- }}/>
+ }}/></>
  if(state.battle)return <BattleBoard key={state.match+'-'+epoch} game={state.battle}
   opponent={state.opponent??'Rival'} pending={pending} message={message}
   leave={()=>send('leave')} send={play=>send('play',play)}/>
+ if(privateRoom){
+  const host=state.isHost,waiting=state.phase==='room',locked=!!state.ready||pending
+  const banner=(red:boolean)=>{
+   const me=host===red,vacant=!red&&waiting
+   const name=vacant?'Vaga livre':me?account?.name||nickname||state.alias:state.opponent
+   const photo=me?account?.profile?.avatar:undefined
+   const ready=me?state.ready:state.peerReady
+   return <section key={vacant?'waiting':red?'host':'visitor'} className={red?'prRed':'prBlue'}>
+    {!vacant&&<span className={'prFace '+(red?'prHost':'prGuest')}>
+      {photo&&<img key={photo} src={photo} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>}
+    </span>}
+    <strong title={name} style={{fontSize:(name?.length??0)>16?'1.02cqw':undefined}}>{name}</strong>
+    <small>{vacant?'⌛ Aguardando jogador':(red?'♛ Anfitrião':'Convidado')+(me?' · Você':'')+(ready?' ✓':'')}</small>
+   </section>
+  }
+  return <div className="privateRoom" data-waiting={waiting}>
+   <h1 id="title" hidden>Sala privada</h1>
+   {children}
+   <img className="prLogo" src="/pvp/logo.png" alt="Tharis Doom"/>
+   {banner(true)}{banner(false)}
+   <div className="prCode"><output aria-label="Código da sala">{state.invite}</output>
+    <button aria-label="Copiar convite" onClick={copyCode}>⧉</button>
+   </div>
+   <select aria-label="Meu baralho" className="prDeck" disabled={locked} value={deck} onChange={e=>{choose(e.target.value);report('');copyStatus('')}}>
+    {decks.map(d=><option key={d.slot} value={d.slot}>{d.name}</option>)}
+   </select>
+   <button className="prPrepare" disabled={locked} onClick={()=>prepare(true)}><span>Preparar batalha</span></button>
+   <button className="prExit" disabled={pending} onClick={()=>send('leave')}><span>Sair da sala</span></button>
+   <button className="prCopy" onClick={copyCode}><span>Copiar código</span></button>
+   <button className="prStart" disabled={waiting||locked||unavailable||state.phase!=='offer'} onClick={()=>send('confirm')}>
+    <span data-ready={state.ready||undefined}>{state.ready?'Pronto ✓':waiting?'Iniciar duelo':'Confirmar duelo'}</span>
+   </button>
+   <div className="prStatus" role="status">{message||(unavailableCard?hint:copied)}{!waiting&&<b>{state.ready?'Aguardando confirmação':state.peerReady?'Adversário pronto':'Confirme o duelo'} · {state.remaining} s</b>}</div>
+  </div>
+ }
  if(solo)return <section className="soloHall" aria-label="Salão de Aventuras">
    <span id="title" hidden>PvE</span><h1 hidden>Salão de Aventuras</h1>
    <form method="dialog"><button className="soloExit">‹ Menu principal</button></form>

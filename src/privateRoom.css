@@ -1,0 +1,51 @@
+@media(min-width:841px) and (orientation:landscape){
+ .privateRoom{position:relative;aspect-ratio:1670/942;background:url('/pvp/sala-v1.png') center/100% 100%;color:#ffdf82;font:bold 1.5cqw Georgia;text-align:center;text-shadow:0 2px 3px #000}
+ .privateRoom header{position:absolute;inset:0 0 auto;background:#090706 url('/pvp/marmore.png') center/cover;z-index:2}
+ .privateRoom :is(.prLogo,section,.prCode,.prDeck,button:not(header button),.prStatus){position:absolute}
+ .privateRoom .resources button{position:relative}
+ .privateRoom .resources button span{top:0;bottom:0;height:100%;line-height:1}
+ .privateRoom .prLogo{left:39.8%;width:20.4%;top:-.25%;z-index:3;pointer-events:none}
+ .privateRoom section{width:16%;top:22.2%;height:35%}
+ .privateRoom .prRed{left:17.7%}.privateRoom .prBlue{left:67.2%}
+ .privateRoom .prFace{position:absolute;top:5%;left:11.4%;width:77%;aspect-ratio:1;border-radius:50%;object-fit:cover;box-shadow:0 0 0 .15cqw #b17624}
+ .privateRoom .prGuest{background:url('/pvp/arena.png') 84% 42%/615% auto}
+ .privateRoom section strong,.privateRoom section small{position:absolute;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:6%;width:88%;top:72.6%;line-height:2.2cqw;background:linear-gradient(#120d09,#050403)}
+ .privateRoom section small{top:88%;font-size:1.14cqw;line-height:1.8cqw;border-radius:30%;background:#430903}
+ .privateRoom .prBlue small{background:#071535}
+ .privateRoom .prCode{left:43.4%;width:13.1%;top:65.2%;height:4%;display:flex;align-items:center;background:#080604;color:#ffe085}
+ .prCode output{width:80%;font-size:1.96cqw;letter-spacing:.08cqw;user-select:text;cursor:text}
+ .privateRoom .prCode button{position:static!important;color:inherit;font:bold 2cqw Georgia;width:20%}
+ .privateRoom .prDeck{top:79.15%;left:28.7%;height:5.1%;width:29.8%;font:bold 1.68cqw Georgia;text-align:center;color:#ffe79a;background:#090705;border:0;cursor:pointer}
+ .privateRoom :is(.prPrepare,.prExit,.prCopy,.prStart){height:7%;border-radius:1.7cqw;display:grid;place-items:center;font:bold 1.65cqw Georgia;color:#ffe598;text-shadow:0 .14cqw .18cqw black}
+ .privateRoom button span{display:block;white-space:nowrap}
+ .privateRoom .prPrepare{left:63%;width:22.4%;top:77.4%}
+ .privateRoom .prExit{left:1.7%;width:18%;top:91.4%}
+ .privateRoom .prCopy{left:38.5%;width:22.8%;top:91.5%}
+ .privateRoom .prStart{left:77.9%;width:20.4%;top:91.5%;color:#d3c9b7}
+ .privateRoom :is(.prPrepare,.prExit,.prCopy,.prStart:disabled) span{opacity:0}
+ .privateRoom .prStart:enabled,.privateRoom .prStart:has(span[data-ready]){background:linear-gradient(#af2413,#570500);border:.25cqw ridge #ffcc57;box-shadow:0 0 1cqw orange;color:#fff4b5}
+ .privateRoom .prStart:has(span[data-ready]) span{opacity:1}
+ .privateRoom :is(button,select):enabled:hover{cursor:pointer;box-shadow:0 0 .75cqw #ffc13c,inset 0 0 .65cqw #ffb63588}
+ .privateRoom .prStatus{top:87%;width:80%;left:10%;line-height:1.9cqw;font-size:1.18cqw;background:#100906ee;color:#fff0c1}
+ .privateRoom .prStatus:empty{display:none}
+ .privateRoom .prStatus b{margin-left:1cqw}
+}
+@media(min-width:841px) and (orientation:landscape){
+ .pvpHall .prReturn{position:absolute;top:.6cqw;left:40%;width:20%;padding:.6cqw;background:#570903;border:2px ridge gold;color:#ffdf82;z-index:20;font:bold 1.2cqw Georgia}
+}
+@media(min-width:841px) and (orientation:landscape){
+ .privateRoom .prFace{overflow:hidden;pointer-events:none}
+ .privateRoom .prFace img{width:100%;height:100%;object-fit:cover}
+ .privateRoom .prHost{box-shadow:none}
+}
+@media(min-width:841px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ .privateRoom .prFace{animation:roomReveal .65s ease-out}
+ .privateRoom section:after{content:"";position:absolute;top:5%;left:11.4%;width:77%;aspect-ratio:1;border-radius:50%;pointer-events:none;box-shadow:0 0 .6cqw #ffc85e,inset 0 0 .9cqw #ffbd53;animation:roomGlow 2.8s ease-in-out infinite alternate}
+ .privateRoom[data-waiting=true] .prBlue:after{box-shadow:0 0 .9cqw #509dff,inset 0 0 1.2cqw #589cff}
+ .privateRoom:before{content:"";position:absolute;pointer-events:none;left:41%;top:23%;width:20%;height:36%;background:radial-gradient(ellipse,#ffb64c88,transparent 70%);mix-blend-mode:screen;animation:roomGlow 3.5s ease-in-out infinite alternate}
+ .privateRoom .prStart:enabled{animation:roomReady 1.7s ease-in-out infinite alternate}
+ .privateRoom button{transition:box-shadow .22s,filter .22s}
+ @keyframes roomGlow{from{opacity:.18}to{opacity:.88}}
+ @keyframes roomReveal{from{filter:brightness(.65)}to{filter:brightness(1)}}
+ @keyframes roomReady{to{filter:brightness(1.35)}}
+}

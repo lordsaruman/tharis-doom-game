@@ -45,7 +45,7 @@ export default async function handler(req,res){
   auth??=productionIdentity(JSON.parse(readFileSync('public/identity.json','utf8')))
   user=await auth.verifySession(token)
   if(user.email_verified!==true||user.firebase?.sign_in_provider!=='password')throw Error()
-  if(starts.includes(body.action)){
+  if(starts.includes(body.action)||(body.action==='confirm'&&body.changeDeck)){
    await auth.verifyIdToken(token)
    const profile=await auth.profile(user.uid,token)
    if(profile.legacyId!==user.uid||!['player','collaborator','admin'].includes(profile.role))throw Error()
