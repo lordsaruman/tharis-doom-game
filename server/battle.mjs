@@ -177,7 +177,11 @@ export function view({state:s,version,last,absorption},side){
   opening:s.phase==='mulligan'?{confirmed:s.confirmed[side],other:s.confirmed[opposing],limit:Math.min(3,s.players[side].deck.length)}:undefined,
   response:absorption?undefined:responseView(s,side),absorbUntil:turn?absorption?.until:undefined,board:s.players[side].board,version,last:s.pressage?.side===side?s.pressage.text:last,turn,round:s.round,
   pressage:s.pressage?.side===side?s.players[side].deck[0]:undefined,
-  pending:absorption?(turn?{title:absorption.title,choices:['Absorver','Recusar']}:undefined):turn&&s.pending?{title:abilities[s.pending.card.id]?.enter==='order'?'Oráculo · Escolha a ordem a partir do topo':s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
+  pending:absorption?(turn?{title:absorption.title,choices:['Absorver','Recusar']}:undefined):turn&&s.pending?{title:abilities[s.pending.card.id]?.enter==='order'?'Oráculo · Escolha a ordem a partir do topo':s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect),
+   ...(s.pending.effect==='creatureEntry'&&abilities[s.pending.card.id]?.enter==='order'?{oracle:{
+    cards:s.players[side].deck.slice(0,3).map(({name,fieldImage})=>({name,fieldImage})),
+    orders:choices(s,side,s.pending.effect).map(o=>o.order)
+   }}:{})}:undefined,
   reason:s.result?.reason,result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
   self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
    choices:c.effect&&turn&&!s.pending&&!s.response?(c.quickMagic?[]:labels(c.effect)):undefined}))}

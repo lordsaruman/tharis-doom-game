@@ -8,12 +8,13 @@ import './art.css'
 import './castleV6.css'
 import {useCombatEvents,type CombatEvent,type Speed} from './combatEvents'
 import {unlockSound} from './pe-combat.js'
+import {OracleOrder,type Oracle} from './OracleOrder'
 import {Chronicles,Opening,Inspection} from './CombatPanels'
 
 export type Card={description?:string,traits?:string[],maxLife?:number,base?:{attack:number,defense:number,life:number},modifiers?:{attack?:number,defense?:number,life?:number}[],quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
 type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
 type Side={blockPlay?:boolean,quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],souls?:number,supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={pressage?:Card,forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},absorbUntil?:number,pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+export type Battle={pressage?:Card,forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},absorbUntil?:number,pending?:{title:string,oracle?:Oracle,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 function StateLabel({states=[]}:{states?:string[]}){
@@ -318,7 +319,10 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   {quick&&<div className="arenaHelp spellOptions" role="dialog"><strong>{quick.name} · {quick.cost}</strong>
    {quick.choices.map((label,i)=><button key={i} disabled={pending} onClick={()=>send({move:'activate',from:activation?.index,to:i})}>{label}</button>)}
    <button onClick={()=>activate(null)}>Cancelar</button></div>}
-  {guardMenu===game.version&&!game.pending&&!hand?.choices&&!hand?.quickMagic&&desktopGuard?
+  {desktopGuard&&game.pending?.oracle?
+   <OracleOrder key={game.version} oracle={game.pending.oracle} busy={pending} message={message}
+    confirm={to=>send({move:'resolve',to})}/>
+   :guardMenu===game.version&&!game.pending&&!hand?.choices&&!hand?.quickMagic&&desktopGuard?
    <GuardChoice deploy={deploying?()=>openGuard(null):undefined} hasSpace={hasSpace} active={game.self.guard} busy={!!pending} message={message}
     cancel={()=>{openGuard(null);set(null)}}
     choose={mode=>send({move:hand?'guardHand':pick?.index===10?'guardMode':'guardField',from:pick?.index,mode})}/>

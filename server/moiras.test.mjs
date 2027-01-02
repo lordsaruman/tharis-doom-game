@@ -31,6 +31,11 @@ for(const n of [0,1,2,3,4])test('Oráculo com '+n+' cartas, ordem privada e sem 
  const {d,act}=setup(oracle,n)
  act('summon')
  const v=view(d,'player')
+ assert.equal(view(d,'enemy').pending,undefined)
+ if(n){
+  assert.deepEqual(v.pending.oracle.cards,d.state.players.player.deck.slice(0,3).map(({name,fieldImage})=>({name,fieldImage})))
+  assert.deepEqual(v.pending.oracle.orders.at(-1),Array.from({length:Math.min(n,3)},(_,i)=>Math.min(n,3)-1-i))
+ }
  assert.equal(v.pending?.choices.length??0,[0,1,2,6,6][n])
  assert.doesNotMatch(JSON.stringify(view(d,'enemy')),/Segredo/)
  if(!n)return
