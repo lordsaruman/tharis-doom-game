@@ -75,16 +75,21 @@ test('duelo completo com mãos privadas, turno, ataque e versão',()=>{
  while(!game('a').result){
   assert.ok(game('a').round<150)
   const id=game('a').turn?'a':'b',g=game(id)
-  if(!g.self.field[0]){
+  if(g.pending){play(id,'resolve',undefined,0);continue}
+  if(!g.self.field[0]&&!g.self.blockPlay){
    const index=g.hand.findIndex(c=>c.cost<=g.self.supplies)
    if(index>=0)play(id,'summon',index,0)
-  }else if(g.self.field[0].ready&&(hit||!g.other.field[0])&&g.other.castle.target){play(id,'siege',0)}else if(g.other.field[0]&&g.self.field[0].ready){
+  }else if(g.self.field[0].ready&&(hit||!g.other.field[0])&&g.other.castle.target){play(id,'siege',0)}else if(g.other.field[0]?.target&&g.self.field[0].ready){
    play(id,'attack',0,0)
    hit=true
   }
   if(game(id).response){
    play(id==='a'?'b':'a','passResponse')
    play(id,'passResponse')
+  }
+  for(let attempts=0;game('a').pending||game('b').pending;attempts++){
+   assert.ok(attempts<40)
+   play(game('a').pending?'a':'b','resolve',undefined,0)
   }
   if(!game(id).result)play(id,'endTurn')
  }

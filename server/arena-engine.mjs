@@ -1,6 +1,9 @@
-import {damage,activeBuildings,canAct,sweep,onDestruction,bastion,trait} from './castle.mjs'
+import {damage,activeBuildings,canAct,sweep,bastion,trait} from './castle.mjs'
 // Motor nativo baseado em arena-state.js (PE ccdf6b5). UXB altera apenas partidas versionadas.
-import {enterField} from './castle.mjs'
+import {enterField,onAttack} from './castle.mjs'
+import {readFileSync} from 'node:fs'
+const form=JSON.parse(readFileSync(new URL('../public/catalog/index.json',import.meta.url))).cards.find(c=>c.id==='a6c10c0e-3051-4677-bb3d-15250b866082')
+const evolution={id:form.id,name:form.name,life:+form.life,attack:+form.power,defense:+form.defense,traits:form.trait.split(', '),cost:+form.cost,fieldImage:form.asset,alignment:form.alignment,faction:form.faction,description:form.effect,kind:'creature'}
 function integer(value,name,min,max){
  if(!Number.isSafeInteger(value)||value<min||value>max)throw new RangeError(name);
  return value;
@@ -26,7 +29,7 @@ function createEventBus(){
  return Object.freeze({subscribe(fn){if(typeof fn!=="function")throw new TypeError("listener");listeners.add(fn);return ()=>listeners.delete(fn);},publish(event){const errors=[];for(const fn of [...listeners]){try{fn(event)}catch(error){errors.push(error)}}return errors;}});
 }
 import {UXB,emit,draw,drawEvent,initialize,exchange} from './uxb.mjs'
-function has(unit,trait){return (unit.card.traits||[]).some(t=>typeof t==="string"&&t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase()===trait);}
+function has(unit,trait){return !unit.silenced&&(unit.card.traits||[]).some(t=>typeof t==="string"&&t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase()===trait);}
 function level(unit,name){return has(unit,name+" II")?2:has(unit,name+" I")?1:0;}
 // Explicit expiry boundary supplied by the resolving card; no default duration.
 function effectiveCost(s,side,card){
@@ -46,7 +49,7 @@ function expire(s,event,player,events){
  for(let i=0;i<10;i++){const u=p.field[i];if(!u?.modifiers?.some(expired))continue;
  u.modifiers=u.modifiers.filter(m=>!expired(m));u.life=Math.min(u.life,effectiveStats(s,p.id,i).life);
  events.push({type:"creature.modifiers.expired",player:p.id,slot:i});
- if(u.life===0){p.field[i]=null;p.graveyard.push(u.card);onDestruction(s,p,u);events.push({type:"creature.destroyed",player:p.id,slot:i,instanceId:u.card.instanceId});}
+ if(u.life===0){sweep(s);events.push({type:"creature.destroyed",player:p.id,slot:i,instanceId:u.card.instanceId});}
  }
  }
 }
@@ -54,18 +57,18 @@ function effectiveStats(s,side,slot){
  const u=s.players[side].field[slot];if(!u)return null;
  const row=slot===10?[]:s.players[side].field.slice(slot<5?0:5,slot<5?5:10);
  const aura=row.reduce((n,v)=>n+(v&&v!==u&&v.life>0?level(v,"GENERAL"):0),0);
- const mods=u.modifiers||[];
+ const mods=activeMods(u);
  const sum=k=>mods.reduce((n,m)=>n+(m[k]||0),0);
  return {...u.card,attack:Math.max(0,u.card.attack+sum("attack")+aura),defense:Math.max(0,u.card.defense+sum("defense")+aura+activeBuildings(s,s.players[side],"fort")),life:Math.max(0,u.card.life+sum("life"))};
 }
 function lifeStatus(s,side,slot){
  const u=s.players[side].field[slot],e=effectiveStats(s,side,slot);
  const keys=["attack","defense","life","cost"];
- if(u.life<e.life||keys.some(k=>e[k]<u.card[k])||(u.modifiers||[]).some(m=>keys.some(k=>m[k]<0)))return "negative";
- if(keys.some(k=>e[k]>u.card[k])||(u.modifiers||[]).some(m=>keys.some(k=>m[k]>0)))return "positive";
+ if(u.life<e.life||keys.some(k=>e[k]<u.card[k])||activeMods(u).some(m=>keys.some(k=>m[k]<0)))return "negative";
+ if(keys.some(k=>e[k]>u.card[k])||activeMods(u).some(m=>keys.some(k=>m[k]>0)))return "positive";
  return "normal";
 }
-function heal(s,side,slot,amount,events){
+export function heal(s,side,slot,amount,events){
  const u=s.players[side].field[slot];if(!u||u.life<=0)return;
  const before=u.life;u.life=Math.min(effectiveStats(s,side,slot).life,u.life+amount);
  if(u.life>before)emit(s,'HEALED',side,u.card.name+' +'+(u.life-before)+' PV',{slot,amount:u.life-before})
@@ -79,12 +82,35 @@ function modify(s,side,slot,modifier,events){
  u.life=Math.max(0,Math.min(max,u.life+Math.max(0,max-before)));
  events.push({type:"creature.modified",player:side,slot,modifier});
 }
+import {summonTokens,enqueue,abilities,activeMods,invisible} from './abilities.mjs'
 function beginTurn(s,events){
  expire(s,"turn.started",s.active,events);
  const p=s.players[s.active];p.supplies=Math.min(s.round,10);
  delete p.castle.dome
+ p.blockPlay=!!p.blockNext
+ delete p.blockNext
+ for(const owner of Object.values(s.players))for(const u of owner.field){
+  if(!u?.marks)continue
+  for(const mark of u.marks)if(mark.side===s.active)damage(s,owner.id,u,mark.amount)
+  u.marks=u.marks.filter(m=>m.side!==s.active)
+ }
+ sweep(s)
+ for(const [slot,u] of p.field.entries()){
+  const rule=u&&!u.silenced&&abilities[u.card.id]
+  if(rule?.evolve&&(u.evolutionTurns=(u.evolutionTurns??0)+1)>=3){
+   const evolved={...evolution,instanceId:u.card.instanceId}
+   u.card=evolved
+   u.life=evolved.life
+   emit(s,'ACTION',p.id,'Morthymer evoluiu para '+evolved.name,{slot})
+  }
+  if(rule?.turnToken)summonTokens(s,p,u,'turn')
+  if(rule?.devour)enqueue(s,p.id,u.card,'destroy',rule.devour)
+  const amount=rule?.turnHeal
+  if(amount)heal(s,s.active,slot,amount,events)
+ }
  for(const unit of p.field)if(unit){
   if(unit.shieldUntil)delete unit.shieldUntil
+  delete unit.freshCharge
   unit.spent=false
   if(has(unit,"ESCUDO DIVINO"))unit.barrier=true
   unit.ready=!unit.stun&&!unit.sleep;unit.shadows=false;
@@ -166,7 +192,7 @@ function move(s,actor,from,to){
 }
 // Positional protection is an explicit policy; no implicit PE rule.
 function canTargetOfficial(s,actor,from,to){
- const enemy=s.players[actor==='player'?'enemy':'player'];const unit=enemy.field[to];return !!unit&&!unit.shadows&&!(to>=5&&to<10&&enemy.field[to-5])&&(!bastion(enemy)||(to<5&&trait(unit,"BASTIÃO")));
+ const enemy=s.players[actor==='player'?'enemy':'player'];const unit=enemy.field[to];return !!unit&&!invisible(unit)&&!unit.shadows&&!(to>=5&&to<10&&enemy.field[to-5])&&(!bastion(enemy)||(to<5&&trait(unit,"BASTIÃO")));
 }
 function swap(s,actor,from,to){const p=ownTurn(s,actor);integer(from,'from',0,9);integer(to,'to',0,9);const a=p.field[from],b=p.field[to];if(from===to||!a||!b||!canAct(a)||!canAct(b))throw new Error('swap unavailable');p.field[from]=b;p.field[to]=a;a.spent=b.spent=true;a.ready=b.ready=false;return [{type:'creatures.swapped',player:actor,from,to}];}
 function attack(s,actor,from,to,canTarget=canTargetOfficial){
@@ -176,9 +202,15 @@ function attack(s,actor,from,to,canTarget=canTargetOfficial){
  if(!source||!canAct(source)||!target)throw new Error("attack unavailable");
  if(!canTargetOfficial(s,actor,from,to)||typeof canTarget!=="function"||!canTarget(s,actor,from,to))throw new Error("target policy denied");
  const events=[{type:"attack.declared",player:actor,from,to,sourceInstanceId:source.card.instanceId,targetInstanceId:target.card.instanceId}];
+ onAttack(s,actor,source)
  source.spent=true;source.ready=false;source.shadows=false;
  emit(s,'ATTACK_RESOLVED',actor,source.card.name+' → '+target.card.name,{from,to,image:source.card.fieldImage})
- const power=effectiveStats(s,actor,from).attack,actual=damage(s,enemy,target,power);
+ const power=effectiveStats(s,actor,from).attack
+ if(!source.silenced&&abilities[source.card.id]?.multi){
+  ;(s.triggers??=[]).push({effect:'trigger',action:'multi',side:actor,card:source.card,amount:power,exclude:[target.card.instanceId]})
+ }
+ const actual=damage(s,enemy,target,power-(target.silenced?0:abilities[target.card.id]?.mitigate??0));
+ if(!source.silenced&&abilities[source.card.id]?.banish&&target.life<=0)target.banished=true
  events.push({type:"creature.damaged",player:enemy,slot:to,damage:actual,life:target.life});
  if(source.pierce&&!bastion(q)&&to<5&&q.field[to+5]&&!q.field[to+5].shadows){
   const rear=q.field[to+5]
@@ -188,6 +220,7 @@ function attack(s,actor,from,to,canTarget=canTargetOfficial){
  if(actual>0&&has(source,"DRENAR"))heal(s,actor,from,actual,events);
  if(!has(source,'ATIRADOR'))emit(s,'RETALIATE',enemy,target.card.name+' · retaliação',{slot:to})
  const retaliation=has(source,"ATIRADOR")?0:damage(s,actor,source,effectiveStats(s,enemy,to).defense);
+ if(!target.silenced&&abilities[target.card.id]?.banish&&source.life<=0)source.banished=true
  events.push({type:"creature.retaliated",player:enemy,slot:to,targetSlot:from,damage:retaliation});
  events.push({type:"creature.damaged",player:actor,slot:from,damage:retaliation,life:source.life});
  const strength=level(source,"FORTALECER");
@@ -195,4 +228,4 @@ function attack(s,actor,from,to,canTarget=canTargetOfficial){
  sweep(s);
  events.push({type:"attack.resolved",player:actor,from,to});checkElimination(s,events);return events;
 }
-export {heal,createState,startMatch,endTurn,summon,move,swap,attack,effectiveStats,effectiveCost,canTargetOfficial}
+export {createState,startMatch,endTurn,summon,move,swap,attack,effectiveStats,effectiveCost,canTargetOfficial}

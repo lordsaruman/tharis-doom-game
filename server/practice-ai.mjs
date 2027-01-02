@@ -21,7 +21,7 @@ export function practiceAction(game){
  }
  const options=[]
  for(const [i,c] of game.hand.entries()){
-  if(c.cost>p.supplies||c.kind!=='creature')continue
+  if(p.blockPlay||c.cost>p.supplies||c.kind!=='creature')continue
   for(const j of slots)if(!p.field[j]){
    const rear=j<5?p.field[j+5]:null,guard=j>=5?p.field[j-5]:null
    const threat=q.field.some(v=>v&&v.attack>=c.life)

@@ -92,12 +92,28 @@ export function createLobby(now=Date.now,demo=false,boardVersion='V6',snapshot={
   }else if(action!=='status')throw Error('Ação inválida.')
   if(!p)return {phase:'idle'}
   if(action!=='status'||time-p.seen>=15000)p.seen=time
+  if(action==='status'&&p.duel?.absorption?.until<=Date.now()){
+   command(p.duel,p.duel.absorption.side,{version:p.duel.version,move:'resolve',to:1})
+  }
   if(p.kind==='solo'&&time>=p.next&&(action==='status'||action==='solo')){
    const move=practiceAction(view(p.duel,'enemy'))
    if(move){
     command(p.duel,'enemy',move)
     p.next=time+550
    }
+  }
+  // The other browser polls every 3 s. Start its reaction window on delivery,
+  // with a bounded grace period if the controller disconnects.
+  const reaction=p.duel?.absorption
+  if(reaction&&p.kind!=='solo'){
+   if(reaction.side===p.side&&reaction.awaitingDelivery){
+    reaction.until=Date.now()+3000
+    reaction.awaitingDelivery=false
+    p.duel.version++
+   }else if(reaction.side!==p.side&&reaction.awaitingDelivery===undefined){
+    reaction.awaitingDelivery=true
+    reaction.until+=4000
+   }else if(reaction.side===p.side)reaction.awaitingDelivery=false
   }
   const peer=players.get(p.peer)
   return {battle:p.duel?view(p.duel,p.side):undefined,phase:p.phase,kind:p.kind,deck:p.deck,alias:p.alias,

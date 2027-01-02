@@ -85,7 +85,7 @@ for(const board of ['classic','V6'])test('PvE · '+board+' · política do PE us
  act('player')
  while(!d.state.result){
   assert.ok(d.version<500)
-  act(d.state.response?.priority??d.state.active)
+  act(d.absorption?.side??d.state.response?.priority??d.state.pending?.side??d.state.active)
  }
  assert.equal(d.state.phase,'finished')
  const log=view(d,'player').events

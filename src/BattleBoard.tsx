@@ -12,8 +12,8 @@ import {Chronicles,Opening,Inspection} from './CombatPanels'
 
 export type Card={description?:string,traits?:string[],maxLife?:number,base?:{attack:number,defense:number,life:number},modifiers?:{attack?:number,defense?:number,life?:number}[],quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
 type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
-type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={pressage?:Card,forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+type Side={blockPlay?:boolean,quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],souls?:number,supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
+export type Battle={pressage?:Card,forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},absorbUntil?:number,pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 function StateLabel({states=[]}:{states?:string[]}){
@@ -73,6 +73,11 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   const timer=setTimeout(()=>remember(old=>old.filter(x=>x.until>Date.now())),Math.max(1,notices[0].until-Date.now()))
   return ()=>clearTimeout(timer)
  },[notices])
+ useEffect(()=>{
+  if(!game.absorbUntil||pending)return
+  const timer=window.setTimeout(()=>send({move:'resolve',to:1}),Math.max(0,game.absorbUntil-Date.now())+(game.turn?50:500))
+  return ()=>window.clearTimeout(timer)
+ },[game.absorbUntil,game.version,pending,game.turn])
  const windowState=game.response
  const autoPass=windowState?.priority&&!game.self.quick.some(c=>c&&'name' in c&&c.cost<=game.self.supplies&&c.choices.length)
  useEffect(()=>{
@@ -86,7 +91,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const can=game.turn&&!pending&&!game.pending&&!windowState
  const v6=game.board?.version==='V6'
  const hand=pick?.kind==='hand'?game.hand[pick.index]:null
- const playable=(c:Card)=>!!can&&(c.quickMagic?game.self.quick.includes(null):
+ const playable=(c:Card)=>!!can&&!game.self.blockPlay&&(c.quickMagic?game.self.quick.includes(null):
   c.cost<=game.self.supplies&&(c.kind==='creature'?game.self.field.some((u,i)=>!u&&(i===10||!v6||i!==2&&i!==7)):!!c.choices?.length))
  const [hover,aim]=useState<string>()
  const targetEvents=(enemy:boolean,key:string)=>enemy?{
@@ -163,6 +168,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  function supplies(p:Side,owner:string){
   return <div aria-label={'Suprimentos '+owner+' '+p.supplies} className={'stock '+owner}>
    <strong>{p.supplies}</strong>
+   {desktopGuard&&!!p.souls&&<small aria-label="Almas">{p.souls} Almas</small>}
    {Array.from({length:10},(_,i)=><i key={i} className={i<p.supplies?'lit':''}/>)}
   </div>
  }
@@ -213,7 +219,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     </button>
     <div className="battleHand" aria-label="Sua mão">
      {game.hand.map((c,i)=>
-      <button key={i} {...inspectAction(c)} className={playable(c)?'canPlay':''} aria-label={c.name+' · Custo '+c.cost} title={c.name+' · '+stats(c)}
+      <button key={i} {...inspectAction(c)} className={playable(c)?'canPlay':''} aria-label={c.name+' · Custo '+c.cost} title={game.self.blockPlay?'Cartas bloqueadas neste turno':c.name+' · '+stats(c)}
        style={fan(i,game.hand.length)} onPointerEnter={()=>preview({zone:'hand',index:i})} onPointerLeave={()=>preview(null)}
        aria-disabled={!playable(c)} aria-pressed={pick?.kind==='hand'&&pick.index===i}
        onClick={e=>{
@@ -266,7 +272,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
    {message&&<p>{message}</p>}
    {hand?.quickMagic?<><p>Preparar em segredo · custo {hand.cost} na ativação</p>
     {game.self.quick.map((c,i)=><button key={i} disabled={pending||!!c} onClick={()=>send({move:'prepare',from:pick?.index,to:i})}>{i?'Direita':'Esquerda'}{c?' · Ocupada':''}</button>)}
-   </>:game.pending||hand?.choices?<><p>{game.pending?.points!==undefined?game.pending.points+' PV disponíveis':hand?.choices?.length===0?'Nenhum alvo válido agora.':'Escolha o efeito ou alvo'}</p>
+   </>:game.pending||hand?.choices?<><p>{desktopGuard&&game.absorbUntil?'3 segundos · sem resposta, o dano segue para o alvo':game.pending?.points!==undefined?game.pending.points+' PV disponíveis':hand?.choices?.length===0?'Nenhum alvo válido agora.':'Escolha o efeito ou alvo'}</p>
     {(game.pending?.choices??hand?.choices??[]).map((text,i)=><button key={i} disabled={pending} onClick={()=>send({move:game.pending?'resolve':'cast',from:pick?.index,to:i})}>{text}</button>)}
     {game.pending?.points!==undefined&&<button disabled={pending} onClick={()=>send({move:'resolve',to:-1})}>Concluir Sono</button>}
    </>:['Sentinela','Protetor','Vingador'].map((mode,i)=><button key={mode} disabled={pending||game.self.guard===mode}

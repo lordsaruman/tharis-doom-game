@@ -1,7 +1,7 @@
 declare const __HOSTED_CATALOG__:boolean
 import registry from './battleCards.json' with {type:'json'}
 export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{battlePending?:boolean,sourceRevision?:string,collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
-export const revision='7a594b6a7b0b9ded8d0079af7ddf9accd3e75b18'
+export const revision='c3f5f2ebf51638b35f850c759062da812d8ece54'
 export function decode(input:{revision:string,cards:Card[]}){
  if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()
