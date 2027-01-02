@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import registry from './battleCards.json'
+import {playable as isPlayable} from './catalog'
 import type {Card} from './catalog'
 import {lockReason} from './forgeRules'
 
@@ -14,7 +14,7 @@ export function copies(n:number){
 
 export function practiceDecks(cards:Card[]){
  // First offer a mixed practice deck for each alignment with enough compatible cards.
- const playable=cards.filter(c=>registry[c.id as keyof typeof registry]?.effect!=='calamity')
+ const playable=cards.filter(isPlayable)
  const mixed=['Monte Celéstia','Moiras'].map((faction,i)=>{
   const selected:Card[]=[]
   const troops=playable.filter(c=>c.type==='Criatura'&&(c.faction===faction||!c.faction)).sort((a,b)=>+a.cost- +b.cost)

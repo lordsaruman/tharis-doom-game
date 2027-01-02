@@ -20,7 +20,7 @@ const {png}=await render(blank,'')
 const galleryImage='data:image/png;base64,'+png.toString('base64')
 await publishVerified(adapter,{data:{libraryCardId:blank.id}},{...blank,galleryImage,renderVersion:'td-card-v1'},{approved:true})
 const check=await project('b'.repeat(40),base,files,()=>assert.fail('redraw'),(_,b)=>assert(b.equals(png)))
-assert.equal(check.cards.length,73)
+assert.equal(check.cards.length,base.cards.length+1)
 writes.clear()
 for(const card of base.cards){
  const draft=await hydrateAssets(JSON.parse(read('cartas/'+card.id+'.tharis.json')),read)
@@ -37,4 +37,4 @@ for(const card of base.cards){
 })
 let saved=0
 const result=await project('a'.repeat(40),base,files,()=>assert.fail('redraw'),(hash,png)=>{saved++;assert(fs.readFileSync('public/catalog/'+hash+'.png').equals(png))})
-assert.equal(saved,4);assert.equal(result.cards.length,72);console.log('PASS',saved)
+assert.equal(saved,4);assert.equal(result.cards.length,base.cards.length);console.log('PASS',saved)

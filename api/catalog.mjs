@@ -13,7 +13,11 @@ export function reader(source=read){
   const next=await project(head,current,path=>source(base+path),
    ()=>{throw Error('Publicação sem PNG da Forja')},()=>{})
   const local=new Set(bundled.cards.map(c=>c.asset))
-  return {...next,cards:next.cards.map(c=>local.has(c.asset)?c:{...c,sourceRevision:head})}
+  const versions=new Map(bundled.cards.map(c=>[c.id,c.version]))
+  return {...next,cards:next.cards.map(({sourceRevision,battlePending,...c})=>({
+   ...c,...(!local.has(c.asset)?{sourceRevision:head}:{}),
+   ...(versions.get(c.id)!==c.version?{battlePending:true}:{})
+  }))}
  }
  return async function load(){
   if(Date.now()<until)return current

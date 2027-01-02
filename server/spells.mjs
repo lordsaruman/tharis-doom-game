@@ -1,7 +1,7 @@
 import {emit} from './uxb.mjs'
 import {randomInt} from 'node:crypto'
 import {enterField,rival,damage,sweep,canAct} from './castle.mjs'
-import {effectiveCost} from './arena-engine.mjs'
+import {effectiveCost,heal} from './arena-engine.mjs'
 
 const direct=u=>u&&!u.shadows
 import {position} from './board.mjs'
@@ -32,6 +32,20 @@ export function choices(s,side,effect){
  const single=label=>[{label}]
  const units=(owner,filter=direct)=>owner.field.flatMap((u,i)=>u&&filter(u,i)?[{i,label:label(owner,u,i)}]:[])
  switch(effect){
+  case 'heal4':return units(p,u=>u.life>0)
+  case 'sun':case 'sunSecond':{
+   p.field.forEach((u,i)=>{
+    if(!u||u.life<=0||s.pending?.exclude===i)return
+    const name=label(p,u,i)
+    for(const [key,title] of [['silenced','Silêncio'],['stun','Atordoamento'],['sleep','Sono'],['captive','Prisão']])
+     if(u[key]&&!(key==='captive'&&u.control?.returning))out.push({i,key,label:name+' · '+title})
+    u.modifiers?.forEach((m,index)=>{
+     if(m.attack<0||m.defense<0||m.life<0)out.push({i,index,label:name+' · Penalidade #'+(index+1)})
+    })
+   })
+   if(effect==='sunSecond'&&out.length)out.push({skip:true,label:'Encerrar purificação'})
+   return out
+  }
   case 'fort':case 'sanctuary':return p.buildings.length<p.board.construction?single('Construir · ativa na rodada '+(s.round+1)):[]
   case 'blades':case 'pierce':case 'barrier':return units(p)
   case 'judgment':return single('Destruir todas as cartas em campo')
@@ -103,6 +117,21 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   if(effect!=='copy')p.graveyard.push(card)
  }
  delete s.pending
+ if(effect==='sun'||effect==='sunSecond'){
+  const {key,index,skip}=options[to]
+  if(!skip){
+   const u=p.field[i]
+   if(key){
+    delete u[key]
+    if((key==='stun'||key==='sleep')&&!u.spent&&!u.stun&&!u.sleep)u.ready=true
+   }else u.modifiers.splice(index,1)
+  }
+  if(effect==='sun'){
+   s.pending={effect:'sunSecond',card,exclude:i}
+   if(!choices(s,side,'sunSecond').length)delete s.pending
+  }
+  return card.name
+ }
  function defer(next,points){
   s.pending={effect:next,card,points}
   if(!choices(s,side,next).length)delete s.pending
@@ -116,6 +145,7 @@ export function resolveEffect(s,side,card,effect,{i,j,kill,building},pending,rol
  const target=q.field[i]
  let result=card.name
  switch(effect){
+  case 'heal4':heal(s,side,i,4,[]);break
   case 'barrier':p.field[i].barrier=true;break
   case 'blades':(p.field[i].modifiers??=[]).push({defense:2,source:card.instanceId});break
   case 'pierce':p.field[i].pierce=true;break

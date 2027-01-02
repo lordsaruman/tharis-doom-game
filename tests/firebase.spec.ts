@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs'
+import {playable} from '../src/catalog'
+const deckCount=JSON.parse(readFileSync('public/catalog/index.json','utf8')).cards.filter(playable).length
 import {test,expect} from '@playwright/test'
 
 for(const scenario of ['activated','creation-denied','player','deck','unverified','missing','wrong-id','invalid-role','denied']){
@@ -109,9 +112,11 @@ for(const scenario of ['activated','creation-denied','player','deck','unverified
       await expect(user.getByLabel('Selecionar baralho')).toHaveValue('9000')
       await user.getByText('Preparar baralho').click()
       await expect(user.locator('.dbTitle b')).toHaveText(/[4-9]\d cartas/)
-      await expect(user.locator('.draftGrid article')).toHaveCount(72)
+      await expect(user.locator('.draftGrid article')).toHaveCount(deckCount)
+      await expect(user.getByLabel('Adicionar Calamidade',{exact:true})).toHaveCount(0)
+      for(const name of ['Curar II','Luz do Sol'])await expect(user.getByLabel('Adicionar '+name,{exact:true})).toHaveCount(1)
       await user.getByText('Limpar baralho',{exact:true}).click()
-      await expect(user.locator('.draftGrid article b',{hasText:'×3'})).toHaveCount(72)
+      await expect(user.locator('.draftGrid article b',{hasText:'×3'})).toHaveCount(deckCount)
       await user.locator('.dbfooter button').first().click()
      }
      await page.getByText('Criar sala').click()

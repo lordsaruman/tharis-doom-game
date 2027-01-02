@@ -1,8 +1,7 @@
 import './privateRoom.css'
 import './solo.css'
-import registry from './battleCards.json'
 import {Preparation,type Draft} from './Preparation'
-import {catalog} from './catalog'
+import {watchCatalog,playable,type Card} from './catalog'
 import {practice,practiceDecks,copies} from './practice'
 import {BattleBoard,type Battle,type Play} from './BattleBoard'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
@@ -63,15 +62,7 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
  const [deck,choose]=useState(draft?String(draft.slot??9999):practice?'9000':'')
  const [presets,setPresets]=useState<ReturnType<typeof practiceDecks>>([])
  decks.unshift(...presets)
- const [types,setTypes]=useState<Map<string,string>>()
- useEffect(()=>{let live=true;catalog().then(({cards})=>{
-  if(live){
-   setTypes(new Map(cards.map(c=>[c.id,c.type])))
-   if(practice)setPresets(practiceDecks(cards))
-  }
- }).catch(()=>{});return ()=>{live=false}},[])
- const selectedDeck=decks.find(d=>String(d.slot)===deck)
- const unavailableCard=types&&Object.entries(selectedDeck?.entries??{}).find(([id,n])=>n>0&&types.get(id)!=='Criatura'&&(!Object.hasOwn(registry,id)||registry[id as keyof typeof registry]?.effect==='calamity'))
+ const [cards,setCards]=useState<Map<string,Card>>()
  const [code,edit]=useState('')
  const [joining,showCode]=useState(false)
  const [state,update]=useState<Encounter>(idle)
@@ -103,8 +94,21 @@ export function ArenaLobby({solo=false,children,account,nickname,draft,save}:{so
   }catch{copyStatus('Selecione o código e use Ctrl+C')}
  }
  const active=state.phase!=='idle'
- const unavailable=pending||!selectedDeck||!!unavailableCard
- const hint=unavailableCard?'Carta sem regra disponível. Retire Calamidade ou escolha outro baralho.':
+ useEffect(()=>{
+  if(active||editing)return
+  return watchCatalog(list=>{
+   setCards(new Map(list.map(c=>[c.id,c])))
+   if(practice)setPresets(practiceDecks(list))
+  },()=>report('Catálogo indisponível.'))
+ },[active,editing])
+ const selectedDeck=decks.find(d=>String(d.slot)===deck)
+ const unavailableCard=cards&&Object.entries(selectedDeck?.entries??{}).find(([id,n])=>{
+  const c=cards.get(id)
+  return n>0&&(!c||!playable(c))
+ })
+ const blockedName=unavailableCard&&cards?.get(unavailableCard[0])?.name
+ const unavailable=pending||(!cards&&!!selectedDeck?.entries)||!selectedDeck||!!unavailableCard
+ const hint=unavailableCard?(blockedName??'Carta fora da Biblioteca')+' indisponível. Revise o baralho em Preparar baralho.':
   !decks.length?'Nenhum baralho com cartas disponível no perfil.':
   (selected?'Sala privada por convite':'Partida casual')+' · '+(deck?'Pronto para buscar um encontro':'Selecione um baralho')
 

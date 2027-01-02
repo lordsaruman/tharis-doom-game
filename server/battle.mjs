@@ -27,7 +27,8 @@ export function prepareDeck(entries){
  for(const [id,n] of Object.entries(entries)){
   const card=all.find(c=>c.id===id)
   const original=catalog.find(c=>c.id===id)
-  if(!card||!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Carta indisponível ou quantidade inválida. Calamidade aguarda regras.')
+  if(!card)throw Error((original?.name??'Carta desconhecida')+' indisponível para partidas.')
+  if(!Number.isSafeInteger(n)||n<=0||n+cards.length>500)throw Error('Quantidade inválida de cartas.')
   const reason=lockReason(selected,original)
   if(reason)throw Error(reason)
   if(card.quickMagic&&!supported.has(card.effect))throw Error('Magia rápida sem resolução implementada.')

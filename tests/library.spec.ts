@@ -3,7 +3,7 @@ import {decode,revision,quantities} from '../src/catalog'
 import {readFileSync} from 'node:fs'
 const data=JSON.parse(readFileSync('public/catalog/index.json','utf8'))
 test('Acervo publicado e integridade',()=>{
- expect(decode(data)).toHaveLength(72)
+ expect(decode(data).map(c=>c.id)).toEqual(data.cards.map((c:{id:string})=>c.id))
  expect(()=>decode({revision,cards:[data.cards[0],data.cards[0]]})).toThrow()
  expect(quantities([{card_id:'x',quantity:-1}])).toBeUndefined()
  expect(quantities([{card_id:'x',quantity:2}])?.x).toBe(2)
@@ -81,11 +81,13 @@ test('Biblioteca Real',async({page},info)=>{
 })
 import {check} from '../src/decks'
 test('Propriedade, revogação, facção e alinhamento',()=>{
- const a={...data.cards[0],id:'a',alignment:'Luz',faction:'Thay'}
+ const a={...data.cards[0],id:'a',type:'Criatura',alignment:'Luz',faction:'Thay'}
  const b={...a,id:'b'}
  const deck={name:'Teste',entries:{a:1}}
  const owned={a:1,b:1}
  expect(check(deck,b,[a,b],owned)).toBe('')
+ expect(check(deck,{...b,battlePending:true},[a,b],owned)).toContain('indisponível')
+ expect(check(deck,data.cards.find((c:{name:string})=>c.name==='Calamidade'),[a,b],owned)).toContain('Calamidade')
  expect(check(deck,a,[a,b],owned)).toContain('cópia')
  expect(check(deck,b,[b],owned)).toContain('Revise')
  expect(check(deck,{...b,alignment:'Sombra'},[a,b],owned)).toContain('Luz')

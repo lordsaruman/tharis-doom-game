@@ -70,5 +70,13 @@
   "c508b572-ca61-4889-9fec-9ccfaf1b6135": {
     "effect": "sanctuary",
     "title": "Santuário de Helm"
+  },
+  "42f745af-d62a-4c7f-aa1d-a7a93ca2924c": {
+    "title": "Curar II",
+    "effect": "heal4"
+  },
+  "41ca0e22-68ce-41e8-b136-cd16a09ea3ff": {
+    "title": "Luz do Sol",
+    "effect": "sun"
   }
 }

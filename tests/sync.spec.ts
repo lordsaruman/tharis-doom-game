@@ -53,7 +53,7 @@ test('Biblioteca aberta acompanha novas revisões',async({page})=>{
  await page.goto('/')
  await page.getByText('Explorar demonstração').click()
  await page.getByRole('button',{name:'Biblioteca',exact:true}).click()
- await expect(page.locator('.books button')).toHaveCount(72)
+ await expect(page.locator('.books button')).toHaveCount(initial.cards.length)
  manifest={revision:'a'.repeat(40),cards:[{...initial.cards[0],name:'Edição publicada',version:'1'.repeat(64)}]}
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect(page.locator('.facts h2')).toHaveText('Edição publicada')
@@ -72,6 +72,6 @@ test('Beta protegida envia a sessão apenas ao catálogo local',async({page,base
  await page.goto('/')
  await page.getByText('Explorar demonstração').click()
  await page.getByRole('button',{name:'Biblioteca',exact:true}).click()
- await expect(page.locator('.books button')).toHaveCount(72)
+ await expect(page.locator('.books button')).toHaveCount(initial.cards.length)
  expect(session).toBe(true)
 })

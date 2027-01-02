@@ -291,3 +291,48 @@ test('rápida sem alvo não interrompe cerco e permanece preparada',()=>{
  assert.ok(d.state.players.player.quick[0])
  assert.ok(d.state.players.enemy.castle.life<50)
 })
+
+test('Curar II custa 2, restaura quatro de Vida e respeita o máximo efetivo',()=>{
+ const {p,q,unit,use,s}=fixture()
+ p.field[0]=unit(10);p.field[0].life=2
+ q.field[0]=unit(9)
+ assert.equal(choices(s,'player','heal4').length,1)
+ use('heal4')
+ assert.equal(p.field[0].life,6)
+ assert.equal(p.supplies,98)
+ p.field[0].modifiers=[{life:-2}]
+ use('heal4')
+ assert.equal(p.field[0].life,8)
+ assert.equal(q.field[0].life,9)
+})
+test('Luz do Sol purifica uma condição por aliado distinto e cobra uma única vez',()=>{
+ const {s,p,q,unit,use,resolve}=fixture()
+ p.field[0]={...unit(),stun:true,sleep:true,ready:false}
+ p.field[1]={...unit(),modifiers:[{attack:-1},{defense:1}]}
+ q.field[0]={...unit(),sleep:true}
+ use('sun')
+ assert.equal(p.field[0].stun,undefined)
+ assert.ok(p.field[0].sleep&&!p.field[0].ready)
+ const second=choices(s,'player',s.pending.effect)
+ assert.deepEqual(second.map(x=>x.i),[1,undefined])
+ assert.throws(()=>resolve(2))
+ resolve(0)
+ assert.deepEqual(p.field[1].modifiers,[{defense:1}])
+ assert.equal(p.supplies,97)
+ assert.equal(p.graveyard.length,1)
+ assert.equal(s.pending,undefined)
+ assert.ok(q.field[0].sleep)
+})
+test('Luz do Sol permite encerrar após o primeiro aliado e não consome sem alvo',()=>{
+ const {s,p,unit,use,resolve}=fixture()
+ assert.throws(()=>use('sun'))
+ assert.equal(p.supplies,100)
+ p.field[0]={...unit(),stun:true,spent:true,ready:false}
+ p.field[1]={...unit(),sleep:true}
+ use('sun')
+ resolve(1)
+ assert.equal(p.field[0].ready,false)
+ assert.ok(p.field[1].sleep)
+ use('sun')
+ assert.equal(s.pending,undefined)
+})

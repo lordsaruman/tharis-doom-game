@@ -1,7 +1,7 @@
 declare const __HOSTED_CATALOG__:boolean
 import registry from './battleCards.json' with {type:'json'}
-export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{sourceRevision?:string,collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
-export const revision='8193fd2d9826737f0a4f31dfc5d71b71f8b9f5ff'
+export type Card=Record<'id'|'asset'|'version'|'name'|'type'|'rarity'|'cost'|'faction'|'alignment'|'effect'|'flavor'|'power'|'life'|'defense',string>&{battlePending?:boolean,sourceRevision?:string,collectionName?:string,quickMagic?:boolean,deckFocus?:{x:number,y:number,zoom:number}}
+export const revision='7a594b6a7b0b9ded8d0079af7ddf9accd3e75b18'
 export function decode(input:{revision:string,cards:Card[]}){
  if(!/^([a-f0-9]{40})$/.test(input.revision)||!Array.isArray(input.cards))throw Error()
  const seen=new Set<string>()
@@ -16,6 +16,32 @@ export function decode(input:{revision:string,cards:Card[]}){
   return c
  })
 }
+export function playable(card:Card){
+ const rule=registry[card.id as keyof typeof registry]
+ return !card.battlePending&&(card.type==='Criatura'||!!rule&&rule.effect!=='calamity')
+}
+
+export function watchCatalog(receive:(cards:Card[])=>void,fail:()=>void){
+ let active=true,busy=false,timer=0
+ const refresh=async()=>{
+  if(!active||busy||document.hidden)return
+  busy=true
+  window.clearTimeout(timer)
+  try{
+   const result=await catalog()
+   if(active)receive(result.cards)
+  }catch{if(active)fail()}
+  finally{
+   busy=false
+   if(active&&matchMedia('(min-width:841px) and (orientation:landscape)').matches)
+    timer=window.setTimeout(refresh,120000)
+  }
+ }
+ void refresh()
+ document.addEventListener('visibilitychange',refresh)
+ return ()=>{active=false;window.clearTimeout(timer);document.removeEventListener('visibilitychange',refresh)}
+}
+
 export async function catalog(){
  const key='tharis:catalog:'+revision
  try{

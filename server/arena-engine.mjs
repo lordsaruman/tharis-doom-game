@@ -195,4 +195,4 @@ function attack(s,actor,from,to,canTarget=canTargetOfficial){
  sweep(s);
  events.push({type:"attack.resolved",player:actor,from,to});checkElimination(s,events);return events;
 }
-export {createState,startMatch,endTurn,summon,move,swap,attack,effectiveStats,effectiveCost,canTargetOfficial}
+export {heal,createState,startMatch,endTurn,summon,move,swap,attack,effectiveStats,effectiveCost,canTargetOfficial}

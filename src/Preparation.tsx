@@ -1,6 +1,6 @@
 import {cardArt} from './catalog'
 import {useEffect,useState} from 'react'
-import {catalog,fold,type Card} from './catalog'
+import {watchCatalog,playable,fold,type Card} from './catalog'
 import {lockReason} from './forgeRules'
 import type {Account} from './identity'
 import './preparation.css'
@@ -26,15 +26,12 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
  const [slot,selectSlot]=useState(draft?.slot)
  const [saving,busy]=useState(false)
  const [notice,notify]=useState('')
- useEffect(()=>{
-  let live=true
-  catalog().then(({cards})=>{
-   if(live)load(cards.slice().sort((a,b)=>Number(a.cost)-Number(b.cost)))
-  }).catch(()=>{if(live)fail(true)})
-  return ()=>{live=false}
- },[])
+ useEffect(()=>watchCatalog(cards=>{
+  load(cards.slice().sort((a,b)=>Number(a.cost)-Number(b.cost)))
+  fail(false)
+ },()=>fail(true)),[])
  const owned=(c:Card)=>copies(account?account.profile?.inventory?.[c.id]??0:1)
- const cards=(all??[]).filter(c=>owned(c)>0&&(desktop||c.type==='Criatura'))
+ const cards=(all??[]).filter(c=>owned(c)>0&&(desktop?playable(c):c.type==='Criatura'))
  const chosen=cards.filter(c=>entries[c.id]>0)
  const total=chosen.reduce((n,c)=>n+entries[c.id],0)
  const visible=cards.filter(c=>(!only||entries[c.id])&&fold([c.name,c.faction,c.alignment].join(' ')).includes(fold(text.trim())))
@@ -54,7 +51,8 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   }
   edit(next)
  }
- const missing=!!all&&Object.entries(entries).some(([id,n])=>n>0&&!chosen.some(c=>c.id===id&&n<=owned(c)))
+ const excluded=desktop&&all?.filter(c=>entries[c.id]>0&&!playable(c))
+ const missing=!!all&&Object.entries(entries).some(([id,n])=>n>0&&!(excluded&&excluded.some(c=>c.id===id))&&!chosen.some(c=>c.id===id&&n<=owned(c)))
  const conflict=chosen.map((c,i)=>lockReason(chosen.slice(0,i),c)).find(Boolean)
  const invalid=missing||!!conflict
  const current=()=>({name:name.trim(),entries:Object.fromEntries(chosen.map(c=>[c.id,entries[c.id]]))})
@@ -70,7 +68,7 @@ export function Preparation({hud,account,draft,save,back}:{hud:React.ReactNode,a
   }finally{busy(false)}
  }
  if(desktop)return <DeckEditor {...{hud,cards,chosen,entries,total,owned,change,fill,name,rename,back,text,search,saving,slot,invalid}}
-  notice={missing?'Há cartas indisponíveis. Limpe o baralho para refazer a seleção.':conflict||notice||(practice?'Treino · 3 cópias por carta':'')}
+  notice={excluded&&excluded.length?'Fora do rascunho: '+excluded.map(c=>c.name).join(', ')+'. Original preservado até salvar.':missing?'Há cartas indisponíveis. Limpe o baralho para refazer a seleção.':conflict||notice||(practice?'Treino · 3 cópias por carta':'')}
   saved={account?.profile?.deckList}
   open={i=>{
    const saved=account?.profile?.deckList?.[i]
