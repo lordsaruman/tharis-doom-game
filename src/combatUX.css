@@ -70,6 +70,8 @@
  .battle [data-in-flight],.battle:has(.openingShade) .battleHand{visibility:hidden!important}
  .battle:not([data-speed=instant]) .openingCards img{animation:none}
  .battle .fieldPreview,.battle .combatCopy{position:absolute;pointer-events:none;z-index:15;object-fit:cover;border-radius:.45cqw;filter:drop-shadow(0 .35cqw .48cqw #100804)}
+ .battle img.fullFlight{object-fit:contain;border-radius:0}
+ .battle .impactEmber{background:#ffe6aa;box-shadow:0 0 8px 2px #ff9639;border-radius:50%}
  .battle .fieldPreview{left:1%;top:16%;height:68%;z-index:9}
  .battle .impactBlast{background:radial-gradient(ellipse,#fff 3%,#fff6aa 12%,#ff8500 28%,#ff310099 45%,transparent 71%)}
  .impactBlast i{position:absolute;left:47%;top:44%;width:7%;height:12%;background:linear-gradient(#fff,#ffbd22,#ff3700);clip-path:polygon(0 0,100% 35%,30% 100%)}

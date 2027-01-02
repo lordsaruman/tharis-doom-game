@@ -54,7 +54,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    try{await a.finished}finally{animations.delete(a)}
   }
   async function animate(e:CombatEvent){
-   const ms=(desktop&&e.type==='RUNE_BROKEN'?310:timing[e.type])*(speed==='fast'?.45:1)
+   const ms=(desktop&&e.type==='RUNE_BROKEN'?640:timing[e.type]*(desktop?1.65:1))*(speed==='fast'?.45:1)
    if(!ms)return
    const hand=find(e.own?'.battleHand':'.backs')
    const keep=field(e.own,'castle')
@@ -171,7 +171,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
   }
   if(desktop){
    const fresh=prev?events.filter(e=>e.id>prev.id):[]
-   const dispose=desktopFlow(scene,fresh,prior,speed==='fast'?.45:1,animate,()=>{if(sound)fx.impact(sound)})
+   const dispose=desktopFlow(scene,fresh,prior,speed==='fast'?.45:1,animate,target=>{fx.ambientResponse('impact',target);if(sound)fx.impact(sound)})
    const clear=()=>{dispose();cancel();media.removeEventListener('change',clear)}
    media.addEventListener('change',clear)
    return clear
