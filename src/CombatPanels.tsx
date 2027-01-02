@@ -39,12 +39,13 @@ export function Chronicles({events,close}:Close&{events:CombatEvent[]}){
   </li>)}</ol>
  </aside>
 }
-export function Inspection({card:c,close}:Close&{card:Card}){
+export function Inspection({card:c,close,title}:Close&{card:Card,title?:string}){
  const base=c.base??c
  const signed=(n:number)=>n>0?'+'+n:String(n)
  return <div className="uxVeil" onClick={close}><section className="uxInspect" role="dialog" aria-label="Inspeção de carta" onClick={e=>e.stopPropagation()}>
   <img src={image(c)} alt={c.name}/>
   <div><button className="uxGold" onClick={close} autoFocus>Fechar inspeção</button>
+   {title&&<strong>{title}</strong>}
    <h2>{c.name}</h2><p>Custo {c.cost}</p>
    {c.kind==='creature'||c.base?<table><thead><tr><th>Atributo</th><th>Base</th><th>Atual</th></tr></thead><tbody>
     {(['attack','defense','life'] as const).map((k,i)=><tr key={k}><td>{['Ataque','Defesa','Vida'][i]}</td><td>{base[k]}</td><td>{c[k]}{k==='life'&&c.maxLife?' / '+c.maxLife:''}</td></tr>)}

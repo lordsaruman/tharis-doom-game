@@ -9,6 +9,8 @@ import {cast,choices,awaken} from './spells.mjs'
 import {prepare,declare,respond,skipUnavailable,responseView,supported} from './responses.mjs'
 import {UXB,emit,settle,visibleLog} from './uxb.mjs'
 import {attacks,spellLabel} from './forecast.mjs'
+const NOVICE='436d10f7-7ee0-4682-a189-c6a85b11eabc'
+const ORACLE='5d9e3170-b95f-4814-8aef-a1babdf7c139'
 const ELYNDRA='8b87769d-9a09-49fc-b2f6-2e94e318a827'
 const registry=JSON.parse(readFileSync('src/battleCards.json','utf8'))
 // Test fixtures only. The server selects stats from the bundled catalog.
@@ -69,8 +71,9 @@ export function command(duel,side,request){
   return
  }
  if(version!==duel.version||(s.response?.priority??s.active)!==side||s.phase!=='playing')throw Error('Atualize a partida e aguarde seu turno.')
- if(s.pending&&move!=='resolve')throw Error('Conclua a magia antes de continuar.')
+ if(s.pending&&move!=='resolve')throw Error('Conclua o efeito antes de continuar.')
  const next=structuredClone(s)
+ delete next.pressage
  let last
  try{
   if(next.response)last=respond(next,side,request)
@@ -94,6 +97,16 @@ export function command(duel,side,request){
  if(move==='summon'||move==='guardHand'){
   const card=s.players[side].hand[from]
   emit(next,'SUMMON',side,last+' · '+card.name,{slot:move==='guardHand'?10:to,image:card.fieldImage})
+  const deck=next.players[side].deck
+  if(card.id===NOVICE){
+   const text=deck.length?'Presságio · Topo: '+deck[0].name:'Presságio · Grimório vazio'
+   next.pressage={side,text}
+   emit(next,'ACTION',side,'Consultou o topo do grimório',{},text)
+  }
+  if(card.id===ORACLE){
+   if(deck.length)next.pending={effect:'order',card}
+   else last='Oráculo · Grimório vazio'
+  }
   if(card.id===ELYNDRA){
    const damage=hurtCastle(next,rival(side),10)
    const restored=healCastle(next,side,10)
@@ -131,8 +144,9 @@ export function view({state:s,version,last},side){
  const labels=effect=>choices(s,side,effect).map(o=>spellLabel(s,side,effect,o))
  return {forecasts:turn&&!s.pending&&!s.response?attacks(s,side):undefined,rulesVersion:s.rulesVersion,events:visibleLog(s,side),
   opening:s.phase==='mulligan'?{confirmed:s.confirmed[side],other:s.confirmed[opposing],limit:Math.min(3,s.players[side].deck.length)}:undefined,
-  response:responseView(s,side),board:s.players[side].board,version,last,turn,round:s.round,
-  pending:turn&&s.pending?{title:s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
+  response:responseView(s,side),board:s.players[side].board,version,last:s.pressage?.side===side?s.pressage.text:last,turn,round:s.round,
+  pressage:s.pressage?.side===side?s.players[side].deck[0]:undefined,
+  pending:turn&&s.pending?{title:s.pending.effect==='order'?'Oráculo · Escolha a ordem a partir do topo':s.pending.card.name,points:s.pending.points,choices:labels(s.pending.effect)}:undefined,
   reason:s.result?.reason,result:s.result?(s.result.winner===null?'Empate':s.result.winner===side?'Vitória':'Derrota'):null,
   self:publicSide(side),other:publicSide(opposing),hand:s.players[side].hand.map(c=>({...c,cost:engine.effectiveCost(s,side,c),
    choices:c.effect&&turn&&!s.pending&&!s.response?(c.quickMagic?[]:labels(c.effect)):undefined}))}

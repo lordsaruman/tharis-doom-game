@@ -32,6 +32,11 @@ export function choices(s,side,effect){
  const single=label=>[{label}]
  const units=(owner,filter=direct)=>owner.field.flatMap((u,i)=>u&&filter(u,i)?[{i,label:label(owner,u,i)}]:[])
  switch(effect){
+  case 'order':{
+   const top=p.deck.slice(0,3)
+   const permutations=xs=>xs.length?xs.flatMap(i=>permutations(xs.filter(j=>i!==j)).map(rest=>[i,...rest])):[[]]
+   return permutations(top.map((_,i)=>i)).map(order=>({order,label:order.map(i=>top[i].name).join(' → ')}))
+  }
   case 'heal4':return units(p,u=>u.life>0)
   case 'sun':case 'sunSecond':{
    p.field.forEach((u,i)=>{
@@ -117,6 +122,11 @@ export function cast(s,side,request,roll=()=>randomInt(1,11)){
   if(effect!=='copy')p.graveyard.push(card)
  }
  delete s.pending
+ if(effect==='order'){
+  const {order}=options[to]
+  p.deck.splice(0,order.length,...order.map(index=>p.deck[index]))
+  return 'Oráculo · Topo do grimório reorganizado'
+ }
  if(effect==='sun'||effect==='sunSecond'){
   const {key,index,skip}=options[to]
   if(!skip){

@@ -1,4 +1,4 @@
-import {damage,activeBuildings,canAct,sweep,bastion,trait} from './castle.mjs'
+import {damage,activeBuildings,canAct,sweep,onDestruction,bastion,trait} from './castle.mjs'
 // Motor nativo baseado em arena-state.js (PE ccdf6b5). UXB altera apenas partidas versionadas.
 import {enterField} from './castle.mjs'
 function integer(value,name,min,max){
@@ -46,7 +46,7 @@ function expire(s,event,player,events){
  for(let i=0;i<10;i++){const u=p.field[i];if(!u?.modifiers?.some(expired))continue;
  u.modifiers=u.modifiers.filter(m=>!expired(m));u.life=Math.min(u.life,effectiveStats(s,p.id,i).life);
  events.push({type:"creature.modifiers.expired",player:p.id,slot:i});
- if(u.life===0){p.field[i]=null;p.graveyard.push(u.card);events.push({type:"creature.destroyed",player:p.id,slot:i,instanceId:u.card.instanceId});}
+ if(u.life===0){p.field[i]=null;p.graveyard.push(u.card);onDestruction(s,p,u);events.push({type:"creature.destroyed",player:p.id,slot:i,instanceId:u.card.instanceId});}
  }
  }
 }

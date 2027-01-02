@@ -25,6 +25,9 @@ export function damage(s,side,unit,amount){
  if(lost)emit(s,'DAMAGE',side,unit.card.name+' −'+lost+' PV',{slot:s.players[side].field.indexOf(unit),amount:lost})
  return lost
 }
+export function onDestruction(s,p,u){
+ if(!u.silenced&&u.card.id==='fb5ea68e-abe7-469c-87d3-c434f191414d')drawEvent(s,p,'Abnegação')
+}
 export function sweep(s){
  const alive=new Set()
  for(const p of Object.values(s.players)){
@@ -33,6 +36,7 @@ export function sweep(s){
    if(u.life>0){alive.add(u.card.instanceId);continue}
    emit(s,'DESTROYED',p.id,u.card.name+' · destruída',{slot:i,image:u.card.fieldImage})
    p.graveyard.push(u.original??u.card)
+   onDestruction(s,p,u)
    p.field[i]=null
   }
  }
@@ -45,7 +49,7 @@ export function checkCastles(s){
  s.phase='finished'
  s.result={reason:'castle',winner:a&&b?null:a?'enemy':'player',round:s.round}
 }
-import {castleLoss,emit} from './uxb.mjs'
+import {castleLoss,emit,drawEvent} from './uxb.mjs'
 export function healCastle(s,side,amount){
  const c=s.players[side].castle
  if(!Number.isSafeInteger(amount)||amount<=0||c.life<=0||s.phase==='finished')return 0

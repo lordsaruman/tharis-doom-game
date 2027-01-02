@@ -13,7 +13,7 @@ import {Chronicles,Opening,Inspection} from './CombatPanels'
 export type Card={description?:string,traits?:string[],maxLife?:number,base?:{attack:number,defense:number,life:number},modifiers?:{attack?:number,defense?:number,life?:number}[],quickMagic?:boolean,name:string,fieldImage:string,attack:number,defense:number,life:number,cost:number,kind:string,choices?:string[],states?:string[]}
 type Quick={name:string,cost:number,fieldImage:string,choices:string[]}
 type Side={quick:(Quick|{hidden:true}|null)[],castle:{runes?:{hp:number,broken:boolean}[],life:number,max:number,dome?:boolean,target:boolean},guard?:string,buildings:{name:string,active:boolean,slot:number,fieldImage:string}[],supplies:number,remaining:number,count:number,fallen:number,field:((Card&{ready:boolean,target:boolean})|null)[]}
-export type Battle={forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
+export type Battle={pressage?:Card,forecasts?:Record<number,Record<string,string[]>>,reason?:string,rulesVersion?:string,opening?:{confirmed:boolean,other:boolean,limit:number},events:CombatEvent[],response?:{preview?:string[],label:string,priority:boolean,passes:number,queue:{own:boolean,name:string,target:string}[]},board?:{version:string,front:number[],quick:number,construction:number},pending?:{title:string,points?:number,choices:string[]},round:number,turn:boolean,version:number,result:string|null,last:string,hand:Card[],self:Side,other:Side}
 export type Play={indices?:number[],move:'mulligan'|'prepare'|'activate'|'passResponse'|'attack'|'move'|'swap'|'summon'|'endTurn'|'guardHand'|'guardField'|'guardMode'|'deploy'|'siege'|'cast'|'resolve'|'wake',from?:number,to?:number,mode?:string}
 type Pick={kind:'hand'|'field',index:number}
 function StateLabel({states=[]}:{states?:string[]}){
@@ -35,6 +35,8 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const root=useRef<HTMLElement>(null)
  const [notices,remember]=useState<{text:string,until:number}[]>([])
  const [history,showHistory]=useState(false)
+ const [seenPressage,markSeen]=useState(-1)
+ const pressage=game.pressage&&seenPressage!==game.version&&matchMedia('(min-width:841px) and (orientation:landscape)').matches?game.pressage:null
  const [large,inspectCard]=useState<Card|null>(null)
  const [speed,setSpeed]=useState<Speed>('normal')
  const [sound,setSound]=useState(false)
@@ -240,7 +242,7 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   {game.opening&&<Opening game={game} pending={pending} send={send} inspect={inspectCard} message={message}/>}
   {!game.opening&&<button className="chronicleToggle" aria-expanded={history} onClick={()=>showHistory(!history)}>Crônicas</button>}
   {history&&<Chronicles events={game.events??[]} close={()=>showHistory(false)}/>}
-  {large&&<Inspection card={large} close={()=>inspectCard(null)}/>}
+  {pressage?<Inspection card={pressage} title="Presságio · Topo do grimório" close={()=>markSeen(game.version)}/>:large&&<Inspection card={large} close={()=>inspectCard(null)}/>}
   {windowState&&<aside className="responseBox" aria-label="Respostas">
    <strong>{windowState.priority?'Sua resposta':'Resposta do rival'}</strong>
    <p>{windowState.label}</p>
