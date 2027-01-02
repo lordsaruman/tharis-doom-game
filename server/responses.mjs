@@ -97,7 +97,9 @@ function pass(s,side,manual){
   results.push('Castelo −'+damage+(counter?' · Revide '+counter:''))
  }else{
   const events=attack(s,a.side,a.from,a.to)
-  results.push('Ataque · '+events.filter(e=>e.type==='creature.damaged').map(e=>e.damage).join(' / '))
+  const hits=events.filter(e=>e.type==='creature.damaged')
+  results.push('Ataque · '+hits.filter(e=>e.player!==a.side).map(e=>e.damage).join(' / ')+
+   ' · Retaliação '+(hits.find(e=>e.player===a.side)?.damage??0))
  }
  return results.join(' · ')
 }

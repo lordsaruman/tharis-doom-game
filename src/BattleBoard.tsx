@@ -1,7 +1,7 @@
 import {StatusFx} from './StatusFx'
 import {GuardChoice} from './GuardChoice'
 import {fieldArt} from './fieldArt'
-import {useEffect,useState,useRef} from 'react'
+import {useEffect,useLayoutEffect,useState,useRef} from 'react'
 import './battle.css'
 import './combatUX.css'
 import './art.css'
@@ -42,21 +42,71 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
  const [sound,setSound]=useState(false)
  useCombatEvents(root,game.events??[],game.version,speed,sound)
  const hold=useRef<number|undefined>(undefined),held=useRef(false)
+ const desktop=()=>matchMedia('(min-width:841px) and (orientation:landscape)').matches
+ const [holding,setHolding]=useState(false)
  const stopHold=()=>window.clearTimeout(hold.current)
- useEffect(()=>stopHold,[])
+ useEffect(()=>{
+  function release(){
+   stopHold()
+   if(held.current&&desktop()){inspectCard(null);setHolding(false)}
+  }
+  const types=['pointerup','pointercancel','blur']
+  types.forEach(t=>window.addEventListener(t,release,true))
+  return ()=>{stopHold();types.forEach(t=>window.removeEventListener(t,release,true))}
+ },[])
  function inspectAction(card:Card|null){
   return {
    onPointerDown:(e:React.PointerEvent)=>{
     stopHold();held.current=false
-    if(card&&e.button===0)hold.current=window.setTimeout(()=>{held.current=true;inspectCard(card)},410)
+    if(card&&e.button===0)hold.current=window.setTimeout(()=>{held.current=true;setHolding(desktop());inspectCard(card)},410)
    },
    onPointerUp:stopHold,onPointerCancel:stopHold,onPointerOut:(e:React.PointerEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))stopHold()},
    onClickCapture:(e:React.MouseEvent)=>{if(held.current||e.currentTarget.getAttribute('aria-disabled')==='true'){e.preventDefault();e.stopPropagation();held.current=false}},
-   onContextMenu:(e:React.MouseEvent)=>{if(card){e.preventDefault();inspectCard(card)}}}
+   onContextMenu:(e:React.MouseEvent)=>{if(card){e.preventDefault();setHolding(false);inspectCard(card)}}}
  }
  const [selection,set]=useState<{version:number,pick:Pick|null}|null>(null)
  const camera=useRef<HTMLDivElement>(null)
  const [zoom,scale]=useState(100)
+ const focusPoint=useRef<[number,number]|null>(null)
+ useLayoutEffect(()=>{
+  if(focusPoint.current)camera.current?.scrollTo(...focusPoint.current)
+  focusPoint.current=null
+ },[zoom])
+ useEffect(()=>{
+  const el=camera.current
+  if(!el)return
+  let drag:PointerEvent|undefined
+  function wheel(e:WheelEvent){
+   if(!desktop()||e.ctrlKey||!e.deltaY)return
+   e.preventDefault()
+   const box=el!.getBoundingClientRect(),x=e.clientX-box.x,y=e.clientY-box.y
+   const next=Math.max(100,Math.min(180,zoom-Math.sign(e.deltaY)*5))
+   const left=(el!.scrollLeft+x)*next/zoom-x,top=(el!.scrollTop+y)*next/zoom-y
+   if(next===zoom)return
+   focusPoint.current=[left,top]
+   scale(next)
+  }
+  function down(e:PointerEvent){
+   if(!desktop()||e.button!==1)return
+   e.preventDefault()
+   drag=e
+   el!.setPointerCapture(e.pointerId)
+  }
+  function move(e:PointerEvent){
+   if(!drag||drag.pointerId!==e.pointerId)return
+   if(!(e.buttons&4)){drag=undefined;return}
+   el!.scrollBy(drag.clientX-e.clientX,drag.clientY-e.clientY)
+   drag=e
+  }
+  el.addEventListener('wheel',wheel,{passive:false})
+  el.addEventListener('pointerdown',down)
+  el.addEventListener('pointermove',move)
+  return ()=>{
+   el.removeEventListener('wheel',wheel)
+   el.removeEventListener('pointerdown',down)
+   el.removeEventListener('pointermove',move)
+  }
+ },[zoom])
  const [settings,configure]=useState(false)
  const [inspect,preview]=useState<{zone:'self'|'other'|'hand',index:number}|null>(null)
  const [numbers,toggle]=useState(true)
@@ -120,6 +170,10 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
     data-bastion={bastion} aria-label={label} title={bastion?label+' · Bastião '+bastion:label} aria-pressed={selected}
     onPointerEnter={()=>preview({zone:enemy?'other':'self',index:i})} onPointerLeave={()=>preview(null)} aria-disabled={!can||!allowed} onClick={()=>{
      if(!pick||selected)choose('field',i)
+     else if(!enemy&&c&&pick.kind==='field'&&pick.index!==10&&desktop()){
+      if(window.confirm('Trocar de lugar com '+c.name+'? As duas cartas gastarão sua ação.'))send({move:'swap',from:pick.index,to:i})
+      else set(null)
+     }
      else send({move:enemy?'attack':pick.kind==='hand'?'summon':pick.index===10?'deploy':c?'swap':'move',from:pick.index,to:i})
     }}>
     {c?<><FieldFace card={c} numbers={numbers}/>{numbers&&<b className="legacyStats">{stats(c)}</b>}<StateLabel states={c.states}/></>:null}
@@ -248,7 +302,8 @@ export function BattleBoard({game,opponent,send,leave,pending,message}:{
   {game.opening&&<Opening game={game} pending={pending} send={send} inspect={inspectCard} message={message}/>}
   {!game.opening&&<button className="chronicleToggle" aria-expanded={history} onClick={()=>showHistory(!history)}>Crônicas</button>}
   {history&&<Chronicles events={game.events??[]} close={()=>showHistory(false)}/>}
-  {pressage?<Inspection card={pressage} title="Presságio · Topo do grimório" close={()=>markSeen(game.version)}/>:large&&<Inspection card={large} close={()=>inspectCard(null)}/>}
+  {hovered&&inspect?.zone!=='hand'&&!large&&!pressage&&desktop()&&<img className="fieldPreview" alt="" src={'/catalog/'+hovered.fieldImage+'.png'}/>}
+  {pressage?<Inspection card={pressage} title="Presságio · Topo do grimório" close={()=>markSeen(game.version)}/>:large&&<Inspection transient={holding} card={large} close={()=>inspectCard(null)}/>}
   {windowState&&<aside className="responseBox" aria-label="Respostas">
    <strong>{windowState.priority?'Sua resposta':'Resposta do rival'}</strong>
    <p>{windowState.label}</p>

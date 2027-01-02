@@ -1,3 +1,4 @@
+import {desktopFlow,opening,type Deal} from './combatFlow'
 import {createElement} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Healing} from './Enchantments'
@@ -14,13 +15,18 @@ const timing:Record<string,number>={CARD_DRAWN:400,MATCH_STARTED:300,SUMMON:450,
 export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEvent[],version:number,speed:Speed,sound:boolean){
  const active=useRef(new Set<()=>void>())
  useLayoutEffect(()=>()=>{for(const stop of active.current)stop();active.current.clear()},[ref,speed,sound])
+ const deal=useRef<Deal[]>([])
  const cursor=useRef<{version:number,id:number}|null>(null)
  useLayoutEffect(()=>{
   const scene=ref.current,prev=cursor.current
   const id=events.at(-1)?.id??0
   cursor.current={version,id}
   const media=matchMedia('(prefers-reduced-motion: reduce)')
-  if(!scene||!prev||prev.version>=version||id<=prev.id||speed==='instant'||media.matches||!scene.animate)return
+  const desktop=matchMedia('(min-width:841px) and (orientation:landscape)').matches
+  const prior=deal.current
+  deal.current=scene&&desktop?opening(scene):[]
+  const initial=desktop&&deal.current.length&&!prior.length
+  if(!scene||(!initial&&(!prev||prev.version>=version||id<=prev.id))||speed==='instant'||media.matches||!scene.animate)return
   const fx=controller(scene)
   const nodes=new Set<HTMLElement>(),animations=new Set<Animation>()
   let stopped=false,complete:(()=>void)|undefined
@@ -48,7 +54,7 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
    try{await a.finished}finally{animations.delete(a)}
   }
   async function animate(e:CombatEvent){
-   const ms=timing[e.type]*(speed==='fast'?.45:1)/(matchMedia('(min-width:841px) and (orientation:landscape)').matches?.3:1)
+   const ms=(desktop&&e.type==='RUNE_BROKEN'?310:timing[e.type])*(speed==='fast'?.45:1)
    if(!ms)return
    const hand=find(e.own?'.battleHand':'.backs')
    const keep=field(e.own,'castle')
@@ -163,6 +169,14 @@ export function useCombatEvents(ref:RefObject<HTMLElement|null>,events:CombatEve
     await run(dest,[{filter:'brightness(1)'},{filter:'brightness(1.85) drop-shadow(0 0 7px #ffd773)'},{filter:'brightness(1)'}],ms)
    }
   }
+  if(desktop){
+   const fresh=prev?events.filter(e=>e.id>prev.id):[]
+   const dispose=desktopFlow(scene,fresh,prior,speed==='fast'?.45:1,animate,()=>{if(sound)fx.impact(sound)})
+   const clear=()=>{dispose();cancel();media.removeEventListener('change',clear)}
+   media.addEventListener('change',clear)
+   return clear
+  }
+  if(!prev)return
   const stop=()=>{media.removeEventListener('change',cancel);cancel()}
   active.current.add(stop)
   media.addEventListener('change',cancel)

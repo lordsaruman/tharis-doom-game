@@ -53,3 +53,25 @@ for(const mode of ['normal','cheia','vazio'])test('Abnegação: '+mode,()=>{
  assert.equal(d.state.log.filter(e=>e.origin==='Abnegação').length,1)
  assert.doesNotMatch(JSON.stringify(view(d,'enemy')),/Segredo/)
 })
+
+test('Acólita: ataque e retaliação fatais antes da compra, nas duas perspectivas',async()=>{
+ const {attack}=await import('./arena-engine.mjs')
+ const {d,act}=setup(acolyte)
+ act('summon')
+ const {player,enemy}=d.state.players
+ const unit=player.field[0]
+ unit.ready=true
+ unit.life=1
+ enemy.field[0]=structuredClone(unit)
+ enemy.field[0].card.defense=5
+ attack(d.state,'player',0,0)
+ for(const side of ['player','enemy']){
+  const events=view(d,side).events
+  const hits=events.filter(e=>e.type==='DAMAGE')
+  assert.deepEqual(hits.map(e=>[e.own,e.amount]),[[side==='enemy',1],[side==='player',1]])
+  assert.equal(events.filter(e=>e.type==='DESTROYED').length,2)
+  assert.ok(events.find(e=>e.type==='CARD_DRAWN').id>hits[1].id)
+ }
+ assert.equal(player.hand.length,1)
+ assert.doesNotMatch(JSON.stringify(view(d,'enemy')),/Segredo/)
+})

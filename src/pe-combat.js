@@ -74,5 +74,6 @@ export function controller(dialog) {
         flight = null;
     } }
     return { cancelFlight, ambientResponse,
+        impact(audio) { sound = audio; combatSound(); },
         strike(owner, source, target, ms, audio, finish) { duration = ms; sound = audio; combatFX(owner, source, target, finish); } };
 }
